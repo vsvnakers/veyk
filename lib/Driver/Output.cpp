@@ -1,0 +1,130 @@
+#include "veyk/Driver.h"
+
+#include <cerrno>
+#include <cstdlib>
+#include <stdexcept>
+#include <system_error>
+#include <unistd.h>
+
+namespace veyk {
+namespace fs = std::filesystem;
+namespace {
+
+// Each output is prepared beside its destination so rename stays on one
+// filesystem. No previous artifact needs to be moved out of a user's way.
+struct Output {
+  fs::path finalPath;
+  fs::path directory;
+  fs::path staged;
+
+  Output() = default;
+  Output(const Output &) = delete;
+  Output &operator=(const Output &) = delete;
+  ~Output() {
+    std::error_code ignored;
+    if (!directory.empty())
+      fs::remove_all(directory, ignored);
+  }
+
+  void prepare(std::string &arg, const Plan &plan) {
+    if (arg == "-" || arg == "/dev/null")
+      return;
+    finalPath = arg;
+    if (fs::is_symlink(finalPath) ||
+        (fs::exists(finalPath) && !fs::is_regular_file(finalPath)))
+      throw std::invalid_argument("expected a regular output file: " + arg);
+    for (const auto &input : plan.inputs) {
+      std::error_code error;
+      if (fs::equivalent(input, finalPath, error))
+        throw std::invalid_argument("output would overwrite an input: " + arg);
+    }
+
+    auto pattern = (finalPath.parent_path() / ".veyk-XXXXXX").string();
+    if (!::mkdtemp(pattern.data()))
+      throw std::system_error(errno, std::generic_category(),
+                              "cannot stage " + arg);
+    directory = pattern;
+    staged = directory / finalPath.filename();
+    arg = staged.string();
+  }
+
+  void check() const {
+    if (!staged.empty() && !fs::is_regular_file(staged))
+      throw std::runtime_error("compiler produced no output for " +
+                               finalPath.string());
+  }
+
+  void publish() const {
+    if (staged.empty())
+      return;
+    // Darwin compilers may create a companion debug bundle for a one-step link.
+    const fs::path symbols = staged.string() + ".dSYM";
+    if (fs::is_directory(symbols)) {
+      const fs::path bundle = finalPath.string() + ".dSYM";
+      // An existing dSYM is a nonempty directory. Replace generated entries
+      // individually, keeping unrelated files and never following symlinks.
+      for (const auto &entry : fs::recursive_directory_iterator(symbols)) {
+        auto dest = bundle / entry.path().lexically_relative(symbols);
+        if (fs::is_symlink(bundle) || fs::is_symlink(dest))
+          throw std::invalid_argument("refusing symlink in " + bundle.string());
+        if (entry.is_directory())
+          fs::create_directories(dest);
+        else
+          fs::rename(entry.path(), dest);
+      }
+    }
+    fs::rename(staged, finalPath);
+  }
+};
+
+} // namespace
+
+int runJob(const Plan &plan, Command command) {
+  auto &args = command.arguments;
+  auto output = plan.outputIndex;
+  if (!output) {
+    fs::path name;
+    if (plan.action == Action::Link || plan.action == Action::CompileAndLink)
+      name = "a.out";
+    else if (plan.inputs.size() == 1 &&
+             (plan.action == Action::Object || plan.action == Action::Assembly))
+      name = plan.inputs.front().filename().replace_extension(
+          plan.action == Action::Object ? ".o" : ".s");
+    if (!name.empty()) {
+      args.insert(args.end(), {"-o", name.string()});
+      output = args.size() - 1;
+    }
+  }
+
+  Output primary, dep;
+  if (plan.dependencies) {
+    const auto target =
+        output ? fs::path(args[*output])
+               : plan.inputs.front().filename().replace_extension(".o");
+    auto index = plan.depIndex;
+    if (!index) {
+      args.insert(args.end(),
+                  {"-MF", fs::path(target).replace_extension(".d").string()});
+      index = args.size() - 1;
+    }
+    if (output && fs::absolute(args[*index]).lexically_normal() ==
+                      fs::absolute(target).lexically_normal())
+      throw std::invalid_argument("dependency file and output must differ");
+    dep.prepare(args[*index], plan);
+    if (!plan.namedDependencyTarget)
+      args.insert(args.end(), {"-MQ", target.string()});
+  }
+  if (output)
+    primary.prepare(args[*output], plan);
+
+  const int status = execute(command);
+  if (status != 0)
+    return status;
+  primary.check();
+  dep.check();
+  dep.publish();
+  primary.publish();
+  return 0;
+}
+
+} // namespace veyk

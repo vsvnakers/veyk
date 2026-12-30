@@ -96,7 +96,7 @@ int main(int argc, char **argv) {
     if (plan.trace)
       std::cerr << "veyk [" << veyk::actionName(plan.action) << "] "
                 << veyk::render(command) << '\n';
-    return veyk::execute(command);
+    return veyk::runJob(plan, std::move(command));
   } catch (const std::invalid_argument &error) {
     std::cerr << "veyk: error: " << error.what() << '\n';
     return 2;

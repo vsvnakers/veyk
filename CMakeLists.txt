@@ -10,6 +10,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 add_library(veyk_driver STATIC
   lib/Driver/Options.cpp
+  lib/Driver/Output.cpp
   lib/Driver/Toolchain.cpp
 )
 target_compile_features(veyk_driver PUBLIC cxx_std_20)

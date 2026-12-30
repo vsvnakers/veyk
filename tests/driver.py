@@ -86,7 +86,7 @@ class DriverTests(unittest.TestCase):
 
     def test_argv_boundaries(self):
         compiler = self.fake_tool('printf "%s\\n" "$@"')
-        args = ["-D", "NAME=one two", "we're $(touch ran).c", "-o", "out; echo unexpected"]
+        args = ["-E", "-D", "NAME=one two", "we're $(touch ran); echo unexpected.c"]
         proc = self.run_cli(*args, VEYK_CC=compiler)
         self.assertEqual(proc.stdout.splitlines(), args)
         self.assertFalse((self.root / "ran").exists())
@@ -180,6 +180,62 @@ class DriverTests(unittest.TestCase):
         dep = (self.root / "a.d").read_text()
         self.assertIn("special.o:", dep)
         self.assertIn("header.h", dep)
+
+    def test_failed_outputs(self):
+        # Even a misbehaving tool may create both files before returning failure.
+        compiler = self.fake_tool(
+            'while [ "$#" -gt 0 ]; do case "$1" in -o|-MF) shift; echo partial > "$1";; esac; shift; done; exit 8'
+        )
+        for prior in (False, True):
+            paths = [self.root / "source.o", self.root / "source.d"]
+            if prior:
+                for p in paths:
+                    p.write_text("prior")
+            self.run_cli("-c", "source.c", "-MMD", code=8, VEYK_CC=compiler)
+            for path in paths:
+                if prior:
+                    self.assertEqual(path.read_text(), "prior")
+                else:
+                    self.assertFalse(path.exists())
+            self.assertFalse(list(self.root.glob(".veyk-*")))
+
+    def test_debug_rebuild(self):
+        src = self.root / "debug.c"
+        for result in [7, 13]:
+            src.write_text(f"int main(void) {{ return {result}; }}\n")
+            self.run_cli("-g", src, "-o", "debug")
+            proc = subprocess.run(["./debug"], cwd=self.root, timeout=5)
+            self.assertEqual(proc.returncode, result)
+        if sys.platform == "darwin":
+            self.assertTrue((self.root / "debug.dSYM/Contents/Resources/DWARF/debug").is_file())
+
+    def test_failed_link(self):
+        (self.root / "missing.c").write_text("extern int missing(void); int main(void){return missing();}\n")
+        binary = self.root / "app"
+        binary.write_bytes(b"old application")
+        self.assertIn("missing", self.run_cli("missing.c", "-o", "app", code=1).stderr)
+        self.assertEqual(binary.read_bytes(), b"old application")
+        self.assertFalse(list(self.root.glob(".veyk-*")))
+
+    def test_protect_source(self):
+        src = self.root / "value.c"
+        src.write_text("int value;\n")
+        self.run_cli("-c", "value.c", "-o", "./value.c", code=2)
+        self.run_cli("-c", "value.c", "-MD", "-MF", "out", "-o", "out", code=2)
+        self.assertEqual(src.read_text(), "int value;\n")
+
+    def test_external_archive(self):
+        host = os.environ.get("VEYK_CC", "clang")
+        (self.root / "lib.c").write_text("int value(void) { return 42; }\n")
+        (self.root / "main.c").write_text("extern int value(void); int main(void){return value()-42;}\n")
+        for compile_cc, link_cc in [(host, VEYK), (VEYK, host)]:
+            for argv in ([compile_cc, "-g", "-c", "lib.c", "-o", "lib.o"],
+                         ["ar", "rcs", "libvalue.a", "lib.o"],
+                         [link_cc, "main.c", "-L.", "-lvalue", "-o", "app"], ["./app"]):
+                subprocess.run(argv, cwd=self.root, check=True, timeout=20)
+            self.assertIn(b"lib.c", (self.root / "lib.o").read_bytes())
+        self.run_cli("-c", "lib.c", "-o", "nodebug.o")
+        self.assertGreater((self.root / "lib.o").stat().st_size, (self.root / "nodebug.o").stat().st_size)
 
     def test_diagnostics(self):
         (self.root / "bad.c").write_text("int main(void) { return undeclared; }\n")

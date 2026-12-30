@@ -75,9 +75,8 @@ std::string_view actionName(Action action) {
 
 Plan planCompilation(std::span<const std::string_view> args) {
   Plan plan;
-  bool c = false, cxx = false, hasOutput = false, hasObject = false;
+  bool c = false, cxx = false, hasObject = false;
   std::string_view mode;
-  size_t inputs = 0;
   bool positional = false, hasSource = false;
 
   for (size_t i = 0; i < args.size(); ++i) {
@@ -110,14 +109,22 @@ Plan planCompilation(std::span<const std::string_view> args) {
           throw std::invalid_argument(
               "response files are unsupported (use ./ for a literal path)");
         if (arg == "-o") {
-          if (hasOutput)
+          if (plan.outputIndex)
             throw std::invalid_argument("multiple -o options");
-          hasOutput = true;
+          plan.outputIndex = plan.arguments.size() + 1;
+        } else if (arg == "-MF") {
+          if (plan.depIndex)
+            throw std::invalid_argument("multiple -MF options");
+          plan.depIndex = plan.arguments.size() + 1;
+        } else if (arg == "-MT" || arg == "-MQ") {
+          plan.namedDependencyTarget = true;
         }
         plan.arguments.emplace_back(arg);
         plan.arguments.emplace_back(args[++i]);
         continue;
       }
+      if (arg == "-MD" || arg == "-MMD")
+        plan.dependencies = true;
       if (isOneOf(arg, {"-E", "-S", "-c", "-fsyntax-only"})) {
         if (!mode.empty() && mode != arg)
           throw std::invalid_argument(
@@ -143,7 +150,7 @@ Plan planCompilation(std::span<const std::string_view> args) {
       throw std::invalid_argument("unsupported input '" + std::string(arg) +
                                   "'");
     hasSource |= !isOneOf(suffix, {".o", ".a"});
-    ++inputs;
+    plan.inputs.emplace_back(arg);
     // Keep positional files from becoming options or response files in Clang.
     if (arg.starts_with('-') || arg.starts_with('@'))
       plan.arguments.push_back("./" + std::string(arg));
@@ -151,7 +158,7 @@ Plan planCompilation(std::span<const std::string_view> args) {
       plan.arguments.emplace_back(arg);
   }
 
-  if (!inputs)
+  if (plan.inputs.empty())
     throw std::invalid_argument("no input files (see --help)");
   if (c && cxx)
     throw std::invalid_argument(
@@ -159,13 +166,18 @@ Plan planCompilation(std::span<const std::string_view> args) {
   if (!mode.empty() && hasObject)
     throw std::invalid_argument(
         "objects and archives are only valid when linking");
-  if (!mode.empty() && inputs > 1 && hasOutput)
+  if (!mode.empty() && plan.inputs.size() > 1 && plan.outputIndex)
     throw std::invalid_argument(
         "cannot use one -o for multiple compile-only inputs");
-  if (mode == "-fsyntax-only" && hasOutput)
+  if (mode == "-fsyntax-only" && plan.outputIndex)
     throw std::invalid_argument(
         "-fsyntax-only does not produce an output file");
 
+  if (plan.depIndex && !plan.dependencies)
+    throw std::invalid_argument("-MF requires -MD or -MMD");
+  if (plan.dependencies && plan.inputs.size() > 1)
+    throw std::invalid_argument(
+        "dependency generation requires a single input");
   if (mode == "-E")
     plan.action = Action::Preprocess;
   else if (mode == "-fsyntax-only")

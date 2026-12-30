@@ -1,6 +1,7 @@
 #pragma once
 
 #include <filesystem>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -16,6 +17,11 @@ std::string_view actionName(Action action);
 struct Plan {
   Action action = Action::CompileAndLink;
   bool trace = false;
+  std::vector<std::filesystem::path> inputs;
+  std::optional<std::size_t> outputIndex;
+  std::optional<std::size_t> depIndex;
+  bool dependencies = false;
+  bool namedDependencyTarget = false;
   Language language = Language::C;
   bool dryRun = false;
   std::vector<std::string> arguments;
@@ -33,5 +39,6 @@ struct Command {
 std::filesystem::path resolveCompiler(Language language, std::string_view self);
 std::string render(const Command &command);
 int execute(const Command &command);
+int runJob(const Plan &plan, Command command);
 
 } // namespace veyk
