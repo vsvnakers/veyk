@@ -17,7 +17,11 @@ Decision choose(const LoopFacts &f, llvm::StringRef policy) {
                (lanes - 1) * 12);
   };
   const unsigned delay = f.indirect ? 3 : 1;
-  d.costs = {cost(1, f.depth, delay), cost(1, 1, delay + (f.terms > 2 ? 1 : 0)),
+  // If scalar load issue already dominates the recurrence, do not credit
+  // extra lanes with hiding more latency than our target model can justify.
+  unsigned exposed = f.scalarRV && f.loads >= f.depth ? 0 : delay;
+  d.costs = {cost(1, f.depth, exposed),
+             cost(1, 1, delay + (f.terms > 2 ? 1 : 0)),
              cost(2, 1, f.terms > 2 ? delay : 0), cost(f.terms, 1, 0)};
   if (!f.trips || f.trips < 8) {
     d.reason = !f.trips ? "unknown-trip-count" : "short-loop";

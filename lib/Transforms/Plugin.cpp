@@ -73,8 +73,13 @@ struct FunctionTransform : PassInfoMixin<FunctionTransform> {
                    std::chrono::duration_cast<std::chrono::microseconds>(
                        Clock::now() - start)
                        .count());
-    return (r.changed || r.invalidate) ? PreservedAnalyses::none()
-                                       : PreservedAnalyses::all();
+    if (!r.changed && !r.invalidate)
+      return PreservedAnalyses::all();
+    PreservedAnalyses preserved;
+    if (entry.name != "cfg" && entry.name != "fuse" &&
+        entry.name != "interchange" && entry.name != "unroll")
+      preserved.preserveSet<CFGAnalyses>();
+    return preserved;
   }
 };
 struct IPO : PassInfoMixin<IPO> {

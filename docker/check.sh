@@ -54,6 +54,8 @@ if [ "$1" != test ]; then
     python3 -B benchmarks/audit.py /tmp/bench
     if [ "$profile" = ON ]; then
       python3 -B benchmarks/v3/projects.py /tmp/veyk/veyk /tmp/bench/projects
+      python3 -B benchmarks/v3/probes.py /tmp/bench
+      python3 -B benchmarks/v3/feedback.py /tmp/bench
     fi
   fi
 fi

@@ -42,13 +42,18 @@ Result unroll(Function &f, FunctionAnalysisManager &am) {
     auto count = se.getSmallConstantTripCount(l);
     if (count < 8 || count % 2)
       continue;
-    unsigned loads = 0;
+    unsigned loads = 0, stores = 0;
     bool unsafe = false;
     for (auto &i : *bb) {
       loads += isa<LoadInst>(i);
+      stores += isa<StoreInst>(i);
       unsafe |= isa<CallBase, FenceInst>(i) || i.isAtomic() || i.isVolatile();
     }
-    if (unsafe || loads > 2)
+    // Store-only initialization loops have no load latency to hide. Avoid
+    // expanding inner loops on the scalar RV target without a measured gain.
+    if (unsafe || loads > 2 || (stores && !loads) ||
+        (l->getParentLoop() &&
+         StringRef(f.getParent()->getTargetTriple()).starts_with("riscv")))
       continue;
     unsigned factor = (count % 4 == 0 && bb->size() <= 8 && loads == 1) ? 4 : 2;
     auto state =
@@ -111,9 +116,22 @@ Result interchange(Function &f, FunctionAnalysisManager &am) {
   auto &li = am.getResult<LoopAnalysis>(f);
   if (llvm::none_of(li, [](Loop *l) { return !l->getSubLoops().empty(); }))
     return {0, "no-nest"};
+  DenseMap<BasicBlock *, unsigned> depths;
+  for (auto *l : li.getLoopsInPreorder())
+    depths[l->getHeader()] = l->getLoopDepth();
   auto pass = createFunctionToLoopPassAdaptor(LoopInterchangePass());
   auto pa = pass.run(f, am);
-  return {unsigned(!pa.areAllPreserved()), "interchange-declined"};
+  if (pa.areAllPreserved())
+    return {0, "interchange-declined"};
+  // The loop adaptor can perform canonicalization even when the order
+  // stays the same. Only count a change of nesting among existing headers.
+  DominatorTree afterDT(f);
+  LoopInfo after(afterDT);
+  for (auto *l : after.getLoopsInPreorder())
+    if (auto depth = depths.lookup(l->getHeader());
+        depth && depth != l->getLoopDepth())
+      return {1};
+  return {0, "prepared-only", 0, 0, 0, true};
 }
 
 namespace {
