@@ -126,6 +126,8 @@ Plan planCompilation(std::span<const std::string_view> args) {
         if (args[i + 1].starts_with('@'))
           throw std::invalid_argument(
               "response files are unsupported (use ./ for a literal path)");
+        if (arg == "-T" || arg == "-include")
+          plan.auxiliaryInputs.emplace_back(args[i + 1]);
         if (arg == "-T") {
           if (target.hasScript)
             throw std::invalid_argument("multiple -T options");
@@ -175,6 +177,7 @@ Plan planCompilation(std::span<const std::string_view> args) {
       throw std::invalid_argument("unsupported input '" + std::string(arg) +
                                   "'");
     hasSource |= !isOneOf(suffix, {".o", ".a"});
+    plan.inputIndices.push_back(plan.arguments.size());
     plan.inputs.emplace_back(arg);
     // Keep positional files from becoming options or response files in Clang.
     if (arg.starts_with('-') || arg.starts_with('@'))

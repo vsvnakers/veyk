@@ -26,6 +26,8 @@ struct Plan {
   Action action = Action::CompileAndLink;
   bool trace = false;
   std::vector<std::filesystem::path> inputs;
+  std::vector<std::size_t> inputIndices;
+  std::vector<std::filesystem::path> auxiliaryInputs;
   std::optional<std::size_t> outputIndex;
   std::optional<std::size_t> depIndex;
   bool dependencies = false;

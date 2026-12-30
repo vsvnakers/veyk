@@ -203,6 +203,20 @@ class DriverTests(unittest.TestCase):
                     self.assertFalse(path.exists())
             self.assertFalse(list(self.root.glob(".veyk-*")))
 
+    def test_multi_file(self):
+        (self.root / "a.c").write_text("int a(void) {return 7;}\n")
+        b = self.root / "b.c"
+        b.write_text("int a(void); int main(void) {return a()-7;}\n")
+        self.run_cli("-c", "a.c", "b.c")
+        self.run_cli("a.o", "b.o", "-o", "both")
+        subprocess.run(["./both"], check=True, cwd=self.root, timeout=5)
+        prior = (self.root / "a.o").read_bytes()
+        (self.root / "a.c").write_text("int a(void) {return 99;}\n")
+        b.write_text("broken syntax!\n")
+        self.run_cli("-c", "a.c", "b.c", code=1)
+        self.assertEqual((self.root / "a.o").read_bytes(), prior)
+        self.assertFalse(list(self.root.glob(".veyk-*")))
+
     def test_debug_rebuild(self):
         src = self.root / "debug.c"
         for result in [7, 13]:

@@ -2,6 +2,7 @@
 
 #include <cerrno>
 #include <cstdlib>
+#include <set>
 #include <stdexcept>
 #include <system_error>
 #include <unistd.h>
@@ -33,11 +34,13 @@ struct Output {
     if (fs::is_symlink(finalPath) ||
         (fs::exists(finalPath) && !fs::is_regular_file(finalPath)))
       throw std::invalid_argument("expected a regular output file: " + arg);
-    for (const auto &input : plan.inputs) {
-      std::error_code error;
-      if (fs::equivalent(input, finalPath, error))
-        throw std::invalid_argument("output would overwrite an input: " + arg);
-    }
+    for (const auto *files : {&plan.inputs, &plan.auxiliaryInputs})
+      for (const auto &input : *files) {
+        std::error_code error;
+        if (fs::equivalent(input, finalPath, error))
+          throw std::invalid_argument("output would overwrite an input: " +
+                                      arg);
+      }
 
     auto pattern = (finalPath.parent_path() / ".veyk-XXXXXX").string();
     if (!::mkdtemp(pattern.data()))
@@ -77,9 +80,42 @@ struct Output {
   }
 };
 
+// The native driver otherwise writes some .o files before discovering a
+// failure in another source. Publish only once every translation unit passes.
+int compileMany(const Plan &plan, const Command &command) {
+  const auto count = plan.inputs.size();
+  std::vector<Output> outputs(count);
+  std::set<fs::path> names;
+  for (size_t i = 0; i < count; ++i) {
+    auto name =
+        plan.inputs[i]
+            .filename()
+            .replace_extension(plan.action == Action::Object ? ".o" : ".s")
+            .string();
+    if (!names.insert(name).second)
+      throw std::invalid_argument("duplicate implicit output: " + name);
+    outputs[i].prepare(name, plan);
+    auto job = command;
+    for (size_t j = count; j-- > 0;) {
+      if (j != i)
+        job.arguments.erase(job.arguments.begin() + plan.inputIndices[j]);
+    }
+    job.arguments.insert(job.arguments.end(), {"-o", name});
+    if (const int code = execute(job))
+      return code;
+    outputs[i].check();
+  }
+  for (const auto &output : outputs)
+    output.publish();
+  return 0;
+}
+
 } // namespace
 
 int runJob(const Plan &plan, Command command) {
+  if (plan.inputs.size() > 1 &&
+      (plan.action == Action::Object || plan.action == Action::Assembly))
+    return compileMany(plan, command);
   auto &args = command.arguments;
   auto output = plan.outputIndex;
   if (!output) {
