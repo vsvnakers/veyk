@@ -1,5 +1,18 @@
 # 编译器性能与正确性对照
 
+## V3.9 十七项变换的独立对照
+
+[测量结果和退化](reference/v3-linux-aarch64/README.md) · [开关与决策](../docs/v3.md) · [镜像复现](../docker/README.md)
+
+~~~sh
+data=benchmarks/reference/v3-linux-aarch64
+python3 -B benchmarks/audit.py "$data"
+python3 -B benchmarks/v3/verify.py "$data"
+VEYK_REPEAT=3 ./docker/v3.sh all
+~~~
+
+[matrix.py](matrix.py) 复用 V2 的固定输入和运行器，每个用例测 5 组对照与全开、17 组单开、17 组逐项移除，共 39 组。另在 [v3/](v3/) 保存真实库、UART 隔离、工作集和反馈链接实验。原始计时与机器码用分开的命令采集，分函数报告开销不计入编译样本。运行验证脚本只需要 Python 3.9 及以上版本。
+
 ## V2.5 九项变换的独立对照
 
 [结果与限制](reference/v2-linux-aarch64/README.md) · [逐项记录](reference/v2-linux-aarch64/results.csv) · [Docker](../docker/README.md)

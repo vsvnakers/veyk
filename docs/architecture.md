@@ -16,7 +16,7 @@ C / C++ 源码、编译选项、目标描述
  └─ 可选扩展    显式选择函数 → 内核 IR → 实现方案 → XLS → RTL → 物理评估
 ~~~
 
-**当前实现边界（V2.5）** 已交付 [驱动、CMake 和 RV64 验证](v1.md) 与 [九项可单独开关的 LLVM 18 变换](v2.md)。Clang 前端、LLVM 通用分析和标准后端仍由外部工具链提供。默认不加载插件，Veyk 的标量、访存、循环和成本决策见 `lib/Transforms/`。以下架构还包含未来的自研前后端、MLIR、XLS 和设备运行时。
+**当前实现边界（V3.9 实验版）** 已交付[驱动与 RV64 验证](v1.md)、[V2 首批优化](v2.md)、[V3 逐项开关、PGO 与 ThinLTO](v3.md)。Clang 前端、LLVM 通用分析和标准后端由外部工具链提供。默认不加载插件。`lib/Driver/Pipeline.cpp` 决定插件、反馈和链接参数。`lib/Transforms/Plugin.cpp` 在三个扩展点调度 15 个函数级变换和 2 个模块级变换。`lib/CostModel/Reduction.cpp` 比较已识别的合法结构，`lib/Transforms/Loops.cpp` 执行对应改写。跨函数变换在编译阶段执行，ThinLTO 的导入和链接仍交给 LLVM 与 LLD。以下架构还包含未来的自研前后端、MLIR、XLS 和设备运行时。
 
 ## 1. 三个边界
 

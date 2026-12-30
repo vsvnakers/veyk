@@ -1,13 +1,36 @@
-# Veyk V2 与 V1 可复现环境
+# Veyk V3、V2 与 V1 可复现环境
 
-[首页](../README.md) · [V2 使用说明](../docs/v2.md) · [V1 使用说明](../docs/v1.md) · [对照方法](../benchmarks/README.md)
+[首页](../README.md) · [V3 使用说明](../docs/v3.md) · [V2 使用说明](../docs/v2.md) · [V1 使用说明](../docs/v1.md) · [对照方法](../benchmarks/README.md)
 
-在项目根目录运行。宿主只需要 Git、Docker 和 POSIX shell。首次构建会下载 Ubuntu 和工具包。源码不会被复制到镜像。运行阶段禁网，以当前用户的 UID/GID 只读挂载仓库，在容器临时目录里构建，在专用目录里保存报告。
+在项目根目录运行。宿主只需要 Git、Docker 和 POSIX shell。首次构建会下载 Ubuntu 和工具包。Veyk 源码不会被复制到镜像。运行阶段禁网，以当前用户的 UID/GID 只读挂载仓库，在容器临时目录里构建，在专用目录里保存报告。
 
 ~~~sh
 git clone --branch dev https://github.com/vsvnakers/veyk.git
 cd veyk
-./docker/v2.sh all
+./docker/v3.sh build
+VEYK_OFFLINE=1 VEYK_REPEAT=3 ./docker/v3.sh all
+~~~
+
+## V3 插件、工程与反馈
+
+`./docker/v3.sh` 支持 `build`、`test`、`bench`、`all`，默认 `all`。沿用 LLVM 18 环境，新增插桩运行库、按 SHA-256 固定的 SQLite 3.45.3 和 fmt 10.2.1 源码压缩包，镜像标签为 `veyk-v3:llvm18`。需要支持 `ADD --checksum` 的 BuildKit。镜像与 [Dockerfile](Dockerfile) 分开保留，系统包可能因 APT 更新而变化。
+
+- `test` 编译、安装、跑 CTest、检查 IR 和 RV64 签名。`bench` 包括 468 组微基准、两个第三方库、18 组共用 UART、16 种工作集与 8 组 PGO 和 ThinLTO 配置。`all` 运行两部分。
+- `VEYK_REPEAT` 默认 5，参考数据用 3，CI 用 1。设置为 1 时跳过额外的进程与批量复测。每次运行创建独立输出目录，保存 `commit.txt` 与 `worktree.txt`（有 Git 时）、目标文件、ELF、命令日志及 `bench/` 数据。运行时只读挂载当前工作区，基准期间请勿编辑被测文件。
+- [参考数据与复核方法](../benchmarks/reference/v3-linux-aarch64/README.md)包含镜像 ID、包清单、实测数据和镜像归档校验值。二进制镜像保存在本地。要在同架构离线机器使用，复制 Git 检出、归档及其配套校验文件。
+
+~~~sh
+mkdir -p build/docker
+arch=$(docker image inspect veyk-v3:llvm18 --format '{{.Architecture}}')
+file="veyk-v3-linux-$arch.tar.gz"
+docker image save veyk-v3:llvm18 | gzip -1 > "build/docker/$file"
+(cd build/docker && shasum -a 256 "$file" > "$file.sha256")
+
+# 在另一台 arm64 主机上恢复同一次导出的文件
+file=veyk-v3-linux-arm64.tar.gz
+(cd build/docker && shasum -a 256 -c "$file.sha256")
+docker image load -i "build/docker/$file"
+VEYK_OFFLINE=1 ./docker/v3.sh test
 ~~~
 
 ## V2 插件与对照
@@ -20,7 +43,7 @@ VEYK_OFFLINE=1 ./docker/v2.sh test
 VEYK_OFFLINE=1 VEYK_REPEAT=5 ./docker/v2.sh bench
 ~~~
 
-`test` 包含安装后插件加载、IR 验证、CTest 和 RV64 固件签名。输出目录中有 `branches.ll`、`branches.log`、`gather.txt` 及 `install/lib/veyk/VeykPasses.so`。`bench` 跑 276 组，保存命令、未汇总样本、报告、ELF 和反汇编。默认 5 次正式采样，另做 51 轮进程复测与 21 轮批量计时。CI 设为 1，仅做基础对照和核验。
+`test` 包含安装后插件加载、IR 验证、CTest 和 RV64 固件签名。输出目录中有 `branches.ll`、`branches.log`、`gather.txt` 及 `install/lib/veyk/VeykPasses.so`。`bench` 在当前代码上用 `--passes=v2` 和旧归约策略跑 276 组，严格回放旧实现请检出 `38755fc`。脚本保存命令、未汇总样本、报告、ELF 和反汇编。默认 5 次正式采样，另做 51 轮进程复测与 21 轮批量计时。CI 设为 1，仅做基础对照和核验。
 
 ### 保存和恢复 V2 镜像
 
