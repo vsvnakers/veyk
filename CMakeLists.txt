@@ -12,6 +12,7 @@ add_library(veyk_driver STATIC
   lib/Driver/Options.cpp
   lib/Driver/Output.cpp
   lib/Driver/Toolchain.cpp
+  lib/Target/RV64.cpp
 )
 target_compile_features(veyk_driver PUBLIC cxx_std_20)
 target_include_directories(veyk_driver PUBLIC include)

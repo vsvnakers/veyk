@@ -23,3 +23,13 @@ if(VEYK_TEST_HOST)
     veyk_case(host ${case})
   endforeach()
 endif()
+
+option(VEYK_TEST_RV64 "Require the bare-metal RV64 toolchain and QEMU" OFF)
+if(VEYK_TEST_RV64)
+  find_program(VEYK_QEMU qemu-system-riscv64 REQUIRED)
+  find_program(VEYK_READELF NAMES riscv64-unknown-elf-readelf readelf REQUIRED)
+  add_test(NAME rv64.virt
+    COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/rv64/virt.py"
+            "$<TARGET_FILE:veyk>" "${VEYK_QEMU}" "${VEYK_READELF}")
+  set_tests_properties(rv64.virt PROPERTIES LABELS rv64 TIMEOUT 60)
+endif()

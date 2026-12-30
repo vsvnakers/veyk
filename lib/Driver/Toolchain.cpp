@@ -58,14 +58,20 @@ std::string quote(std::string_view value) {
 
 fs::path resolveCompiler(Language language, std::string_view self) {
   const bool cxx = language == Language::Cxx;
-  const char *key = cxx ? "VEYK_CXX" : "VEYK_CC";
+  return resolveTool(cxx ? "VEYK_CXX" : "VEYK_CC", cxx ? "clang++" : "clang",
+                     self);
+}
+
+fs::path resolveTool(const char *key, std::string_view fallback,
+                     std::string_view self, std::string_view overrideName) {
   const char *configured = std::getenv(key);
-  const std::string name =
-      configured ? configured : (cxx ? "clang++" : "clang");
+  const std::string name(!overrideName.empty() ? overrideName
+                         : configured          ? std::string_view(configured)
+                                               : fallback);
   auto compiler = findProgram(name);
   if (compiler.empty())
     throw std::runtime_error("cannot find executable '" + name + "' for " +
-                             key + " (set " + key + " to a compiler path)");
+                             key + " (set " + key + " to a tool path)");
   auto driver = findProgram(self);
   if (!driver.empty() && fs::equivalent(driver, compiler))
     throw std::runtime_error(std::string(key) + " points to Veyk itself");
@@ -90,9 +96,25 @@ int execute(const Command &command) {
     argv.push_back(const_cast<char *>(arg.c_str()));
   argv.push_back(nullptr);
 
+  std::vector<char *> clean;
+  if (command.isolate) {
+    for (auto env = environ; *env; ++env) {
+      const std::string_view entry(*env);
+      if (!entry.starts_with("CPATH=") &&
+          !entry.starts_with("C_INCLUDE_PATH=") &&
+          !entry.starts_with("CPLUS_INCLUDE_PATH=") &&
+          !entry.starts_with("LIBRARY_PATH=") &&
+          !entry.starts_with("SDKROOT=") &&
+          !entry.starts_with("COMPILER_PATH=") &&
+          !entry.starts_with("GCC_EXEC_PREFIX=") &&
+          !entry.starts_with("MACOSX_DEPLOYMENT_TARGET="))
+        clean.push_back(*env);
+    }
+    clean.push_back(nullptr);
+  }
   pid_t pid;
-  const int error =
-      ::posix_spawn(&pid, argv[0], nullptr, nullptr, argv.data(), environ);
+  const int error = ::posix_spawn(&pid, argv[0], nullptr, nullptr, argv.data(),
+                                  command.isolate ? clean.data() : environ);
   if (error)
     throw std::system_error(error, std::generic_category(),
                             "cannot launch " + command.program.string());

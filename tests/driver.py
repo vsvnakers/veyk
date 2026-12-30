@@ -51,6 +51,10 @@ class DriverTests(unittest.TestCase):
             (["f.cc", "g.c"], "separately"),
             (["-c", "f.o"], "only valid when linking"),
             (["-fsyntax-only", "f.c", "-o", "x"], "does not produce"),
+            (["--target=rv32", "f.c"], "unsupported target"),
+            (["--target=riscv64-unknown-elf", "-mabi=lp64d", "-c", "f.c"], "lp64"),
+            (["--target=riscv64-unknown-elf", "-arch", "arm64", "-c", "f.c"], "host SDK"),
+            (["--target=riscv64-unknown-elf", "f.c"], "linker-script"),
             (["f.rs"], "unsupported input"),
         ]:
             with self.subTest(args=args):

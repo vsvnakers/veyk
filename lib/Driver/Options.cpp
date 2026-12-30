@@ -86,6 +86,24 @@ Plan planCompilation(std::span<const std::string_view> args) {
       continue;
     }
     if (!positional && arg.starts_with('-')) {
+      auto option = [&](std::string_view prefix, std::string &value) {
+        if (!arg.starts_with(prefix))
+          return false;
+        if (arg.size() == prefix.size() || !value.empty())
+          throw std::invalid_argument("empty or duplicate " +
+                                      std::string(prefix));
+        value = arg.substr(prefix.size());
+        return true;
+      };
+      auto &target = plan.target;
+      if (option("--target=", target.triple) ||
+          option("-march=", target.arch) || option("-mabi=", target.abi) ||
+          option("--sysroot=", target.sysroot) ||
+          option("--ld-path=", target.linker))
+        continue;
+      if (arg == "-arch" || arg == "-isysroot" || arg == "-framework" ||
+          arg.starts_with("-mmacosx-version-min="))
+        target.hostOnly = true;
       if (arg == "-###") {
         plan.dryRun = true;
         continue;
@@ -100,7 +118,7 @@ Plan planCompilation(std::span<const std::string_view> args) {
       }
       if (isOneOf(arg, {"-o", "-I", "-D", "-U", "-L", "-l", "-arch",
                         "-isysroot", "-isystem", "-include", "-MT", "-MQ",
-                        "-MF", "-framework"})) {
+                        "-MF", "-framework", "-T"})) {
         if (i + 1 == args.size() || args[i + 1].empty() ||
             (args[i + 1].starts_with('-') && args[i + 1] != "-"))
           throw std::invalid_argument("missing value after " +
@@ -108,6 +126,11 @@ Plan planCompilation(std::span<const std::string_view> args) {
         if (args[i + 1].starts_with('@'))
           throw std::invalid_argument(
               "response files are unsupported (use ./ for a literal path)");
+        if (arg == "-T") {
+          if (target.hasScript)
+            throw std::invalid_argument("multiple -T options");
+          target.hasScript = true;
+        }
         if (arg == "-o") {
           if (plan.outputIndex)
             throw std::invalid_argument("multiple -o options");
@@ -144,6 +167,8 @@ Plan planCompilation(std::span<const std::string_view> args) {
       c = true;
     else if (isOneOf(suffix, {".cc", ".cpp", ".cxx", ".C"}))
       cxx = true;
+    else if (isOneOf(suffix, {".s", ".S"}))
+      hasSource = true;
     else if (isOneOf(suffix, {".o", ".a"}))
       hasObject = true;
     else
@@ -189,6 +214,7 @@ Plan planCompilation(std::span<const std::string_view> args) {
   else
     plan.action = hasSource ? Action::CompileAndLink : Action::Link;
   plan.language = cxx ? Language::Cxx : Language::C;
+  validateTarget(plan);
   return plan;
 }
 

@@ -25,7 +25,14 @@ C/C++ driver (V1)
   -###                Print the planned host command without running it
   --                  Treat remaining arguments as file names
 
-Inputs: .c, .cc, .cpp, .cxx, .C, .o, .a
+RV64 bare metal (Clang + LLD)
+  --target=riscv64-unknown-elf   Default ISA/ABI: rv64imc/lp64
+  -march=rv64imc -mabi=lp64    Explicit target profile
+  --sysroot=<path>              Optional target headers under include/
+  -T <script> --ld-path=<path>  Linker script (required) and optional linker
+  Environment: VEYK_RV64_CC, VEYK_RV64_CXX, VEYK_LD
+
+Inputs: .c, .cc, .cpp, .cxx, .C, .s, .S, .o, .a
 Invoke as veyk++ for object-only C++ links.
 Set VEYK_CC and VEYK_CXX to override clang and clang++.
 )";
@@ -87,8 +94,7 @@ int main(int argc, char **argv) {
     auto plan = veyk::planCompilation(args);
     if (std::filesystem::path(argv[0]).filename() == "veyk++")
       plan.language = veyk::Language::Cxx;
-    veyk::Command command{veyk::resolveCompiler(plan.language, argv[0]),
-                          std::move(plan.arguments)};
+    auto command = veyk::makeCommand(plan, argv[0]);
     if (plan.dryRun) {
       std::cerr << veyk::render(command) << '\n';
       return 0;

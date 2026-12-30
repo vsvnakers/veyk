@@ -14,7 +14,15 @@ enum class Language { C, Cxx };
 enum class Action { Preprocess, Check, Assembly, Object, CompileAndLink, Link };
 std::string_view actionName(Action action);
 
+struct Target {
+  std::string triple, arch, abi, sysroot, linker;
+  bool hasScript = false;
+  bool hostOnly = false;
+  bool cross() const { return !triple.empty(); }
+};
+
 struct Plan {
+  Target target;
   Action action = Action::CompileAndLink;
   bool trace = false;
   std::vector<std::filesystem::path> inputs;
@@ -34,8 +42,14 @@ Plan planCompilation(std::span<const std::string_view> args);
 struct Command {
   std::filesystem::path program;
   std::vector<std::string> arguments;
+  bool isolate = false;
 };
 
+void validateTarget(const Plan &plan);
+Command makeCommand(Plan &plan, std::string_view self);
+std::filesystem::path resolveTool(const char *key, std::string_view fallback,
+                                  std::string_view self,
+                                  std::string_view overrideName = {});
 std::filesystem::path resolveCompiler(Language language, std::string_view self);
 std::string render(const Command &command);
 int execute(const Command &command);
