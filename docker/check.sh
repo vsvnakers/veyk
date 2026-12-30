@@ -2,12 +2,29 @@
 set -eu
 cd /src
 dpkg-query -W > /out/packages.tsv
-cmake -S . -B /tmp/veyk -G Ninja -DCMAKE_BUILD_TYPE=Release -DVEYK_TEST_RV64=ON
+llvm=OFF
+benchmark=benchmarks/compare.py
+extra=--rv64
+if [ "${VEYK_STAGE:-v1}" = v2 ]; then
+  llvm=ON
+  export CC=clang-18
+  benchmark=benchmarks/v2.py
+  extra=
+fi
+cmake -S . -B /tmp/veyk -G Ninja -DCMAKE_BUILD_TYPE=Release -DVEYK_TEST_RV64=ON -DVEYK_ENABLE_LLVM="$llvm"
 cmake --build /tmp/veyk --parallel 4
 cmake --install /tmp/veyk --prefix /out/install
 driver=/out/install/bin/veyk
 "$driver" doctor > /out/doctor.txt
 cat /out/doctor.txt
+if [ "$llvm" = ON ]; then
+  "$driver" -O2 --passes=all --opt-report -S -emit-llvm benchmarks/branches.c \
+    -o /out/branches.ll 2> /out/branches.log
+  grep -q '^veyk-opt ' /out/branches.log
+  opt-18 -passes=verify -disable-output /out/branches.ll
+  "$driver" -O2 --passes=all -DGATHER benchmarks/reduction.c -o /out/gather
+  /out/gather > /out/gather.txt
+fi
 if [ "$1" != bench ]; then
   ctest --test-dir /tmp/veyk --output-on-failure --parallel 4 --no-tests=error \
       --output-log /out/ctest.log --output-junit /out/ctest.xml
@@ -22,5 +39,5 @@ grep -Fx dc39d867 /out/uart.txt
 if [ "$1" != test ]; then
   # Avoid measuring writes to a macOS/VM bind mount. Keep raw logs on failure.
   trap 'if [ -d /tmp/bench ]; then cp -R /tmp/bench /out/; fi' EXIT
-  python3 -B benchmarks/compare.py --veyk /tmp/veyk/veyk --out /tmp/bench --rv64 --repeat "$VEYK_REPEAT"
+  python3 -B "$benchmark" --veyk /tmp/veyk/veyk --out /tmp/bench $extra --repeat "$VEYK_REPEAT"
 fi

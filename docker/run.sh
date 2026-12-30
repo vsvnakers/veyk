@@ -7,9 +7,14 @@ case "$mode" in
   build|test|bench|all) ;;
   *) echo 'usage: run.sh [all|test|bench|build]' >&2; exit 2 ;;
 esac
-image=${VEYK_IMAGE:-veyk-v1:ubuntu24}
+stage=${VEYK_STAGE:-v1}
+case "$stage" in
+  v1) image=${VEYK_IMAGE:-veyk-v1:ubuntu24} ;;
+  v2) image=${VEYK_IMAGE:-veyk-v2:llvm18} ;;
+  *) echo 'VEYK_STAGE must be v1 or v2' >&2; exit 2 ;;
+esac
 if [ "${VEYK_OFFLINE:-0}" != 1 ]; then
-  docker build -t "$image" -f docker/Dockerfile docker
+  docker build --target "$stage" -t "$image" -f docker/Dockerfile docker
 fi
 id=$(docker image inspect --format '{{.Id}}' "$image")
 [ "$mode" != build ] || exit 0
@@ -22,5 +27,5 @@ if command -v git >/dev/null && git rev-parse --verify HEAD > /dev/null 2>&1; th
   git status --porcelain > "$out/worktree.txt"
 fi
 docker run --rm --network none --user "$(id -u):$(id -g)" \
-  -e HOME=/tmp -e VEYK_REPEAT="${VEYK_REPEAT:-5}" \
+  -e HOME=/tmp -e VEYK_STAGE="$stage" -e VEYK_REPEAT="${VEYK_REPEAT:-5}" \
   -v "$PWD:/src:ro" -v "$out:/out" "$id" /bin/sh /src/docker/check.sh "$mode"
