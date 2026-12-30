@@ -40,4 +40,10 @@ if [ "$1" != test ]; then
   # Avoid measuring writes to a macOS/VM bind mount. Keep raw logs on failure.
   trap 'if [ -d /tmp/bench ]; then cp -R /tmp/bench /out/; fi' EXIT
   python3 -B "$benchmark" --veyk /tmp/veyk/veyk --out /tmp/bench $extra --repeat "$VEYK_REPEAT"
+  if [ "$llvm" = ON ]; then
+    if [ "$VEYK_REPEAT" -gt 1 ]; then
+      python3 -B benchmarks/replay.py /tmp/bench /tmp/bench/replay.csv
+    fi
+    python3 -B benchmarks/audit.py /tmp/bench
+  fi
 fi
