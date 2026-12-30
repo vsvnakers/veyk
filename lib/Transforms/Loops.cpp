@@ -1,4 +1,6 @@
+#include "../CostModel/Reduction.h"
 #include "Transforms.h"
+#include "llvm/ADT/SmallPtrSet.h"
 #include "llvm/Analysis/LoopInfo.h"
 #include "llvm/Analysis/ScalarEvolution.h"
 #include "llvm/Analysis/ScalarEvolutionExpressions.h"
@@ -6,6 +8,7 @@
 #include "llvm/Analysis/ValueTracking.h"
 #include "llvm/IR/Constants.h"
 #include "llvm/IR/Instructions.h"
+#include "llvm/Support/JSON.h"
 #include "llvm/Transforms/Utils/Local.h"
 
 using namespace llvm;
@@ -43,7 +46,7 @@ struct Chain {
   BasicBlock *exit;
   SmallVector<Value *, 4> terms;
   SmallVector<PHINode *> exitPhis;
-  unsigned occurrences = 0;
+  unsigned occurrences = 0, depthToSum = 0;
 
   // Only reassociate wrapping integer additions. No partial sum may escape.
   bool collect(Value *v, unsigned depth = 0) {
@@ -51,6 +54,7 @@ struct Chain {
       return false;
     if (v == &sum) {
       ++occurrences;
+      depthToSum = depth;
       return true;
     }
     auto *op = dyn_cast<BinaryOperator>(v);
@@ -105,7 +109,28 @@ struct Chain {
     });
   }
 
-  void split(BasicBlock *pre) {
+  Value *combine(Value *a, Value *b) {
+    auto *i = BinaryOperator::CreateAdd(a, b, "veyk.local", root);
+    i->setDebugLoc(root->getDebugLoc());
+    return i;
+  }
+
+  void apply(BasicBlock *pre, StringRef choice) {
+    if (choice == "late" || choice == "pair") {
+      while (terms.size() > (choice == "late" ? 1u : 2u)) {
+        SmallVector<Value *, 4> next;
+        for (size_t i = 0; i < terms.size(); i += 2)
+          next.push_back(i + 1 == terms.size()
+                             ? terms[i]
+                             : combine(terms[i], terms[i + 1]));
+        terms.swap(next);
+      }
+      if (choice == "late") {
+        root->replaceAllUsesWith(combine(&sum, terms.front()));
+        RecursivelyDeleteTriviallyDeadInstructions(root);
+        return;
+      }
+    }
     BasicBlock *body = sum.getParent();
     Type *type = sum.getType();
     auto *insert = &*exit->getFirstInsertionPt();
@@ -138,6 +163,67 @@ struct Chain {
     RecursivelyDeleteTriviallyDeadInstructions(root);
   }
 };
+// Estimate peak live integer values within a single block by traversing
+// backwards. Count backedge values and live-outs before the first step.
+unsigned peakLive(BasicBlock *bb) {
+  SmallPtrSet<Value *, 32> live;
+  auto mark = [&](Value *v) {
+    if (!isa<Constant>(v) && v->getType()->isIntOrPtrTy())
+      live.insert(v);
+  };
+  for (auto &inst : *bb)
+    for (auto *u : inst.users())
+      if (auto *use = dyn_cast<Instruction>(u);
+          use && (isa<PHINode>(use) || use->getParent() != bb))
+        mark(&inst);
+  unsigned peak = live.size();
+  for (auto &i : reverse(*bb)) {
+    live.erase(&i);
+    if (!isa<PHINode>(i))
+      for (Value *v : i.operands())
+        mark(v);
+    peak = std::max(peak, unsigned(live.size()));
+  }
+  return peak;
+}
+
+bool indirect(Value *v, unsigned limit = 5) {
+  if (isa<LoadInst>(v))
+    return true;
+  auto *i = dyn_cast<Instruction>(v);
+  if (!limit || !i || isa<PHINode>(i))
+    return false;
+  return llvm::any_of(i->operands(),
+                      [&](Value *x) { return indirect(x, limit - 1); });
+}
+
+void logLoop(Function &f, unsigned index, unsigned candidate,
+             const LoopFacts &facts, const Decision &d, bool selected) {
+  if (setting("VEYK_REPORT") != "1")
+    return;
+  json::Object costs;
+  unsigned i = 0;
+  for (StringRef name : {"keep", "late", "pair", "full"})
+    costs[name] = d.costs[i++];
+  errs() << "veyk-plan "
+         << json::Value(json::Object{
+                {"module", json::fixUTF8(f.getParent()->getSourceFileName())},
+                {"function", json::fixUTF8(f.getName())},
+                {"loop", index},
+                {"candidate", candidate},
+                {"reason", d.reason},
+                {"choice", d.choice},
+                {"selected", selected},
+                {"terms", facts.terms},
+                {"trips", facts.trips},
+                {"live", facts.live},
+                {"registers", facts.registers},
+                {"indirect", facts.indirect},
+                {"depth", facts.depth},
+                {"score", d.score},
+                {"costs", std::move(costs)}})
+         << "\n";
+}
 } // namespace
 
 Result reduce(Function &f, FunctionAnalysisManager &am) {
@@ -147,49 +233,103 @@ Result reduce(Function &f, FunctionAnalysisManager &am) {
   if (loops.empty())
     return {0, "no-loop"};
   auto &se = am.getResult<ScalarEvolutionAnalysis>(f);
-  Result r{0, "loop-shape"};
+  auto &tti = am.getResult<TargetIRAnalysis>(f);
+  auto policy = setting("VEYK_REDUCTION");
+  const unsigned regs =
+      std::max(1u, tti.getNumberOfRegisters(tti.getRegisterClassForType(
+                       false, Type::getInt32Ty(f.getContext()))));
+  const bool rv =
+      StringRef(f.getParent()->getTargetTriple()).starts_with("riscv");
+  struct Proposal {
+    unsigned index, candidate;
+    PHINode *phi;
+    BasicBlock *pre, *exit;
+    LoopFacts facts;
+    Decision decision;
+  };
+  SmallVector<Proposal> plans;
+  unsigned index = 0;
   for (Loop *loop : loops.getLoopsInPreorder()) {
-    BasicBlock *pre = loop->getLoopPreheader(),
-               *exit = loop->getUniqueExitBlock();
-    BasicBlock *body = loop->getHeader();
-    if (!pre || loop->getNumBlocks() != 1 || !exit ||
-        exit->getSinglePredecessor() != body || exit->isEHPad() ||
-        !isa<BranchInst>(body->getTerminator()) ||
-        exit->getFirstInsertionPt() == exit->end())
-      continue;
-    if (!r.lanes)
-      r.reason = "no-independent-chain";
-    for (auto &sum : body->phis()) {
-      if (!sum.getType()->isIntegerTy(32) && !sum.getType()->isIntegerTy(64))
-        continue;
-      Chain chain{sum,
-                  dyn_cast<BinaryOperator>(sum.getIncomingValueForBlock(body)),
-                  exit,
-                  {},
-                  {}};
-      if (!chain.match())
-        continue;
-      r.lanes = chain.terms.size();
-      r.trips = se.getSmallConstantTripCount(loop);
-      // A serial add per extra term per iteration can leave the recurrence.
-      // Charge an exit add and four units of register cost per extra lane.
-      // Penalize large bodies where register pressure can dominate.
-      int savings = int(std::min(r.trips, 4096u)) - 5;
-      r.score = (savings - (body->size() > 48 ? 4096 : 0)) * int(r.lanes - 1);
-      if (!r.trips || r.trips < 8 || r.score <= 0) {
-        r.reason = !r.trips
-                       ? "unknown-trip-count"
-                       : (r.trips < 8 ? "short-loop" : "register-pressure");
-        continue;
+    ++index;
+    auto *pre = loop->getLoopPreheader(), *exit = loop->getUniqueExitBlock(),
+         *body = loop->getHeader();
+    const char *skip = "loop-shape";
+    unsigned count = 0;
+    if (pre && loop->getNumBlocks() == 1 && exit &&
+        exit->getSinglePredecessor() == body && !exit->isEHPad() &&
+        isa<BranchInst>(body->getTerminator()) &&
+        exit->getFirstInsertionPt() != exit->end()) {
+      skip = "no-independent-chain";
+      for (auto &sum : body->phis()) {
+        if (!sum.getType()->isIntegerTy(32) && !sum.getType()->isIntegerTy(64))
+          continue;
+        Chain chain{
+            sum,
+            dyn_cast<BinaryOperator>(sum.getIncomingValueForBlock(body)),
+            exit,
+            {},
+            {}};
+        if (!chain.match())
+          continue;
+        unsigned loads = 0;
+        bool gather = false;
+        for (auto &i : *body)
+          if (auto *l = dyn_cast<LoadInst>(&i)) {
+            ++loads;
+            gather |= indirect(l->getPointerOperand());
+          }
+        LoopFacts facts{se.getSmallConstantTripCount(loop),
+                        unsigned(chain.terms.size()),
+                        chain.depthToSum,
+                        unsigned(body->size()),
+                        regs,
+                        peakLive(body),
+                        loads,
+                        gather,
+                        chain.preferVector(loop, se, tti),
+                        rv};
+        plans.push_back(
+            {index, ++count, &sum, pre, exit, facts, choose(facts, policy)});
+        if (count >= 8)
+          break;
       }
-      if (chain.preferVector(loop, se, am.getResult<TargetIRAnalysis>(f))) {
-        r.reason = "prefer-vector";
-        continue;
-      }
-      chain.split(pre);
-      r.changed = 1;
-      return r; // Invalidate ScalarEvolution before examining another loop.
     }
+    if (!count)
+      plans.push_back({index, 0, nullptr, pre, exit, {}, {"keep", skip}});
+  }
+  // One mutation per function. Rank all candidates before invalidating SCEV.
+  Proposal *best = nullptr;
+  for (auto &p : plans)
+    if (p.phi && p.decision.choice != "keep" &&
+        (!best ||
+         (policy != "legacy" && p.decision.score > best->decision.score)))
+      best = &p;
+  const Proposal *last = &plans.front();
+  for (auto &p : plans) {
+    logLoop(f, p.index, p.candidate, p.facts, p.decision,
+            &p == best && policy != "report");
+    if (p.phi)
+      last = &p;
+  }
+  auto &p = best ? *best : *last;
+  Result r{0, p.decision.reason, p.facts.trips, p.decision.lanes,
+           p.decision.score};
+  if (!best)
+    return r;
+  if (policy == "report") {
+    r.reason = "report-only";
+    return r;
+  }
+  auto &sum = *best->phi;
+  Chain chain{
+      sum,
+      cast<BinaryOperator>(sum.getIncomingValueForBlock(sum.getParent())),
+      best->exit,
+      {},
+      {}};
+  if (chain.match()) {
+    chain.apply(best->pre, best->decision.choice);
+    r.changed = 1;
   }
   return r;
 }

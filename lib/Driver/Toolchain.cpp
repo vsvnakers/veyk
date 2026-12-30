@@ -86,6 +86,7 @@ std::string render(const Command &command) {
   std::string line;
   if (!command.pipeline.empty())
     line = "VEYK_PIPELINE=" + command.pipeline +
+           " VEYK_REDUCTION=" + command.reduction +
            " VEYK_REPORT=" + (command.report ? "1 " : "0 ");
   line += quote(command.program.string());
   for (const auto &arg : command.arguments) {
@@ -107,12 +108,14 @@ int execute(const Command &command) {
   std::vector<char *> clean;
   const bool filter = command.isolate || !command.pipeline.empty();
   std::string pipeline = "VEYK_PIPELINE=" + command.pipeline;
+  std::string policy = "VEYK_REDUCTION=" + command.reduction;
   std::string report = command.report ? "VEYK_REPORT=1" : "VEYK_REPORT=0";
   if (filter) {
     for (auto env = environ; *env; ++env) {
       const std::string_view entry(*env);
       if (entry.starts_with("VEYK_PIPELINE=") ||
-          entry.starts_with("VEYK_REPORT="))
+          entry.starts_with("VEYK_REPORT=") ||
+          entry.starts_with("VEYK_REDUCTION="))
         continue;
       if (!command.isolate || (!entry.starts_with("CPATH=") &&
                                !entry.starts_with("C_INCLUDE_PATH=") &&
@@ -127,6 +130,7 @@ int execute(const Command &command) {
     if (!command.pipeline.empty()) {
       clean.push_back(pipeline.data());
       clean.push_back(report.data());
+      clean.push_back(policy.data());
     }
     clean.push_back(nullptr);
   }

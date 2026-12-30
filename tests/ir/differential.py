@@ -9,7 +9,7 @@ import tempfile
 driver = Path(sys.argv[1]).resolve()
 root = Path(__file__).resolve().parents[2]
 source = root / "tests/ir/differential.c"
-passes = "ssa fold algebra cfg cse load dce licm reduce".split()
+passes = "ssa fold algebra cfg cse load dce licm reduce mem loadlicm unroll fuse interchange tile inline specialize".split()
 clang = os.getenv("VEYK_CC", "clang")
 
 

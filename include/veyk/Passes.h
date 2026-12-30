@@ -4,7 +4,10 @@
 #include <string_view>
 
 namespace veyk {
-// This is the execution order. Names are shared by the driver and the plugin.
-inline constexpr std::array<std::string_view, 9> passes{
-    "ssa", "fold", "algebra", "cfg", "cse", "load", "dce", "licm", "reduce"};
+// The first nine names are the stable V2 comparison group.
+inline constexpr std::array<std::string_view, 17> passes{
+    "ssa",         "fold", "algebra", "cfg",        "cse",     "load",
+    "dce",         "licm", "reduce",  "mem",        "unroll",  "fuse",
+    "interchange", "tile", "inline",  "specialize", "loadlicm"};
+inline constexpr unsigned v2Count = 9;
 } // namespace veyk

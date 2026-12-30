@@ -9,7 +9,7 @@ namespace {
 constexpr std::string_view help = R"(Usage: veyk [options] file...
        veyk doctor | --version | --help
 
-C/C++ driver (V2)
+C/C++ driver (V3)
   doctor              Check compiler paths, versions and language modes
   -E, -S, -c          Preprocess, emit assembly, or emit an object
   -fsyntax-only       Check syntax without producing output
@@ -26,9 +26,15 @@ C/C++ driver (V2)
   --                  Treat remaining arguments as file names
 
 Optional LLVM 18 optimizations (-O1 or higher)
-  --passes=none|observe|all|LIST  Reset pipeline (default: none)
+  --passes=none|observe|v2|all|LIST  Reset pipeline (default: none)
   --enable=LIST --disable=LIST    Modify from left to right
-  LIST: ssa,fold,algebra,cfg,cse,load,dce,licm,reduce
+  LIST: ssa,fold,algebra,cfg,cse,load,dce,licm,reduce,
+        mem,loadlicm,unroll,fuse,interchange,tile,inline,specialize
+  --reduction=auto|keep|late|pair|full|legacy|report  Policy for reduce
+  -fprofile-instr-generate        Native instrumentation (set LLVM_PROFILE_FILE)
+  -fprofile-instr-use=FILE        Require a merged Clang profile
+  --pgo-optional=FILE             Warn and skip if the profile is missing
+  -flto=thin [--thin-cache=DIR]   Native ThinLTO with LLD
   --opt-report                    Emit per-function JSON diagnostics on stderr
   -emit-llvm -S|-c                Write text IR or bitcode
 

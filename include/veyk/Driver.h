@@ -28,6 +28,8 @@ struct Plan {
   bool trace = false;
   bool observe = false, report = false, optimizing = false, emitIR = false;
   std::set<std::string_view> enabled;
+  bool legacy = false, thin = false, generate = false, optionalProfile = false;
+  std::string reduction, cache, profile;
   std::vector<std::filesystem::path> inputs;
   std::vector<std::size_t> inputIndices;
   std::vector<std::filesystem::path> auxiliaryInputs;
@@ -50,6 +52,7 @@ struct Command {
   bool isolate = false;
   std::string pipeline{};
   bool report = false;
+  std::string reduction{};
 };
 
 void setPasses(Plan &plan, std::string_view arg);

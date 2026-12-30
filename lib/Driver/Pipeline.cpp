@@ -1,6 +1,7 @@
 #include "veyk/Driver.h"
 #include "veyk/Passes.h"
 #include <algorithm>
+#include <iostream>
 #include <stdexcept>
 
 namespace veyk {
@@ -12,12 +13,18 @@ void setPasses(Plan &plan, std::string_view arg) {
   if (reset) {
     plan.enabled.clear();
     plan.observe = false;
+    plan.legacy = false;
   }
   arg.remove_prefix(arg.find('=') + 1);
   if (reset && arg == "none")
     return;
   if (reset && arg == "observe") {
     plan.observe = true;
+    return;
+  }
+  if (reset && arg == "v2") {
+    plan.legacy = true;
+    plan.enabled.insert(passes.begin(), passes.begin() + v2Count);
     return;
   }
   if (reset && arg == "all") {
@@ -42,6 +49,32 @@ void setPasses(Plan &plan, std::string_view arg) {
 }
 
 void configurePipeline(const Plan &plan, Command &cmd, std::string_view self) {
+  const bool linking =
+      plan.action == Action::Link || plan.action == Action::CompileAndLink;
+  if (plan.thin && linking) {
+    auto linker = resolveTool("VEYK_LD", "ld.lld", self);
+    cmd.arguments.push_back("--ld-path=" + linker.string());
+    if (!plan.cache.empty())
+      cmd.arguments.push_back("-Wl,--thinlto-cache-dir=" +
+                              fs::absolute(plan.cache).string());
+  }
+  if (!plan.profile.empty() && plan.action != Action::Link) {
+    if (fs::is_regular_file(plan.profile)) {
+      cmd.arguments.push_back("-fprofile-instr-use=" +
+                              fs::absolute(plan.profile).string());
+      if (!plan.optionalProfile) {
+        cmd.arguments.push_back("-Werror=profile-instr-out-of-date");
+        cmd.arguments.push_back("-Werror=profile-instr-unprofiled");
+      }
+    } else if (plan.optionalProfile && !fs::exists(plan.profile)) {
+      std::cerr
+          << "veyk: warning: missing optional profile, compiling without PGO: "
+          << plan.profile << '\n';
+    } else {
+      throw std::invalid_argument("missing or invalid profile: " +
+                                  plan.profile);
+    }
+  }
   if (plan.action == Action::Link || (plan.enabled.empty() && !plan.observe))
     return;
   if (plan.action == Action::Check || plan.action == Action::Preprocess ||
@@ -77,7 +110,10 @@ void configurePipeline(const Plan &plan, Command &cmd, std::string_view self) {
   }
   if (cmd.pipeline.empty())
     cmd.pipeline = "observe";
-  cmd.report = plan.report;
+  cmd.reduction = !plan.reduction.empty() ? plan.reduction
+                  : plan.legacy           ? "legacy"
+                                          : "auto";
+  cmd.report = plan.report || cmd.reduction == "report";
 #else
   (void)cmd;
   (void)self;

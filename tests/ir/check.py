@@ -22,7 +22,7 @@ if name == "reduce":
     }.items():
         ir += source.replace("reduce_yes", kind)
 cmd = [opt, "-load-pass-plugin", plugin, "-verify-each", "-S", "-o", "-"]
-env = {**os.environ, "VEYK_REPORT": "1", "VEYK_PIPELINE": ""}
+env = {**os.environ, "VEYK_REPORT": "1", "VEYK_PIPELINE": "", "VEYK_REDUCTION": "legacy"}
 
 
 def run(pipeline):

@@ -49,3 +49,18 @@ if(VEYK_ENABLE_LLVM)
     set_tests_properties(ir.differential PROPERTIES LABELS ir TIMEOUT 120)
   endif()
 endif()
+
+option(VEYK_TEST_PROFILE "Require native Clang PGO runtime and LLD ThinLTO" OFF)
+if(VEYK_ENABLE_LLVM AND VEYK_TEST_HOST)
+  set(advanced mem loadlicm inline specialize unroll fuse interchange tile reduction)
+  if(VEYK_TEST_PROFILE)
+    list(APPEND advanced profile)
+  endif()
+  foreach(pass IN LISTS advanced)
+    add_test(NAME v3.${pass}
+      COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/ir/v3.py"
+              "$<TARGET_FILE:veyk>" "$<TARGET_FILE:VeykPasses>"
+              "${LLVM_TOOLS_BINARY_DIR}" "${pass}")
+    set_tests_properties(v3.${pass} PROPERTIES LABELS v3 TIMEOUT 120)
+  endforeach()
+endif()

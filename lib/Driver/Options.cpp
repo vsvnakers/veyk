@@ -111,6 +111,29 @@ Plan planCompilation(std::span<const std::string_view> args) {
         value = arg.substr(prefix.size());
         return true;
       };
+      if (option("--reduction=", plan.reduction)) {
+        if (!isOneOf(plan.reduction, {"auto", "keep", "late", "pair", "full",
+                                      "legacy", "report"}))
+          throw std::invalid_argument("unknown reduction policy: " +
+                                      plan.reduction);
+        continue;
+      }
+      if (arg == "-flto=thin") {
+        plan.thin = true;
+        plan.arguments.emplace_back(arg);
+        continue;
+      }
+      if (arg == "-fprofile-instr-generate") {
+        plan.generate = true;
+        plan.arguments.emplace_back(arg);
+        continue;
+      }
+      if (arg.starts_with("--pgo-optional="))
+        plan.optionalProfile = true;
+      if (option("-fprofile-instr-use=", plan.profile) ||
+          option("--pgo-optional=", plan.profile) ||
+          option("--thin-cache=", plan.cache))
+        continue;
       auto &target = plan.target;
       if (option("--target=", target.triple) ||
           option("-march=", target.arch) || option("-mabi=", target.abi) ||
@@ -235,6 +258,21 @@ Plan planCompilation(std::span<const std::string_view> args) {
   else
     plan.action = hasSource ? Action::CompileAndLink : Action::Link;
   plan.language = cxx ? Language::Cxx : Language::C;
+  if (plan.generate && !plan.profile.empty())
+    throw std::invalid_argument(
+        "cannot generate and consume a profile together");
+  if (plan.target.cross() &&
+      (plan.generate || !plan.profile.empty() || plan.thin))
+    throw std::invalid_argument(
+        "PGO and ThinLTO currently require a native target");
+  if (!plan.cache.empty() &&
+      (!plan.thin || plan.cache.find(',') != std::string::npos))
+    throw std::invalid_argument(
+        "--thin-cache requires -flto=thin and a path without commas");
+  if (!plan.reduction.empty() && !plan.enabled.contains("reduce") && hasSource)
+    throw std::invalid_argument("--reduction requires --enable=reduce");
+  if (!plan.profile.empty())
+    plan.auxiliaryInputs.emplace_back(plan.profile);
   validateTarget(plan);
   return plan;
 }
