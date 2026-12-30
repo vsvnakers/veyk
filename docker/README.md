@@ -1,8 +1,8 @@
-# Veyk V3、V2 与 V1 可复现环境
+# Reproducible Docker builds for Veyk V3, V2 and V1
 
-[首页](../README.md) · [V3 使用说明](../docs/v3.md) · [V2 使用说明](../docs/v2.md) · [V1 使用说明](../docs/v1.md) · [对照方法](../benchmarks/README.md)
+[Home](../README.md) | [V3 guide](../docs/v3.md) | [V2 guide](../docs/v2.md) | [V1 guide](../docs/v1.md) | [Benchmark methods](../benchmarks/README.md)
 
-在项目根目录运行。宿主只需要 Git、Docker 和 POSIX shell。首次构建会下载 Ubuntu 和工具包。Veyk 源码不会被复制到镜像。运行阶段禁网，以当前用户的 UID/GID 只读挂载仓库，在容器临时目录里构建，在专用目录里保存报告。
+Run the commands from the repository root. The host needs Git, Docker and a POSIX shell. The first build downloads Ubuntu and the toolchain. Veyk source stays in your checkout. At runtime the container has no network access, runs with your UID and GID, mounts the checkout read-only, builds in a temporary directory and saves reports in a separate output directory.
 
 ~~~sh
 git clone --branch dev https://github.com/vsvnakers/veyk.git
@@ -11,13 +11,13 @@ cd veyk
 VEYK_OFFLINE=1 VEYK_REPEAT=3 ./docker/v3.sh all
 ~~~
 
-## V3 插件、工程与反馈
+## V3 plugin, library builds and profile feedback
 
-`./docker/v3.sh` 支持 `build`、`test`、`bench`、`all`，默认 `all`。沿用 LLVM 18 环境，新增插桩运行库、按 SHA-256 固定的 SQLite 3.45.3 和 fmt 10.2.1 源码压缩包，镜像标签为 `veyk-v3:llvm18`。需要支持 `ADD --checksum` 的 BuildKit。镜像与 [Dockerfile](Dockerfile) 分开保留，系统包可能因 APT 更新而变化。
+Run `./docker/v3.sh` with `build`, `test`, `bench` or `all`. The default is `all`. The `veyk-v3:llvm18` image extends the LLVM 18 environment with the instrumentation runtime and SHA-256-pinned source archives for SQLite 3.45.3 and fmt 10.2.1. Building the [Dockerfile](Dockerfile) requires BuildKit with `ADD --checksum` support. APT updates can change package versions between builds. Save the image separately to reproduce the exact environment.
 
-- `test` 编译、安装、跑 CTest、检查 IR 和 RV64 签名。`bench` 包括 468 组微基准、两个第三方库、18 组共用 UART、16 种工作集与 8 组 PGO 和 ThinLTO 配置。`all` 运行两部分。
-- `VEYK_REPEAT` 默认 5，参考数据用 3，CI 用 1。设置为 1 时跳过额外的进程与批量复测。每次运行创建独立输出目录，保存 `commit.txt` 与 `worktree.txt`（有 Git 时）、目标文件、ELF、命令日志及 `bench/` 数据。运行时只读挂载当前工作区，基准期间请勿编辑被测文件。
-- [参考数据与复核方法](../benchmarks/reference/v3-linux-aarch64/README.md)包含镜像 ID、包清单、实测数据和镜像归档校验值。二进制镜像保存在本地。要在同架构离线机器使用，复制 Git 检出、归档及其配套校验文件。
+- `test` builds and installs Veyk, runs CTest and checks the IR and RV64 signature. `bench` covers 468 microbenchmark configurations, two third-party libraries, 18 shared UART builds, 16 working sets and eight PGO and ThinLTO configurations. `all` runs both suites.
+- `VEYK_REPEAT` defaults to 5. The reference run uses 3 and CI uses 1. Setting it to 1 skips the extra process and batch measurements. Each run creates a fresh output directory with object files, ELF files, command logs and benchmark data under `bench/`. When Git metadata is available, it also saves `commit.txt` and `worktree.txt`. The read-only mount reflects live changes to the host checkout. Leave the measured files unchanged during a run.
+- The [reference results and verification guide](../benchmarks/reference/v3-linux-aarch64/README.md) include the image ID, package list, measurements and image archive checksum. The binary image stays local. For offline use, copy the checkout, image archive and matching checksum file to a host with the same architecture.
 
 ~~~sh
 mkdir -p build/docker
@@ -26,16 +26,16 @@ file="veyk-v3-linux-$arch.tar.gz"
 docker image save veyk-v3:llvm18 | gzip -1 > "build/docker/$file"
 (cd build/docker && shasum -a 256 "$file" > "$file.sha256")
 
-# 在另一台 arm64 主机上恢复同一次导出的文件
+# Restore the exported image on another arm64 host
 file=veyk-v3-linux-arm64.tar.gz
 (cd build/docker && shasum -a 256 -c "$file.sha256")
 docker image load -i "build/docker/$file"
 VEYK_OFFLINE=1 ./docker/v3.sh test
 ~~~
 
-## V2 插件与对照
+## V2 plugin and comparisons
 
-`./docker/v2.sh` 支持 `build`、`test`、`bench`、`all`，默认 `all`。它选择 Dockerfile 的 `v2` 阶段并使用 `veyk-v2:llvm18` 标签。V1 保留自己的阶段和标签。两者共用 [执行入口](run.sh) 和 [容器内检查](check.sh)。构建 V2 会安装 llvm-18-dev 和 llvm-18-tools，随后用匹配的 Clang 18 编译插件。镜像中的开发包以 [实际清单](../benchmarks/reference/v2-linux-aarch64/packages.tsv) 为准。不同时间重建时 APT 补丁版本可能变化。
+The `./docker/v2.sh` script accepts `build`, `test`, `bench` or `all` and defaults to `all`. It selects the `v2` stage and tags the image `veyk-v2:llvm18`. V1 has its own stage and tag. Both versions share the [runner](run.sh) and [container checks](check.sh). V2 installs `llvm-18-dev` and `llvm-18-tools` and builds the plugin with the matching Clang 18. See the [package list](../benchmarks/reference/v2-linux-aarch64/packages.tsv) for the versions used in the reference run. APT patch versions can change over time.
 
 ~~~sh
 ./docker/v2.sh build
@@ -43,9 +43,9 @@ VEYK_OFFLINE=1 ./docker/v2.sh test
 VEYK_OFFLINE=1 VEYK_REPEAT=5 ./docker/v2.sh bench
 ~~~
 
-`test` 包含安装后插件加载、IR 验证、CTest 和 RV64 固件签名。输出目录中有 `branches.ll`、`branches.log`、`gather.txt` 及 `install/lib/veyk/VeykPasses.so`。`bench` 在当前代码上用 `--passes=v2` 和旧归约策略跑 276 组，严格回放旧实现请检出 `38755fc`。脚本保存命令、未汇总样本、报告、ELF 和反汇编。默认 5 次正式采样，另做 51 轮进程复测与 21 轮批量计时。CI 设为 1，仅做基础对照和核验。
+The `test` mode loads the installed plugin, verifies IR, runs CTest and checks the RV64 firmware signature. Outputs include `branches.ll`, `branches.log`, `gather.txt` and `install/lib/veyk/VeykPasses.so`. The `bench` mode runs 276 configurations on the current code using `--passes=v2` and the legacy reduction policy. To reproduce the historical implementation, check out `38755fc`. The runner saves commands, raw samples, reports, ELF files and disassembly. The default is five measured rounds, 51 process replay rounds and 21 batch rounds. A single measured round runs only the basic comparisons and checks.
 
-### 保存和恢复 V2 镜像
+### Save and restore the V2 image
 
 ~~~sh
 mkdir -p build/docker
@@ -55,7 +55,7 @@ docker image save veyk-v2:llvm18 | gzip -1 > "build/docker/$file"
 (cd build/docker && shasum -a 256 "$file" > "$file.sha256")
 ~~~
 
-将归档和校验文件带到同架构机器的 `build/docker/`，还需复制或检出本项目。以下按 arm64 示范。归档仅保存在本地，仓库保留环境配方和参考结果，校验值对应那次导出的字节流。
+Copy the archive and checksum file into `build/docker/` in a checkout on another machine with the same architecture. The example below uses arm64. The archive stays local. The repository contains the build recipe and reference results. Each checksum applies to the exact archive produced by that export.
 
 ~~~sh
 (cd build/docker && shasum -a 256 -c veyk-v2-linux-arm64.tar.gz.sha256)
@@ -63,30 +63,30 @@ docker image load -i build/docker/veyk-v2-linux-arm64.tar.gz
 VEYK_OFFLINE=1 ./docker/v2.sh all
 ~~~
 
-## V1 入口与公共输出
+## V1 commands and shared outputs
 
-| 入口 | 内容 |
+| Command | Action |
 |---|---|
-| `./docker/run.sh build` | 只构建镜像，默认标记 `veyk-v1:ubuntu24` |
-| `./docker/run.sh test` | Release 构建、安装、驱动检查、CTest、RV64 运行和反汇编 |
-| `./docker/run.sh bench` | 构建、安装、RV64 样例和三套编译器的基准对照，跳过 CTest |
-| `./docker/run.sh all` | 以上全部流程。无参数时默认执行 |
-| `VEYK_OFFLINE=1 ./docker/run.sh all` | 只用已存在的本地镜像，不重新构建或下载 |
+| `./docker/run.sh build` | Build the image only, using the default tag `veyk-v1:ubuntu24` |
+| `./docker/run.sh test` | Build in Release mode, install, check the driver, run CTest and execute and disassemble the RV64 example |
+| `./docker/run.sh bench` | Build, install, run the RV64 example and compare all three compilers, skipping CTest |
+| `./docker/run.sh all` | Run the full suite. This is the default with no arguments |
+| `VEYK_OFFLINE=1 ./docker/run.sh all` | Use a local image without rebuilding or downloading it |
 
-每次运行创建独立的 `build/docker/run-XXXXXXXX/`，日志打印实际绝对路径。可设置 `VEYK_IMAGE` 选择其他标签，`VEYK_REPEAT` 控制基准正式采样次数，默认 5 次。CI 使用一次正式采样，只检查功能。
+Each test or benchmark run creates a fresh `build/docker/run-XXXXXXXX/` directory and prints its absolute path. Set `VEYK_IMAGE` to select another image tag. The default for `VEYK_REPEAT` is five measured rounds. CI uses one round for functional checks.
 
-- `commit.txt`、`worktree.txt` 在有 Git 元数据时记录提交和未提交变动。复测前检查工作区是否干净。
-- `image.txt`、`packages.tsv`、`doctor.txt` 分别记录实际镜像 ID、完整包清单和编译器探测信息。
-- `install/bin/` 是 **Linux** 容器里的可执行文件，macOS 用户在本机另行构建。
-- `ctest.log`、`ctest.xml` 保存测试结果。`signature.elf`、`signature.asm` 和 `uart.txt` 用于检查启动与 UART 输出。应得到 `dc39d867`。
-- `bench/` 保存每个目标和用例的对象、程序、原始命令、计时、签名、输入哈希与 CSV。失败时先看最后一条命令及标准错误。
+- `commit.txt` and `worktree.txt` record the commit and uncommitted changes when Git metadata is available. Check that the working tree is clean before a repeat run.
+- `image.txt`, `packages.tsv` and `doctor.txt` record the image ID, full package list and compiler diagnostics, respectively.
+- `install/bin/` contains **Linux** executables. Build separately on macOS to run Veyk natively.
+- `ctest.log` and `ctest.xml` contain the test results. Inspect `signature.elf`, `signature.asm` and `uart.txt` to check startup and UART output. The expected signature is `dc39d867`.
+- `bench/` contains objects, executables, raw commands, timings, signatures, input hashes and CSV files for each target and case. If a run fails, start with the last command and its standard error.
 
-## 版本与离线保存
+## Toolchain versions and offline storage
 
-[Dockerfile](Dockerfile) 固定 Ubuntu 24.04 的多架构镜像摘要，使用 Clang/LLD 18、GCC 13、交叉 GCC 和 QEMU。`reference-packages.tsv` 是本次 Linux arm64 验证的关键包清单。APT 的补丁版本可能随时间变化。需要复用完全相同的用户空间时，请直接保存并传递已验证的镜像，同时记录 Git 提交和 CPU 架构。建议不同架构分别原生构建。
+The [Dockerfile](Dockerfile) pins the multi-architecture Ubuntu 24.04 image by digest and uses Clang/LLD 18, GCC 13, the cross GCC toolchain and QEMU. The file `reference-packages.tsv` lists key packages from the Linux arm64 validation run. APT patch versions can change. To reuse the exact user space, export the tested image and record the Git commit and CPU architecture. Build natively for each architecture where possible.
 
 ~~~sh
-# 在已构建镜像的机器上执行
+# Run on the machine that built the image
 mkdir -p build/docker
 arch=$(docker image inspect veyk-v1:ubuntu24 --format '{{.Architecture}}')
 file="veyk-v1-linux-$arch.tar.gz"
@@ -94,7 +94,7 @@ docker image save veyk-v1:ubuntu24 | gzip -1 > "build/docker/$file"
 (cd build/docker && shasum -a 256 "$file" > "$file.sha256")
 ~~~
 
-将压缩包和校验文件复制到同架构机器的 `build/docker/`。以下以 arm64 为例。Linux 也可以用 `sha256sum -c` 核对。
+Copy the archive and checksum file into `build/docker/` on a machine with the same architecture. The example uses arm64. On Linux, `sha256sum -c` also works for verification.
 
 ~~~sh
 (cd build/docker && shasum -a 256 -c veyk-v1-linux-arm64.tar.gz.sha256)
@@ -102,4 +102,4 @@ docker image load -i build/docker/veyk-v1-linux-arm64.tar.gz
 VEYK_OFFLINE=1 ./docker/run.sh all
 ~~~
 
-镜像和报告放在 Git 忽略的 `build/` 中。仓库保留构建配方、入口、版本清单和体积较小的参考数据。早期 [V0 环境](../ci/linux.Dockerfile) 仅用于历史复测。
+Local image archives and run outputs live under the Git-ignored `build/` directory. The repository tracks the build recipes, scripts, version lists and compact reference data. Use the [V0 environment](../ci/linux.Dockerfile) only to reproduce historical runs.

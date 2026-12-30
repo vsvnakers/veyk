@@ -1,62 +1,62 @@
-# V2.5 首轮对照与消融
+# V2.5 benchmark results and pass ablations
 
-[使用说明](../../../docs/v2.md) · [各配置结果](results.csv) · [逐次计时](samples.csv) · [独立复测](replay.csv) · [进程内计时](batch.csv) · [重复实验](repeat/) · [逐函数报告](reports.jsonl) · [清单](manifest.json)
+[Usage guide](../../../docs/v2.md) | [Results by configuration](results.csv) | [Raw timings](samples.csv) | [Process replay](replay.csv) | [In-process timings](batch.csv) | [Repeat run](repeat/) | [Per-function reports](reports.jsonl) | [Manifest](manifest.json)
 
-**目前建议保留默认关闭，优先复测间接访存归约。** 在这组 AArch64 用例上，全部开启有两个样例改变了最终 ELF，另外四个与原版 Clang 逐字节一致。`gather` 在两次批量计时中均比 Clang 少用约 8% 的时间，仍慢于 GCC，单次进程计时的复现性较差。没有证据证明 Veyk 能在一般程序上稳定胜过 Clang 或 GCC。
+**Keep the passes opt-in and prioritize further testing of indirect-load reductions.** On AArch64, enabling all passes changed the final ELF in two cases. The other four matched stock Clang byte for byte. In two sets of in-process measurements, `gather` took about 8% less time than Clang and remained slower than GCC. Individual process timings varied considerably between runs. These results do not establish a general advantage over Clang or GCC.
 
-## 实验范围
+## Test setup
 
-- 测量代码为 [0820c05](https://github.com/vsvnakers/veyk/commit/0820c05ceb5c0399b89b13b916e459b5d28f6c17)，工作区干净。使用 [39bce43](https://github.com/vsvnakers/veyk/commit/39bce43) 中的独立复测及核验脚本检查同一批 ELF。Linux aarch64 Docker 虚拟机、Clang/LLD 18.1.3、宿主 GCC 13.3.0、裸机 GCC 13.2.0、QEMU 8.2.2。见 [镜像 ID](image.txt)、[软件包](packages.tsv)、[测试日志](ctest.log) 及 [离线归档校验值](veyk-v2-linux-arm64.tar.gz.sha256)。
-- 每个平台用相同的 C17 源码和 `-O2`。比较原版 GCC、原版 Clang、Veyk 的 `none`、`observe`、`all`、九项单开、九项从全开中移除。每轮打乱 23 组的顺序。每个目标固定链接器，RV64IMC LP64 共用启动对象、medany、链接脚本、裸机虚拟板。未使用 LTO、PGO 或额外架构扩展。
-- 两种目标、六个样例、23 组配置，共 276 组。每组一次预热和五次正式编译、链接及执行。1656 次签名均符合独立 Python 模型。12 对 `none` 及 12 对 `observe` 的对象和 ELF 均与原版 Clang 字节一致。另开报告后重新编译，各对象与计时版一致。
-- 单独复测复用原生 ELF，检查哈希后复制到容器临时目录，不再穿插编译。每个样例比较六个版本，每轮随机排列，排除第一轮后保留 51 轮。含预热共 1872 次签名匹配。计时包含进程启动和输出，未绑定核心、频率和热状态。短程序对调度噪声敏感。报告保留所有样本。
+- The measurements used a clean checkout of [0820c05](https://github.com/vsvnakers/veyk/commit/0820c05ceb5c0399b89b13b916e459b5d28f6c17). The replay and verification scripts from [39bce43](https://github.com/vsvnakers/veyk/commit/39bce43) checked the same ELF files. The Linux AArch64 Docker VM used Clang/LLD 18.1.3, native GCC 13.3.0, bare-metal GCC 13.2.0 and QEMU 8.2.2. See the [image ID](image.txt), [package list](packages.tsv), [test log](ctest.log) and [offline archive checksum](veyk-v2-linux-arm64.tar.gz.sha256).
+- All compilers used the same C17 sources and `-O2` on each platform. The 23 configurations covered stock GCC, stock Clang, Veyk with `none`, `observe` or `all`, nine individual passes and nine runs with one pass removed from `all`. The runner shuffled the order each round and used a common linker per target. RV64IMC LP64 builds shared the startup object, medany code model, linker script and virtual bare-metal board. These tests used no LTO, PGO or additional ISA extensions.
+- Two targets, six cases and 23 configurations yielded 276 combinations. Each had one warmup and five measured rounds of compilation, linking and execution. All 1,656 signatures matched the independent Python model. For all 12 target and case pairs, the objects and ELF files from both `none` and `observe` matched stock Clang byte for byte. Recompiling with reports enabled produced identical objects.
+- The replay script verified the native ELF hashes, copied the files into a temporary container directory and ran them without interleaving compilation. It shuffled six variants per case in each round, discarded the first round for timing and kept 51 measured rounds. All 1,872 signatures matched, including warmups. Timings include process startup and output. Core affinity, clock frequency and temperature were uncontrolled. Short programs are sensitive to scheduling noise. The archive retains all samples.
 
-## 原生程序运行
+## Native execution
 
-下表为独立复测的运行时间中位数，单位 ms。配对比值按每轮 `all / clang` 先求比再取中位数，低于 1 表示该轮 Veyk 耗时较少。它和两列中位数之比有区别。最后一列为 Veyk 全开与原版 Clang 的 ELF 比较。
+The table shows median process replay times in milliseconds. The paired ratio is the median of `all / clang` calculated within each round. Values below 1 favor Veyk. Dividing the two timing medians can give a different result. The last column compares the ELF files from `all` and stock Clang.
 
-| 样例 | GCC | Clang | 关闭 | 全开 | 配对比值 | 全开更快 | ELF |
+| Case | GCC | Clang | None | All | Paired ratio | Rounds faster than Clang | ELF |
 |---|---:|---:|---:|---:|---:|---:|---|
-| dot | 0.918 | 0.722 | 0.715 | 0.820 | 1.092 | 18/51 | 相同 |
-| weighted_diff | 1.400 | 1.162 | 1.037 | 0.968 | 0.969 | 28/51 | 不同 |
-| stencil | 1.276 | 1.314 | 1.162 | 1.383 | 1.060 | 24/51 | 相同 |
-| window | 5.342 | 2.799 | 2.909 | 2.839 | 1.019 | 25/51 | 相同 |
-| gather | 7.588 | 9.317 | 9.158 | 8.002 | 0.901 | 36/51 | 不同 |
-| branches | 2.647 | 2.992 | 3.005 | 2.998 | 0.996 | 27/51 | 相同 |
+| dot | 0.918 | 0.722 | 0.715 | 0.820 | 1.092 | 18/51 | Identical |
+| weighted_diff | 1.400 | 1.162 | 1.037 | 0.968 | 0.969 | 28/51 | Different |
+| stencil | 1.276 | 1.314 | 1.162 | 1.383 | 1.060 | 24/51 | Identical |
+| window | 5.342 | 2.799 | 2.909 | 2.839 | 1.019 | 25/51 | Identical |
+| gather | 7.588 | 9.317 | 9.158 | 8.002 | 0.901 | 36/51 | Different |
+| branches | 2.647 | 2.992 | 3.005 | 2.998 | 0.996 | 27/51 | Identical |
 
-- **间接读取 `gather`** 的 `reduce` 单开与全开生成相同 ELF，去掉它则与 Clang 相同。全开与去掉该项的配对比值为 0.893，与 `none` 为 0.913，与 GCC 为 1.065。相对 Clang 节省约 9.9% 耗时，代价是代码段多 20 字节。相对 GCC 仍多用约 6.5% 时间。这个样例只有一个输入规模，还需要在其他 CPU 和独立输入上复验。
-- **条件差值 `weighted_diff`** 的变化来自 `ssa`。全开对 `none` 的配对比值为 1.005，51 轮只有 24 轮更快。相同 ELF 的组间也有计时波动，目前不能据此判断 SSA 带来运行收益。
-- **连续读取 `window`** 在探索性版本里拆链会把 AArch64 的 `.text` 从 536 增到 584 字节。反汇编显示向量累加器数量增加。当前成本模型对有向量能力且为规则步长的读取给出 `prefer-vector`，正式样本恢复到 536 字节，ELF 与 Clang 相同。探索数据未混入正式统计。
+- **Indirect loads in `gather`.** Enabling only `reduce` produced the same ELF as `all`. Removing it reproduced Clang's ELF. The paired ratios for `all` were 0.893 against the pipeline without `reduce`, 0.913 against `none` and 1.065 against GCC. Runtime fell by about 9.9% relative to Clang at a cost of 20 extra bytes of code. It remained about 6.5% higher than GCC. This test used one input size. More CPUs and independent inputs are needed to establish how broadly the result applies.
+- **Conditional differences in `weighted_diff`.** The ELF changed because of `ssa`. The paired ratio for `all` against `none` was 1.005, with `all` faster in 24 of 51 rounds. Even identical ELF files showed timing differences, so the measurements give no clear evidence of a runtime benefit from SSA.
+- **Sequential loads in `window`.** In an exploratory build, splitting the reduction increased AArch64 `.text` from 536 to 584 bytes. The disassembly showed more vector accumulators. The V2 cost model returns `prefer-vector` for regular strides on vector-capable targets. The measured build returned to 536 bytes and matched Clang's ELF. The statistics exclude the exploratory build.
 
-## 重复实验与进程内批量计时
+## Repeat run and in-process timing
 
-另用 [39bce43](https://github.com/vsvnakers/veyk/commit/39bce43) 重新构建，缩短编译采样为两轮，其他流程相同。仓库中仅有待归档的报告和文档未跟踪。两次的 276 组对象、ELF 哈希和逐函数变换报告均相同。[第二批原生复测](repeat/replay.csv) 中，`gather` 全开相对 Clang 的配对比值为 1.012，只有 23/51 轮更快。这次无法复现首轮按单个进程计时的 9.9% 优势。
+A second build used [39bce43](https://github.com/vsvnakers/veyk/commit/39bce43) and reduced compilation sampling to two rounds. The remaining steps stayed the same. Only reports and documentation awaiting archival were untracked. Both runs produced the same object hashes, ELF hashes and per-function transformation reports across all 276 combinations. In the [second process replay](repeat/replay.csv), the paired ratio for `gather` with `all` against Clang was 1.012. Veyk was faster in 23 of 51 rounds. The first run's 9.9% reduction in process time did not repeat.
 
-为排除进程启动，在两次构建各自的原生对象上应用 [830c071](https://github.com/vsvnakers/veyk/commit/830c071) 中的批量方法。用相同 Clang 和 GNU 链接器的 `--wrap=main` 将经哈希检查的原始 `kernel.o` 与一个公共计时入口链接。每次计时在同一进程执行 32 次原始 main，含初始化、计算和格式化输出，分别使用单调时钟和进程 CPU 时钟。每个输出都必须匹配。每组一轮预热、21 轮正式测量，随机交错四个版本。以下使用墙钟时间，列出每批总时间除以 32 后的中位数，单位 ms。配对列按同一轮的耗时求比。[首批数据](batch.csv) 和 [第二批数据](repeat/batch.csv) 包含 CPU 时间。
+To exclude process startup, both builds used the [batch method from 830c071](https://github.com/vsvnakers/veyk/commit/830c071). The same Clang and GNU linker linked each verified `kernel.o` with a common timer using `--wrap=main`. Each batch called the original `main` 32 times in one process, including initialization, computation and formatted output. A monotonic clock and a process CPU clock measured the batch. Every output had to match. The runner shuffled four variants for one warmup and 21 measured rounds. The table reports the median wall time per call in milliseconds, calculated by dividing each batch time by 32. Paired ratios use times from the same round. The [first run](batch.csv) and [second run](repeat/batch.csv) also include CPU time.
 
-| 用例与批次 | GCC | Clang | 关闭 | 全开 | 全开 / Clang 配对 | 快于 Clang | 全开 / GCC 配对 |
+| Case and run | GCC | Clang | None | All | Paired all / Clang | Rounds faster than Clang | Paired all / GCC |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | weighted_diff 1 | 0.915 | 0.739 | 0.744 | 0.775 | 0.927 | 12/21 | 0.810 |
 | weighted_diff 2 | 0.897 | 0.678 | 0.667 | 0.647 | 0.954 | 12/21 | 0.734 |
 | gather 1 | 7.339 | 8.522 | 8.539 | 7.833 | 0.921 | 19/21 | 1.095 |
 | gather 2 | 6.875 | 8.497 | 8.427 | 7.929 | 0.925 | 16/21 | 1.138 |
 
-`gather` 相对 Clang 的批量耗时分别减少 7.9% 和 7.5%，相对 GCC 分别增加 9.5% 和 13.8%。相对 Veyk 关闭路径分别减少 9.6% 和 4.7%。`weighted_diff` 相对关闭路径的比值为 0.997 和 0.980，变动与噪声接近。批量数字描述在这一台 Docker 宿主、固定输入、热缓存和重新链接布局下的表现。两种测量分开保留。
+In the two batch runs, `gather` took 7.9% and 7.5% less time than Clang, 9.5% and 13.8% more time than GCC, and 9.6% and 4.7% less time than `none`. The ratios for `weighted_diff` against `none` were 0.997 and 0.980, close to the observed noise. These figures apply to one Docker host, fixed inputs, warm caches and the layout produced by relinking. The archive keeps process and batch measurements separate.
 
-## 编译代价与代码体积
+## Compilation cost and code size
 
-全开对照六个用例的分项中位数，表中为各比值的几何平均。编译耗时含驱动进程、插件装载、编译和汇编，链接另计。与 `none` 的比较更接近新增管线的整体代价。编译和运行的短时波动都较大。
+The table gives the geometric mean of ratios calculated from per-case medians across six cases. Compile time includes driver startup, plugin loading, compilation and assembly. Linking is timed separately. Comparing `all` with `none` helps isolate the cost of the added pipeline. Both compile time and runtime varied across short measurements.
 
-| 目标 | 指标 | 全开 / GCC | 全开 / Clang | 全开 / 关闭 | 相对 Clang 最大比值 |
+| Target | Metric | All / GCC | All / Clang | All / none | Highest ratio to Clang |
 |---|---|---:|---:|---:|---|
-| Linux AArch64 | 编译耗时 | 1.336 | 1.127 | 1.055 | 1.220 gather |
+| Linux AArch64 | Compile time | 1.336 | 1.127 | 1.055 | 1.220 gather |
 | Linux AArch64 | .text | 1.021 | 1.005 | 1.005 | 1.033 gather |
-| RV64IMC | 编译耗时 | 1.434 | 1.102 | 1.002 | 1.423 branches |
+| RV64IMC | Compile time | 1.434 | 1.102 | 1.002 | 1.423 branches |
 | RV64IMC | .text | 1.705 | 1.010 | 1.010 | 1.033 window |
 
-下表是整个 ELF 的 `.text` 字节数，包含启动及输出代码。RV64 的时间单独记录在 `qemu_ms`，只用于排查模拟器执行问题。没有在此测量 RV64 真机速度、周期或 IPC。
+The following sizes cover the entire ELF `.text` section in bytes, including startup and output code. The `qemu_ms` column in the raw data records emulator wall time for diagnostics. This experiment did not measure speed, cycles or IPC on RV64 hardware.
 
-| 样例 | 签名 | AArch64 GCC / Clang / 全开 | RV64 GCC / Clang / 全开 |
+| Case | Signature | AArch64 GCC / Clang / all | RV64 GCC / Clang / all |
 |---|---|---|---|
 | dot | `108d2eba` | 600 / 636 / 636 | 292 / 542 / 542 |
 | weighted_diff | `8c1f9605` | 600 / 696 / 696 | 322 / 560 / 560 |
@@ -65,11 +65,11 @@
 | gather | `a3100011` | 640 / 600 / 620 | 382 / 574 / 590 |
 | branches | `4c1b94e3` | 412 / 392 / 392 | 258 / 420 / 420 |
 
-## 九项独立开关
+## Nine independent pass switches
 
-前两列是跨两个目标和六个输入的 IR 变换次数。后两列记录最终 ELF 发生变化的组数，分母均为 12。同一个编译单元可能改变多条指令或多个栈槽。计数不可直接作为优化收益。
+The first two numeric columns count IR changes across both targets and six inputs. The last two count how many of the 12 target and case pairs produced a different ELF. A single translation unit can contain changes to several instructions or stack slots. The counts alone cannot establish a performance benefit.
 
-| 名称 | 单开时变换 | 全开时变换 | 单开与关闭不同 | 全开去掉该项后不同 |
+| Pass | Changes alone | Changes in all | ELF differs from none when run alone | ELF differs from all when removed |
 |---|---:|---:|---:|---:|
 | ssa | 118 | 118 | 3 | 3 |
 | fold | 0 | 2 | 0 | 0 |
@@ -81,16 +81,16 @@
 | licm | 6 | 4 | 0 | 0 |
 | reduce | 3 | 3 | 3 | 3 |
 
-`branches` 中 SSA 暴露了可折叠的比较、恒定分支和公共表达式。单独启用 `fold`、`cfg` 或 `cse` 时这些机会尚未出现。相反，栈槽提升先消除了 `load` 原本会复用的访存。部分变换虽改变 IR，仍会被 LLVM 后续标准管线收敛为相同程序。下一轮应优先评估编译开销、RV64 代码体积和间接读取的跨平台表现。
+In `branches`, SSA exposed comparisons that could fold, constant branches and common expressions. Running `fold`, `cfg` or `cse` individually did not expose those opportunities. Promoting stack slots also eliminated the memory accesses that `load` could otherwise reuse. Later LLVM passes sometimes produced identical programs from different IR. Further work should examine compilation overhead, RV64 code size and indirect loads across platforms.
 
-## 复核
+## Verification
 
 ~~~sh
-# 在仓库根目录，无需 Docker 即可核对记录
+# Verify the archived results from the repository root without Docker
 python3 -B benchmarks/audit.py
 python3 -B benchmarks/audit.py benchmarks/reference/v2-linux-aarch64/repeat
-# 完整重新编译、运行、复测和核验
+# Rebuild, run, replay and verify the full suite
 ./docker/v2.sh all
 ~~~
 
-`manifest.json` 保存输入、工具、插件与启动对象摘要。完整命令、每组 ELF、反汇编和诊断保存在本地运行目录的 `bench/`。重新运行会生成一套新文件，原始参考不会被覆盖。
+The `manifest.json` file records hashes for inputs, tools, the plugin and the startup object. The local `bench/` directory holds the complete commands, ELF files, disassembly and diagnostics for each configuration. Every rerun creates a fresh output directory and preserves the reference data.

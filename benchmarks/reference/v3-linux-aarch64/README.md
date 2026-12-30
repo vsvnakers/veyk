@@ -1,77 +1,77 @@
-# V3.9 实测与消融
+# V3.9 benchmark results and pass ablations
 
-[使用说明](../../../docs/v3.md) · [主矩阵](results.csv) · [原始采样](samples.csv) · [循环决策](plans.jsonl) · [逐函数报告](reports.jsonl.gz) · [干净检出复测](repeat/) · [工程](projects/projects.csv) · [反馈与链接](feedback/feedback.csv)
+[Usage guide](../../../docs/v3.md) | [Main results](results.csv) | [Raw samples](samples.csv) | [Loop decisions](plans.jsonl) | [Per-function reports](reports.jsonl.gz) | [Clean checkout](repeat/) | [Library builds](projects/projects.csv) | [PGO and ThinLTO](feedback/feedback.csv)
 
-**建议保留默认关闭。** AArch64 上的间接读取归约 `gather` 能稳定缩短这轮测试中相对 Clang 的耗时，同时增加 20 字节。GCC 在这个样例上更快。其余样例、两种工程和 16 种工作集没有给出通用默认开启的依据。RV64 只测正确性和体积。
+**Keep the experimental passes opt-in.** On AArch64, the `gather` reduction with indirect loads consistently ran faster than Clang in this batch and added 20 bytes of code. GCC was faster on this case. The remaining kernels, two libraries and 16 working sets give insufficient evidence to enable the passes by default. RV64 tests cover correctness and size only.
 
-## 一次主测与一次干净检出
+## Main run and clean checkout
 
-主测来自 [b081924](https://github.com/vsvnakers/veyk/commit/b081924d74e0b3bcc92374ae99350ed5a56f9ac6)，复测来自 [03383f5](https://github.com/vsvnakers/veyk/commit/03383f5233397ead36254f5289ef55ca19c95bb7)。两次使用同一 Linux arm64 Docker 环境，源自同一台开发机。编译器为 Clang/LLD 18.1.3、本机 GCC 13.3、裸机 GCC 13.2。见[清单与输入哈希](manifest.json)、[包版本](packages.tsv)、[镜像 ID](image.txt)、[镜像导出校验](veyk-v3-linux-arm64.tar.gz.sha256)、[测试日志](ctest.log)及[复测日志](repeat/ctest.log)。
+The main run used [b081924](https://github.com/vsvnakers/veyk/commit/b081924d74e0b3bcc92374ae99350ed5a56f9ac6). The repeat run used a clean checkout of [03383f5](https://github.com/vsvnakers/veyk/commit/03383f5233397ead36254f5289ef55ca19c95bb7). Both ran in the same Linux arm64 Docker environment on one development machine with Clang/LLD 18.1.3, native GCC 13.3 and bare-metal GCC 13.2. See the [manifest and input hashes](manifest.json), [package versions](packages.tsv), [image ID](image.txt), [image archive checksum](veyk-v3-linux-arm64.tar.gz.sha256), [test log](ctest.log) and [repeat test log](repeat/ctest.log).
 
-- 六个 C17 算例、两种目标、39 组配置。包括 GCC、Clang、Veyk 关闭、仅装插件、全开，以及 17 组单开和 17 组从全开移除。使用 `-O2`，每轮打乱次序，每个目标固定链接器。主测每组预热一次并正式采样三次，合计 1872 次。复测每组预热一次并采样一次，合计 936 次。
-- 两次各通过 47 项 CTest。468 组对象、ELF 的 SHA-256、代码段大小、签名与复测逐项一致。插件哈希一致。`none`、`observe` 和原版 Clang 在每组的对象与 ELF 均逐字节一致。开启诊断额外编译，检查报告版与计时版的对象哈希。
-- AArch64 只有 `weighted_diff`、`gather` 的全开 ELF 不同于 Clang。RV64 只有 `weighted_diff`、`stencil` 的全开 ELF 发生变化。单开和移除实验中，只有 `ssa` 和 `reduce` 在这六个用例中改变了至少一个 ELF。其他开关有专用 IR 测试，不能据此推断能改善普通工程。
+- Each of six C17 kernels ran on two targets with 39 configurations. The runner compared GCC, Clang, Veyk with passes disabled, the plugin loaded without passes, all passes enabled, each of the 17 passes alone and each removed from the full pipeline. It used `-O2`, shuffled the order each round and kept the linker fixed for each target. The main run included one warmup and three measured rounds per configuration for 1,872 executions. The repeat run included one warmup and one measured round for 936 executions.
+- Both builds passed all 47 CTest tests. Object and ELF SHA-256 hashes, code sizes and signatures matched across all 468 configurations. The plugin hashes also matched. The `none` and `observe` configurations produced objects and ELF files identical to stock Clang in every case. A separate compilation with diagnostics enabled verified that reporting preserved the timed object hashes.
+- With all passes enabled, only `weighted_diff` and `gather` produced different ELF files from Clang on AArch64. On RV64, only `weighted_diff` and `stencil` differed. In the single-pass and removal experiments, only `ssa` and `reduce` changed at least one ELF across these six cases. The other passes have dedicated IR tests. Their impact on typical applications remains open.
 
-## AArch64 运行时间
+## AArch64 runtime
 
-[51 轮独立进程](replay.csv)含进程启动。下表另用[进程内批量计时](batch.csv)，每轮调用原对象的 `main` 32 次，含初始化和结果输出。两个样例、四个编译配置、一次预热和 21 次正式轮共 5632 次调用，逐次核对输出。前四列为每次调用的墙钟中位数，单位 ms。最后两列先取同轮比值再取中位数，低于 1 表示全开更快。
+The [51 process replay rounds](replay.csv) include process startup. The table uses a separate [in-process batch test](batch.csv). Each round called `main` in the original object 32 times, including initialization and output. Two cases, four compiler configurations, one warmup and 21 measured rounds yielded 5,632 calls. The harness checked every output. The first four numeric columns give median wall time per call in milliseconds. The last two give the median of the ratios computed within each round. Values below 1 favor Veyk with all passes enabled.
 
-| 样例 | GCC | Clang | 关闭 | 全开 | 全开 / Clang | 全开 / GCC |
+| Case | GCC | Clang | None | All | All / Clang | All / GCC |
 |---|---:|---:|---:|---:|---:|---:|
 | gather | 4.9035 | 6.6469 | 6.5288 | 5.6068 | 0.8695 | 1.1314 |
 | weighted_diff | 0.7332 | 0.4152 | 0.4476 | 0.4253 | 1.0289 | 0.5809 |
 
-以轮为单位做 10000 次配对重采样，固定种子 390。`gather` 相对 Clang、关闭、GCC 的比值及描述性 95% 区间分别为 0.8695 [0.8143, 0.8936]、0.8807 [0.8397, 0.8975]、1.1314 [1.1109, 1.1801]。相对 Clang 的 21 轮均较快。`weighted_diff` 相对 Clang 的区间为 [0.8949, 1.0873]，方向不确定。容器调度、频率和共享宿主负载没有固定，这些区间只刻画本批采样。未测真实 RV64 周期或 IPC。
+A paired bootstrap resampled whole rounds 10,000 times with seed 390. For `gather`, the median ratios and descriptive 95% intervals were 0.8695 [0.8143, 0.8936] against Clang, 0.8807 [0.8397, 0.8975] against `none` and 1.1314 [1.1109, 1.1801] against GCC. Veyk beat Clang in all 21 rounds. For `weighted_diff`, the interval against Clang was [0.8949, 1.0873], leaving the direction uncertain. These intervals describe this batch only. Container scheduling, clock frequency and shared host load were uncontrolled. No measurements of cycles or IPC on RV64 hardware were available.
 
-[原始 gather 的 window 反汇编](probes/gather-window.asm)中，GCC 的函数为 96 字节，末尾合并旧值。Clang 为 92 字节，在第一次加法就读旧值。全开为 112 字节，循环内有四条累加链，出口合并。成本模型选择的拆链在本例最终指令中仍然存在。后续应重点研究如何在较少寄存器与指令下安排加载、局部和与旧值的合并。
+The [disassembly of the original gather kernel](probes/gather-window.asm) shows how each compiler handles `window`. GCC uses 96 bytes and merges the incoming accumulator at the end. Clang uses 92 bytes and reads it in the first addition. With all passes enabled, Veyk uses 112 bytes and retains the four independent accumulation chains chosen by the cost model, merging them at loop exit. A useful next step is to schedule the loads, partial sums and final merge with fewer registers and instructions.
 
-## 体积和两次修正
+## Code size and two revisions
 
-表中单位为字节。最后两列为六个整程序 `.text` 相对同目标 Clang 的几何平均比值。
+Sizes are in bytes. The last two columns show the geometric mean of whole-program `.text` size ratios against Clang across the six cases for each target.
 
-| 版本 | AArch64 dot | AArch64 gather | RV64 gather | AArch64 比值 | RV64 比值 |
+| Build | AArch64 dot | AArch64 gather | RV64 gather | AArch64 ratio | RV64 ratio |
 |---|---:|---:|---:|---:|---:|
-| 原版 Clang | 636 | 600 | 574 | 1.000 | 1.000 |
-| [首轮](pilot/results.csv) | 620 | 716 | 604 | 1.017 | 1.078 |
-| [中间版](intermediate/results.csv) | 760 | 620 | 574 | 1.036 | 1.000 |
-| [主测](results.csv) | 636 | 620 | 574 | 1.005 | 1.000 |
+| Stock Clang | 636 | 600 | 574 | 1.000 | 1.000 |
+| [Pilot](pilot/results.csv) | 620 | 716 | 604 | 1.017 | 1.078 |
+| [Intermediate](intermediate/results.csv) | 760 | 620 | 574 | 1.036 | 1.000 |
+| [Main](results.csv) | 636 | 620 | 574 | 1.005 | 1.000 |
 
-首轮 `gather` 关闭展开后从 716 降到 620 字节。先拒绝纯写初始化展开、限制标量 RV 的嵌套展开和加载压力下的拆链。中间版 `dot` 关闭展开或交换中的任一项都回到 636 字节。最终对所有目标跳过内层展开，给后续向量化保留原循环。首轮和中间版的矩阵可单独复核。中间版在已完成测量后因运行中的脚本被编辑，最后一条校验命令未正常执行。补充数据已单独校验，最终两次流程从头运行成功。
+In the pilot, disabling unrolling reduced `gather` from 716 to 620 bytes. The first revision skipped store-only initialization loops, limited nested unrolling on scalar RISC-V and restricted reduction splitting under load pressure. In the intermediate build, disabling either unrolling or interchange brought `dot` back to 636 bytes. The final policy leaves inner loops intact for the vectorizer on every target. The pilot and intermediate results can be audited separately. An edit to the running script interrupted the final verification command after the intermediate measurements finished. The supplementary data passed a separate check, and both final runs completed from start to finish.
 
-RV64 的六个全开代码段均与 Clang 等长，仍比 GCC 大，几何平均比值 1.688。[18 组共用 UART](probes/isolation.csv)的 QEMU 签名全部正确。共用输出对象后全开相对 GCC 的整程序比值为 1.048，仅计 `main` 和 `window` 的合计则为 1.155。三种口径包含的代码不同。`gather` 的 `window` 为 94 字节，对照 GCC 的 88 字节和 Clang 的 94 字节。
+With all passes enabled, all six RV64 code sections matched Clang in size. The geometric mean size ratio against GCC was 1.688. All [18 builds using a shared UART object](probes/isolation.csv) produced the expected QEMU signatures. With that shared object, the whole-program ratio against GCC was 1.048. Counting only `main` and `window` gave 1.155. The three measurements include different code. In `gather`, the `window` function used 94 bytes with Veyk, 88 with GCC and 94 with Clang.
 
-## 归约策略与工作集
+## Reduction policies and working sets
 
-[独立内核](../../v3/window.c)使用同一份外部定时程序、4 KiB 至 16 MiB 的表和连续、置换、随机、热点四种分布。另有同大小索引数组。每个输入遍历 4194304 个索引。七个配置共 [448 次运行](probes/worksets.csv)，预热不计入中位数。表的构造、分配和打印在计时外。
+The [standalone kernel](../../v3/window.c) used a common external timing harness, tables from 4 KiB to 16 MiB, an equally sized index array and four access patterns. These were sequential, permuted, random and concentrated on a small set of hot entries. Each input traversed 4,194,304 indices. The seven configurations accounted for [448 runs](probes/worksets.csv). Medians exclude warmups. Timing excludes memory allocation, table construction and printing.
 
-[决策与哈希](probes/decision.jsonl)和[内核汇编](probes/worksets-window.asm)显示 `keep/late/pair/full` 的函数分别为 68、68、72、88 字节。`auto` 只看到静态循环，所有输入统一选择 `full`，二者 ELF 完全相同。逐输入比较四种显式方案的计时中位数，自动方案与其中最小值的比值几何平均为 1.072。只有三轮样本，甚至同一 ELF 的计时也会偏离，挑选最小值还会放大噪声。不能把 7.2% 全部视为可实现的收益。
+The [decisions and hashes](probes/decision.jsonl) and [kernel disassembly](probes/worksets-window.asm) show function sizes of 68, 68, 72 and 88 bytes for `keep`, `late`, `pair` and `full`, respectively. The static `auto` policy selected `full` for every input, producing identical ELF files. For each input, the experiment divided the median time for `auto` by the lowest median among the four explicit policies. The geometric mean of these ratios was 1.072. With only three measured rounds, timings vary even for the same ELF. Choosing the minimum amplifies that noise, so the 7.2% gap overstates what the data can establish about potential gains.
 
-## 编译开销和工程
+## Compilation overhead and library builds
 
-微基准从启动驱动到目标文件生成的耗时，全开相对 Clang 的几何平均比值为 AArch64 1.024、RV64 1.125。相对关闭则为 0.991 和 1.065。每组只有三次正式编译，尤其需要在 RV64 上复查开销。
+The microbenchmarks measured compilation from driver startup through object generation. With all passes enabled, the geometric mean time ratios against Clang were 1.024 on AArch64 and 1.125 on RV64. Against `none`, the corresponding ratios were 0.991 and 1.065. Each configuration had only three measured compilations. The RV64 overhead in particular warrants further testing.
 
-[SQLite 与 fmt](projects/projects.csv)在 GCC、Clang、关闭、全开四组分别编译库与调用程序，用统一的 Clang 或 Clang++ 链接。SQLite 在内存中执行索引查询，签名 `bdfa2cdd`。fmt 进行十万次格式化，签名 `a0bb61c7`。两批八个 ELF 逐一一致。下表列主测，单位 ms。构建时间仅测一次，运行是七个新进程的中位数。重编只包含调用方和重新链接。没有运行两个上游项目的完整测试集。
+The [SQLite and fmt tests](projects/projects.csv) compiled the library and its client separately with GCC, Clang, Veyk `none` and Veyk `all`. All variants used the same Clang or Clang++ driver for linking. SQLite ran indexed queries in memory and produced `bdfa2cdd`. The fmt client formatted 100,000 values and produced `a0bb61c7`. All eight ELF files matched their counterparts in the repeat run. The table reports the main run in milliseconds. Build timings use one sample. Runtime is the median of seven fresh processes. Rebuilds recompile the client and relink. The experiment did not run either project's full upstream test suite.
 
-| 工程 | 指标 | GCC | Clang | 关闭 | 全开 |
+| Project | Metric | GCC | Clang | None | All |
 |---|---|---:|---:|---:|---:|
-| SQLite | 构建 | 9661.77 | 7489.17 | 7427.64 | 7451.13 |
-| SQLite | 重编 | 26.83 | 28.49 | 29.67 | 30.54 |
-| SQLite | 运行 | 4.625 | 4.990 | 4.981 | 5.074 |
-| fmt | 构建 | 1659.35 | 1156.56 | 1268.89 | 1247.19 |
-| fmt | 重编 | 276.84 | 272.76 | 256.31 | 230.16 |
-| fmt | 运行 | 4.078 | 3.299 | 3.819 | 3.375 |
+| SQLite | Build | 9661.77 | 7489.17 | 7427.64 | 7451.13 |
+| SQLite | Rebuild | 26.83 | 28.49 | 29.67 | 30.54 |
+| SQLite | Run | 4.625 | 4.990 | 4.981 | 5.074 |
+| fmt | Build | 1659.35 | 1156.56 | 1268.89 | 1247.19 |
+| fmt | Rebuild | 276.84 | 272.76 | 256.31 | 230.16 |
+| fmt | Run | 4.078 | 3.299 | 3.819 | 3.375 |
 
-[PGO 与 ThinLTO](feedback/feedback.csv)使用干净检出复测的增强版输入。最初的两个种子在循环中途会收敛，保留[初始数据](feedback/first.csv)。新版训练调用 262144 次，评估调用 1048576 次，签名分别为 `abaaae98` 与 `ee99db22`。Clang 与 Veyk 使用相同反馈，分别比较普通、仅 PGO、仅 ThinLTO、两者合用。8 组通过。每个 ThinLTO 目录有两个缓存文件，第二次链接后名称和修改时间保持不变。所有配置都保留 `lookup` 符号，未证明跨模块内联带来收益。
+The [PGO and ThinLTO results](feedback/feedback.csv) use revised inputs from the clean checkout. The two original seeds converged during the loop. The [first measurements](feedback/first.csv) remain available. The revised training workload makes 262,144 calls and produces `abaaae98`. Evaluation makes 1,048,576 calls and produces `ee99db22`. Clang and Veyk shared a single profile. Both passed all four modes, covering a plain build, PGO alone, ThinLTO alone and both together. Each ThinLTO cache held two files whose names and modification times stayed unchanged after relinking. All eight configurations retained the `lookup` symbol. The test did not establish a benefit from cross-module inlining.
 
-## 单独测量 SSA
+## Measuring SSA in isolation
 
-[对照脚本](../../v3/ssa.py)在同一个 LLVM 18 的 `opt` 内分别装入 [V2](https://github.com/vsvnakers/veyk/commit/39bce4305ca3cfdab3d2bfc714cb8d15e93d4315) 与主测 V3 的已安装插件，以相同位码进行独立进程测量。每个模块 48 个函数，1 或 8 个连续分支合流点，每个函数 1、8、32、64、65 个栈槽，约一半在读取前被覆盖。先验证 IR，再以 Clang 18 `-O2` 生成对象核对哈希。十个形态的两版对象全部一致。
+The [comparison script](../../v3/ssa.py) loads the installed [V2](https://github.com/vsvnakers/veyk/commit/39bce4305ca3cfdab3d2bfc714cb8d15e93d4315) and V3 plugins in separate processes using the same LLVM 18 `opt` binary and identical bitcode. Each module has 48 functions with one or eight successive branch joins. Each function has 1, 8, 32, 64 or 65 stack slots. Roughly half are overwritten before the first read. The script verifies the IR, generates objects with Clang 18 at `-O2` and compares their hashes. The objects matched across both versions for all ten cases.
 
-[独立批次](ssa.csv)取一次预热后七轮 `-time-passes` 报告的变换墙钟中位数，粒度 0.1 ms。64 个栈槽和 8 个合流点下，PHI 从 24576 个降到 12288 个，SSA 从 11.1 ms 降到 4.4 ms。1 个栈槽时两版均为 0.2 ms。65 个栈槽均触发预算拒绝。另存[有并发负载的一批](ssa-concurrent.csv)。此处测量刻意排除了驱动、解析、代码生成和链接。
+The [isolated run](ssa.csv) reports the median pass wall time from `-time-passes` over seven rounds after one warmup, with 0.1 ms resolution. With 64 stack slots and eight joins, the PHI count fell from 24,576 to 12,288 and SSA time fell from 11.1 ms to 4.4 ms. With one slot and eight joins, both versions took 0.2 ms. Both rejected 65 slots under the promotion budget. A [run with concurrent load](ssa-concurrent.csv) is also available. These measurements exclude the driver, parsing, code generation and linking.
 
-## 复现和核对
+## Reproduction and verification
 
-从仓库根目录执行，前两组命令只需 Python 3.9 及以上。各版本的 `reports.jsonl.gz` 是对原始报告的无损压缩。新跑的结果目录直接使用 `reports.jsonl`。`plans.jsonl` 从报告版命令的标准错误提取。二进制、整程序反汇编和完整命令日志保留在本地输出目录。
+Run the following commands from the repository root. The two verification steps require only Python 3.9 or later. Each archived `reports.jsonl.gz` contains the losslessly compressed reports. Fresh output directories use `reports.jsonl`. The `plans.jsonl` file contains loop decisions extracted from standard error during reporting builds. Binaries, whole-program disassembly and full command logs stay in the local output directory.
 
 ~~~sh
 d=benchmarks/reference/v3-linux-aarch64
@@ -82,11 +82,11 @@ done
 python3 -B benchmarks/v3/verify.py "$d"
 python3 -B benchmarks/v3/verify.py "$d/repeat"
 
-# 从头构建与采样
+# Rebuild and collect fresh samples
 VEYK_REPEAT=3 ./docker/v3.sh all
 ~~~
 
-要单独复测 SSA，可以把 V2 源码解到临时目录并在同一 V3 镜像中构建两套插件。以下命令在仓库根目录运行，镜像需已构建。
+To measure SSA separately, extract the V2 sources into a temporary directory and build both plugins in the same V3 image. Run the following commands from the repository root after building the image.
 
 ~~~sh
 mkdir -p build

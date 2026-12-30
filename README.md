@@ -64,12 +64,12 @@ From the checkout, run `./docker/run.sh all`. This builds an Ubuntu image and ru
 
 ## Documentation
 
-- [V3.0–V3.9 优化、PGO 与 ThinLTO](docs/v3.md)
-- [V3 基准、回归和适用范围](benchmarks/reference/v3-linux-aarch64/README.md)
-- [V2.0–V2.5 优化与诊断](docs/v2.md)
-- [V2 基准与消融](benchmarks/reference/v2-linux-aarch64/README.md)
-- [V1 使用与验证](docs/v1.md)
-- [V0 历史记录](docs/v0.md)
+- [V3.0-V3.9 optimizations, PGO and ThinLTO](docs/v3.md)
+- [V3 benchmarks, regressions and limitations](benchmarks/reference/v3-linux-aarch64/README.md)
+- [V2.0-V2.5 optimizations and diagnostics](docs/v2.md)
+- [V2 benchmarks and pass ablations](benchmarks/reference/v2-linux-aarch64/README.md)
+- [V1 usage and validation](docs/v1.md)
+- [V0 development history](docs/v0.md)
 - [Architecture and compiler interfaces](docs/architecture.md)
 - [Development roadmap and milestones](docs/roadmap.md)
 - [Optional hardware synthesis and physical evaluation](docs/hardware.md)
