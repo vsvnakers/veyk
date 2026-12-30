@@ -2,7 +2,7 @@
 
 [首页](../README.md) · [架构](architecture.md) · [可选硬件扩展](hardware.md)
 
-**先完成可用于普通工程的优化编译器。** 第一件可交付成果是 C/C++ 源码编译、链接、执行和结果对照。第二件是可以单独验证、解释并关闭的 Veyk 优化。常规构建不要求安装任何硬件工具。以下阶段是目标，尚未开始实现。
+**先完成可用于普通工程的优化编译器。** 第一件可交付成果是 C/C++ 源码编译、链接、执行和结果对照。第二件是可以单独验证、解释并关闭的 Veyk 优化。常规构建不要求安装任何硬件工具。当前已实现 [V0 本机驱动](v0.md)。V1 起的条目是待验收目标。
 
 ## 主线里程碑
 
@@ -17,10 +17,42 @@
 
 V0 到 V1 可先用独立的编译器进程。V2 用固定版本的 LLVM 插件或库接口加入自己的 pass，保留无插件对照。V4 中影响选指和寄存器分配的改动需要目标后端接口或独立后端，前端命令行参数本身无法实现。每一阶段先交付软件测试，再考虑扩展功能。
 
-## 第一组可执行任务
+## V0 交付与 V1 工作区
 
-1. 建立最小目录 `tools/veyk`、`lib/Driver`、`include/veyk`、`tests` 和 `examples`。只在工具链可用时启用对应的目标测试。CI 中为声明支持的配置设必跑任务。
-2. 固定 Clang、LLVM、LLD 和 RV64 工具链，记录版本、二进制路径和输入哈希。先测宿主的 `return 42` 和一个两文件整数程序，再生成 RV64 汇编、对象与裸机 ELF。用独立启动文件、链接脚本和结果签名检查跨平台输出。
+V0 的 C++20 驱动已经支持本机编译、命令预览和工具探测。现有 11 项 driver 测试和 6 项 host 测试覆盖基本流程。外部 Clang 完成实际编译与优化。V0 的分离编译示例验证了对象互调，离成为普通工程的默认编译器还有以下工作。
+
+| 优先级 | 下一步改动位置 | 具体交付与可复测条件 |
+|---|---|---|
+| V1.1 | `lib/Driver/`、`include/veyk/`、`tests/` | 分开记录编译和链接任务，明确 C 和 C++ 两个驱动模式。支持 CMake 编译器探测、依赖文件、必要的 SDK 参数。在独立两文件样例中以 Veyk 构建，修改一个头文件后只重编依赖项 |
+| V1.2 | `examples/`、`tests/`、`lib/Driver/` | 增加外部静态库、跨语言调用、调试信息和链接失败测试。区分失败前已有文件与失败产生的部分输出。保留用户文件，禁止使用陈旧目标继续链接 |
+| V1.3 | 拟增 `lib/Target/`、`tests/rv64/` | 选择显式目标三元组、ISA、ABI、sysroot 和链接器，禁止宿主库意外进入目标程序。先验 RV64 汇编和对象属性，再用独立启动代码和链接脚本在指定 QEMU 系统机型运行并检查结果签名 |
+| V1.4 | 拟增 `benchmarks/`、`docs/` | 保存工具版本、输入哈希、参数、编译耗时、代码大小、运行输出和诊断，建立 GCC、Clang 和 Veyk 可复现对照，为 V2 的 pass 消融提供基线 |
+
+### V1.1 的首个复现用例
+
+在独立的 C/C++ 两文件 CMake 工程中，用 V0 的绝对路径同时设置 `CC` 和 `CXX`，然后以 Ninja 生成新构建目录。编译器探测阶段就会暴露缺口。macOS arm64 的第一个未支持选项为 `-arch arm64`，Ubuntu 24.04 的第一个为 `-MD`。两个平台的命令都包含 `-MD -MT <target> -MF <depfile>`。这次探索独立于 V0 的 17 项测试。
+
+~~~sh
+# 在 Veyk 根目录运行，预期 V0 在外部工程配置时拒绝未支持的参数
+driver="$PWD/build/dev/veyk"
+project=$(mktemp -d)
+cat > "$project/CMakeLists.txt" <<'CMAKE'
+cmake_minimum_required(VERSION 3.20)
+project(Consumer LANGUAGES C CXX)
+add_executable(consumer main.cpp value.c)
+CMAKE
+echo '#define VALUE 42' > "$project/value.h"
+printf '%s\n' '#include "value.h"' 'int value(void) { return VALUE; }' > "$project/value.c"
+printf '%s\n' 'extern "C" int value();' 'int main() { return value() - 42; }' > "$project/main.cpp"
+CC="$driver" CXX="$driver" cmake -S "$project" -B "$project/out" -G Ninja
+~~~
+
+V1.1 应先让此项目通过配置、编译、链接和运行，再验证更改 `value.h` 只重编译 `value.c` 并重链接。加入依赖 C++ 标准库的对象，确保最终链接选择 C++ 驱动。不得通过丢弃不认识的参数伪造成功。硬件扩展继续独立排期。
+
+## 初始任务清单与进度
+
+1. **V0 已实现。** 建立最小目录 `tools/veyk`、`lib/Driver`、`include/veyk`、`tests` 和 `examples`。只在工具链可用时启用对应的目标测试。CI 中为声明支持的配置设必跑任务。
+2. **本机样例已覆盖，交叉工具链待做。** 固定 Clang、LLVM、LLD 和 RV64 工具链，记录版本、二进制路径和输入哈希。先测宿主的 `return 42` 和一个两文件整数程序，再生成 RV64 汇编、对象与裸机 ELF。用独立启动文件、链接脚本和结果签名检查跨平台输出。
 3. 加入错误输入和 ABI 混用负例，验证诊断能定位文件、行列，失败不会残留可被误用的目标文件。用一个外部构建系统调用 Veyk。
 4. 接入首个可关闭的 IR pass。先用明确可证明的恒等变换测试基础设施，再做有实际代价权衡的归约优化。为拒绝、跳过、应用三种情况产生可读说明。
 5. 固定输入和参考输出。对比 GCC、原版 Clang、Veyk 关闭与打开新增优化四组，保存反汇编、运行结果和构建资源。用同一套工具复测失败样本。

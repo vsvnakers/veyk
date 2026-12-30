@@ -1,0 +1,159 @@
+"""Black-box checks for the installed CLI contract. Each case owns a clean cwd."""
+
+import os
+from pathlib import Path
+import shlex
+import signal
+import subprocess
+import sys
+import tempfile
+import unittest
+
+VEYK = Path(sys.argv.pop(1)).resolve()
+EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
+
+
+class DriverTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory(prefix="veyk tests ")
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+
+    def run_cli(self, *args, code=0, **env):
+        proc = subprocess.run(
+            [VEYK, *args], cwd=self.root, env={**os.environ, **env},
+            text=True, capture_output=True, timeout=40,
+        )
+        self.assertEqual(proc.returncode, code, (args, proc.stdout, proc.stderr))
+        return proc
+
+    def fake_tool(self, body):
+        path = self.root / "host 'compiler'"
+        path.write_text("#!/bin/sh\n" + body + "\n")
+        path.chmod(0o755)
+        return str(path)
+
+    def test_help_version(self):
+        self.assertIn("Usage: veyk", self.run_cli("--help", PATH="").stdout)
+        self.assertRegex(self.run_cli("--version", PATH="").stdout, r"^veyk \d+\.\d+\.\d+")
+
+    def test_invalid_options(self):
+        for args, message in [
+            ([], "no input"),
+            (["--bogus", "f.c"], "--bogus"),
+            (["f.c", "-o"], "missing value"),
+            (["f.c", "-I", "-###"], "missing value"),
+            (["f.c", "-o", "@args"], "response files"),
+            (["f.c", "-o", "x", "-o", "y"], "multiple -o"),
+            (["-S", "-c", "f.c"], "conflicting"),
+            (["-c", "f.c", "g.c", "-o", "a.o"], "multiple compile-only"),
+            (["f.cc", "g.c"], "separately"),
+            (["-c", "f.o"], "only valid when linking"),
+            (["-fsyntax-only", "f.c", "-o", "x"], "does not produce"),
+            (["f.rs"], "unsupported input"),
+        ]:
+            with self.subTest(args=args):
+                err = self.run_cli(*args, code=2, PATH="").stderr
+                self.assertIn("veyk: error:", err)
+                self.assertIn(message, err)
+        self.assertFalse(list(self.root.iterdir()))
+
+    def test_missing_compiler(self):
+        for name, file in [("VEYK_CC", "a.c"), ("VEYK_CXX", "a.cpp")]:
+            err = self.run_cli(file, code=127, **{name: "/missing/tool"}).stderr
+            self.assertIn(name, err)
+            self.assertIn("/missing/tool", err)
+        proc = self.run_cli("doctor", code=1, VEYK_CC="missing", VEYK_CXX="lost", PATH="")
+        self.assertIn("VEYK_CC", proc.stderr)
+        self.assertIn("VEYK_CXX", proc.stderr)
+        self.assertIn("FAILED", proc.stdout)
+
+    def test_recursive_compiler(self):
+        alias = self.root / "clang"
+        alias.symlink_to(VEYK)
+        err = self.run_cli("a.c", code=127, VEYK_CC=str(alias)).stderr
+        self.assertIn("Veyk itself", err)
+
+    def test_dry_run(self):
+        compiler = self.fake_tool("touch ran; exit 3")
+        args = ["-std=c++20", "-O2", "-c", "can't compile.cpp", "-o", "space here.o"]
+        proc = self.run_cli("-###", *args, VEYK_CXX=compiler)
+        self.assertEqual(shlex.split(proc.stderr), [compiler, *args])
+        self.assertEqual(proc.stdout, "")
+        self.assertFalse((self.root / "ran").exists())
+        self.assertFalse((self.root / args[-1]).exists())
+
+    def test_argv_boundaries(self):
+        compiler = self.fake_tool('printf "%s\\n" "$@"')
+        args = ["-D", "NAME=one two", "we're $(touch ran).c", "-o", "out; echo unexpected"]
+        proc = self.run_cli(*args, VEYK_CC=compiler)
+        self.assertEqual(proc.stdout.splitlines(), args)
+        self.assertFalse((self.root / "ran").exists())
+
+    def test_child_status(self):
+        compiler = self.fake_tool("echo compiler-failed >&2; exit 37")
+        self.assertIn("compiler-failed", self.run_cli("a.c", code=37, VEYK_CC=compiler).stderr)
+        proc = self.run_cli("doctor", code=1, VEYK_CC=compiler, VEYK_CXX=compiler)
+        self.assertIn("exited with 37", proc.stderr)
+
+    def test_language_probe(self):
+        compiler = self.fake_tool('if [ "$3" = "-std=c++20" ]; then exit 42; fi')
+        proc = self.run_cli("doctor", code=1, VEYK_CC=compiler, VEYK_CXX=compiler)
+        self.assertIn("failed -std=c++20 probe (exit 42)", proc.stderr)
+        self.assertNotIn("failed -std=c17", proc.stderr)
+        self.assertIn("FAILED", proc.stdout)
+
+    def test_child_signal(self):
+        compiler = self.fake_tool("kill -TERM $$")
+        proc = self.run_cli("a.c", code=128 + signal.SIGTERM, VEYK_CC=compiler)
+        self.assertIn("terminated by signal", proc.stderr)
+
+    def test_spawn_failure(self):
+        compiler = self.root / "bad-tool"
+        compiler.write_text("invalid executable\n")
+        compiler.chmod(0o755)
+        proc = self.run_cli("a.c", code=126, VEYK_CC=str(compiler))
+        self.assertIn("cannot launch", proc.stderr)
+
+    def test_doctor(self):
+        info = self.run_cli("doctor").stdout
+        for key in ("VEYK_CC", "VEYK_CXX", "Host drivers: OK"):
+            self.assertIn(key, info)
+
+    def test_c17(self):
+        self.run_cli("-std=c17", "-O2", EXAMPLES / "answer.c", "-o", "answer")
+        result = subprocess.run([self.root / "answer"], timeout=5)
+        self.assertEqual(result.returncode, 42)
+
+    def test_cxx20(self):
+        self.run_cli("-std=c++20", "-Wall", "-Werror", EXAMPLES / "hello.cpp", "-o", "hello world")
+        out = subprocess.check_output([self.root / "hello world"], text=True, timeout=5)
+        self.assertEqual(out, "Hello from Veyk! 42\n")
+
+    def test_phases(self):
+        (self.root / "-source.c").write_text("int main(void) { return VALUE; }\n")
+        self.assertIn("return 42", self.run_cli("-E", "-DVALUE=42", "--", "-source.c").stdout)
+        self.run_cli("-fsyntax-only", "-D", "VALUE=42", "--", "-source.c")
+        self.run_cli("-S", "-DVALUE=42", "-o", "source.s", "--", "-source.c")
+        self.assertIn("main", (self.root / "source.s").read_text())
+
+    def test_separate_link(self):
+        (self.root / "lib.c").write_text("int value(void) { return 42; }\n")
+        (self.root / "main.cpp").write_text(
+            'extern "C" int value(void);\nint main() { return value() == 42 ? 0 : 1; }\n'
+        )
+        self.run_cli("-c", "lib.c", "-o", "lib.o")
+        self.run_cli("-c", "main.cpp", "-o", "main.o")
+        self.run_cli("--cxx", "lib.o", "main.o", "-o", "app")
+        subprocess.run([self.root / "app"], check=True, timeout=5)
+
+    def test_diagnostics(self):
+        (self.root / "bad.c").write_text("int main(void) { return undeclared; }\n")
+        proc = self.run_cli("-c", "bad.c", "-o", "bad.o", code=1)
+        self.assertIn("bad.c:1:", proc.stderr)
+        self.assertIn("undeclared", proc.stderr)
+        self.assertFalse((self.root / "bad.o").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()
