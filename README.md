@@ -1,8 +1,25 @@
 # Veyk
 
-Veyk is an independent optimizing compiler project written in C++20. **V1 is a compiler driver for native C/C++ and bare-metal RV64IMC.** It supports a small CMake consumer, static archives, dependency files and cross-compilation with Clang and LLD. The selected toolchain performs language analysis, optimization and code generation. Custom optimization passes are planned for V2.
+Veyk is an independent C++20 compiler project for native C/C++ and bare-metal RV64IMC. **V2 adds nine opt-in LLVM 18 transformations** covering scalar simplification, SSA, memory accesses and loops. Clang handles the frontend and LLVM provides the standard pipeline and code generation. The default driver keeps all Veyk passes off.
 
-## Try it on macOS or Linux
+## Try the V2 optimizer
+
+~~~sh
+git clone --branch dev https://github.com/vsvnakers/veyk.git
+cd veyk
+./docker/v2.sh test
+./docker/v2.sh all
+~~~
+
+The Docker workflow builds the plugin, runs IR and runtime checks, and compares GCC, Clang and Veyk on native Linux and RV64 QEMU. Results stay under `build/docker/`. See [switches and examples](docs/v2.md), [reproduction instructions](docker/README.md) and [measurements and limitations](benchmarks/reference/v2-linux-aarch64/README.md).
+
+~~~sh
+# In a build configured with -DVEYK_ENABLE_LLVM=ON and matching Clang 18
+veyk -O2 --passes=all --disable=load,reduce --opt-report -c benchmarks/branches.c
+veyk -O2 --passes=reduce -DGATHER -S -emit-llvm benchmarks/reduction.c
+~~~
+
+## Build the standalone driver on macOS or Linux
 
 Use a C++20 toolchain, CMake 3.20+, Ninja, Python 3.9+ for tests and Clang with the host SDK or development libraries. No LLVM source checkout or hardware tools are required.
 
@@ -47,10 +64,12 @@ From the checkout, run `./docker/run.sh all`. This builds an Ubuntu image and ru
 
 ## Documentation
 
+- [V2.0–V2.5 优化与诊断](docs/v2.md)
+- [V2 基准与消融](benchmarks/reference/v2-linux-aarch64/README.md)
 - [V1 使用与验证](docs/v1.md)
 - [V0 历史记录](docs/v0.md)
 - [Architecture and compiler interfaces](docs/architecture.md)
-- [Development roadmap and V1 tasks](docs/roadmap.md)
+- [Development roadmap and milestones](docs/roadmap.md)
 - [Optional hardware synthesis and physical evaluation](docs/hardware.md)
 
 Development and pull requests target `dev`. The `main` branch currently contains only the project introduction.

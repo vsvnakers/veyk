@@ -1,14 +1,46 @@
-# Veyk V1 可复现环境
+# Veyk V2 与 V1 可复现环境
 
-[首页](../README.md) · [V1 使用说明](../docs/v1.md) · [对照方法](../benchmarks/README.md)
+[首页](../README.md) · [V2 使用说明](../docs/v2.md) · [V1 使用说明](../docs/v1.md) · [对照方法](../benchmarks/README.md)
 
 在项目根目录运行。宿主只需要 Git、Docker 和 POSIX shell。首次构建会下载 Ubuntu 和工具包。源码不会被复制到镜像。运行阶段禁网，以当前用户的 UID/GID 只读挂载仓库，在容器临时目录里构建，在专用目录里保存报告。
 
 ~~~sh
 git clone --branch dev https://github.com/vsvnakers/veyk.git
 cd veyk
-./docker/run.sh all
+./docker/v2.sh all
 ~~~
+
+## V2 插件与对照
+
+`./docker/v2.sh` 支持 `build`、`test`、`bench`、`all`，默认 `all`。它选择 Dockerfile 的 `v2` 阶段并使用 `veyk-v2:llvm18` 标签。V1 保留自己的阶段和标签。两者共用 [执行入口](run.sh) 和 [容器内检查](check.sh)。构建 V2 会安装 llvm-18-dev 和 llvm-18-tools，随后用匹配的 Clang 18 编译插件。镜像中的开发包以 [实际清单](../benchmarks/reference/v2-linux-aarch64/packages.tsv) 为准。不同时间重建时 APT 补丁版本可能变化。
+
+~~~sh
+./docker/v2.sh build
+VEYK_OFFLINE=1 ./docker/v2.sh test
+VEYK_OFFLINE=1 VEYK_REPEAT=5 ./docker/v2.sh bench
+~~~
+
+`test` 包含安装后插件加载、IR 验证、CTest 和 RV64 固件签名。输出目录中有 `branches.ll`、`branches.log`、`gather.txt` 及 `install/lib/veyk/VeykPasses.so`。`bench` 跑 276 组，保存命令、未汇总样本、报告、ELF 和反汇编。默认 5 次正式采样，另做 51 轮进程复测与 21 轮批量计时。CI 设为 1，仅做基础对照和核验。
+
+### 保存和恢复 V2 镜像
+
+~~~sh
+mkdir -p build/docker
+arch=$(docker image inspect veyk-v2:llvm18 --format '{{.Architecture}}')
+file="veyk-v2-linux-$arch.tar.gz"
+docker image save veyk-v2:llvm18 | gzip -1 > "build/docker/$file"
+(cd build/docker && shasum -a 256 "$file" > "$file.sha256")
+~~~
+
+将归档和校验文件带到同架构机器的 `build/docker/`，还需复制或检出本项目。以下按 arm64 示范。归档仅保存在本地，仓库保留环境配方和参考结果，校验值对应那次导出的字节流。
+
+~~~sh
+(cd build/docker && shasum -a 256 -c veyk-v2-linux-arm64.tar.gz.sha256)
+docker image load -i build/docker/veyk-v2-linux-arm64.tar.gz
+VEYK_OFFLINE=1 ./docker/v2.sh all
+~~~
+
+## V1 入口与公共输出
 
 | 入口 | 内容 |
 |---|---|

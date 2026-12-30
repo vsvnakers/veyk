@@ -1,4 +1,22 @@
-# V1.4 编译器基线
+# 编译器性能与正确性对照
+
+## V2.5 九项变换的独立对照
+
+[结果与限制](reference/v2-linux-aarch64/README.md) · [逐项记录](reference/v2-linux-aarch64/results.csv) · [Docker](../docker/README.md)
+
+~~~sh
+# 查看并核对已有数据
+python3 -B benchmarks/audit.py
+python3 -B benchmarks/audit.py benchmarks/reference/v2-linux-aarch64/repeat
+# 在新容器内重测
+./docker/v2.sh bench
+~~~
+
+[V2 脚本](v2.py) 保留 V1 三个算例，并加入 [连续读取和间接读取归约](reduction.c) 与 [标量优化组合](branches.c)。归约每次读取 1024 项，滚动 32768 次，参考模型以独立的前缀和计算每个窗口。标量样例包含固定条件、重复计算、无用表达式、旋转和数据相关分支，迭代 1048576 次。
+
+每个目标和用例有 23 组配置。基准按轮打乱顺序。正式编译关闭诊断，随后对各优化组单独重编，核对报告开关和对象哈希。若正式采样超过一次，[独立复测](replay.py) 会重新运行已验证的原生 ELF，[批量计时](batch.py) 使用原对象和统一的 [main 包装函数](batch.c) 对两个敏感用例排除进程启动。运行完自动执行 [核验](audit.py)。日志区分原生耗时和 QEMU 墙钟时间。
+
+## V1.4 历史基线
 
 [Docker 环境](../docker/README.md) · [参考结果](reference/linux-aarch64/results.csv) · [工具与输入清单](reference/linux-aarch64/manifest.json)
 
