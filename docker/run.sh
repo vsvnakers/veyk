@@ -11,7 +11,8 @@ stage=${VEYK_STAGE:-v1}
 case "$stage" in
   v1) image=${VEYK_IMAGE:-veyk-v1:ubuntu24} ;;
   v2) image=${VEYK_IMAGE:-veyk-v2:llvm18} ;;
-  *) echo 'VEYK_STAGE must be v1 or v2' >&2; exit 2 ;;
+  v3) image=${VEYK_IMAGE:-veyk-v3:llvm18} ;;
+  *) echo 'VEYK_STAGE must be v1, v2 or v3' >&2; exit 2 ;;
 esac
 if [ "${VEYK_OFFLINE:-0}" != 1 ]; then
   docker build --target "$stage" -t "$image" -f docker/Dockerfile docker

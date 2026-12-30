@@ -5,24 +5,30 @@ dpkg-query -W > /out/packages.tsv
 llvm=OFF
 benchmark=benchmarks/compare.py
 extra=--rv64
-if [ "${VEYK_STAGE:-v1}" = v2 ]; then
+profile=OFF
+if [ "${VEYK_STAGE:-v1}" != v1 ]; then
   llvm=ON
   export CC=clang-18
-  benchmark=benchmarks/v2.py
-  extra=
+  benchmark=benchmarks/matrix.py
+  extra=--stage=$VEYK_STAGE
+  if [ "$VEYK_STAGE" = v3 ]; then
+    profile=ON
+  fi
 fi
-cmake -S . -B /tmp/veyk -G Ninja -DCMAKE_BUILD_TYPE=Release -DVEYK_TEST_RV64=ON -DVEYK_ENABLE_LLVM="$llvm"
+cmake -S . -B /tmp/veyk -G Ninja -DCMAKE_BUILD_TYPE=Release -DVEYK_TEST_RV64=ON -DVEYK_ENABLE_LLVM="$llvm" -DVEYK_TEST_PROFILE="$profile"
 cmake --build /tmp/veyk --parallel 4
 cmake --install /tmp/veyk --prefix /out/install
 driver=/out/install/bin/veyk
 "$driver" doctor > /out/doctor.txt
 cat /out/doctor.txt
 if [ "$llvm" = ON ]; then
-  "$driver" -O2 --passes=all --opt-report -S -emit-llvm benchmarks/branches.c \
+  passes=all
+  if [ "$VEYK_STAGE" = v2 ]; then passes=v2; fi
+  "$driver" -O2 --passes="$passes" --opt-report -S -emit-llvm benchmarks/branches.c \
     -o /out/branches.ll 2> /out/branches.log
   grep -q '^veyk-opt ' /out/branches.log
   opt-18 -passes=verify -disable-output /out/branches.ll
-  "$driver" -O2 --passes=all -DGATHER benchmarks/reduction.c -o /out/gather
+  "$driver" -O2 --passes="$passes" -DGATHER benchmarks/reduction.c -o /out/gather
   /out/gather > /out/gather.txt
 fi
 if [ "$1" != bench ]; then
@@ -46,5 +52,8 @@ if [ "$1" != test ]; then
       python3 -B benchmarks/batch.py /tmp/bench /tmp/bench/batch.csv
     fi
     python3 -B benchmarks/audit.py /tmp/bench
+    if [ "$profile" = ON ]; then
+      python3 -B benchmarks/v3/projects.py /tmp/veyk/veyk /tmp/bench/projects
+    fi
   fi
 fi

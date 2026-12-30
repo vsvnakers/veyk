@@ -56,7 +56,7 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
-      - name: Build the V2 image and run the offline suite
+      - name: Build the V3 image and run the offline suite
         env:
           VEYK_REPEAT: "1"
-        run: ./docker/v2.sh all
+        run: ./docker/v3.sh all

@@ -18,3 +18,14 @@ RUN apt-get -o Acquire::Retries=5 -o Acquire::http::Timeout=180 update \
        llvm-18-dev llvm-18-tools \
     && rm -rf /var/lib/apt/lists/*
 ENV LLVM_DIR=/usr/lib/llvm-18/lib/cmake/llvm
+
+FROM v2 AS v3
+RUN apt-get -o Acquire::Retries=5 -o Acquire::http::Timeout=180 update \
+    && DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=5 install -y --no-install-recommends \
+       libclang-rt-18-dev \
+    && rm -rf /var/lib/apt/lists/*
+ENV CC=clang-18
+# Upstream sources are pinned and kept in the image for offline engineering tests.
+ADD --checksum=sha256:ea170e73e447703e8359308ca2e4366a3ae0c4304a8665896f068c736781c651 https://www.sqlite.org/2024/sqlite-amalgamation-3450300.zip /opt/veyk/sqlite.zip
+ADD --checksum=sha256:d368f9c39a33a3aef800f5be372ec1df1c12ad57ada1f60adc62f24c0e348469 https://codeload.github.com/fmtlib/fmt/zip/refs/tags/10.2.1 /opt/veyk/fmt.zip
+RUN chmod 644 /opt/veyk/*.zip

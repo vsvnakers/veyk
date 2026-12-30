@@ -1,4 +1,4 @@
-"""Verify a V2 reference from CSV and JSON. No compiler or Docker required."""
+"""Verify a V2 or V3 reference from CSV and JSON. No compiler or Docker required."""
 import argparse
 from collections import defaultdict
 import csv
@@ -24,6 +24,12 @@ def key(row):
     return row["target"], row["case"], row["variant"]
 
 
+def pass_names(variants):
+    if "mem" in variants:
+        return PASSES + "mem loadlicm unroll fuse interchange tile inline specialize".split()
+    return PASSES
+
+
 def check(path):
     manifest = json.loads((path / "manifest.json").read_text())
     for name, expected in manifest["inputs"].items():
@@ -39,7 +45,8 @@ def check(path):
     require(set(cases) == {"dot", "weighted_diff", "stencil", "window", "gather", "branches"},
             "unexpected cases")
     variants = list(manifest["variants"])
-    require(set(variants) == set(PASSES) | {"without-" + p for p in PASSES} |
+    names = pass_names(variants)
+    require(set(variants) == set(names) | {"without-" + p for p in names} |
             {"gcc", "clang", "none", "observe", "all"}, "unexpected variants")
     expected = {(t, c, v) for t in targets for c in cases for v in variants}
     require(len(results) == len(expected) and set(data) == expected, "bad result matrix")
@@ -67,9 +74,9 @@ def check(path):
         if v in ("none", "observe"):
             for field in ("object_sha256", "elf_sha256"):
                 require(row[field] == data[t, c, "clang"][field], (k, field))
-        enabled = set(PASSES) if v == "all" else set(PASSES) & {v}
+        enabled = set(names) if v == "all" else set(names) & {v}
         if v.startswith("without-"):
-            enabled = set(PASSES) - {v[8:]}
+            enabled = set(names) - {v[8:]}
         require({r["pass"] for r in reports[k]} == enabled, (k, "pass selection"))
         require(sum(r["changed"] for r in reports[k]) == int(row["changes"]), (k, "change count"))
     for t in targets:
@@ -95,7 +102,7 @@ def summarize(data, targets, cases):
                 print(f"  all / {baseline}: geometric mean {statistics.geometric_mean(ratios):.3f}, "
                       f"max {max(ratios):.3f} ({cases[ratios.index(max(ratios))]})")
         print("single pass    IR changes   different ELFs vs none   different ELFs without vs all")
-        for name in PASSES:
+        for name in pass_names({k[2] for k in data}):
             changes = sum(int(data[t, c, name]["changes"]) for c in cases)
 
             def different(a, b):
