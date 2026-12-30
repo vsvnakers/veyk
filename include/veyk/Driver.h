@@ -2,6 +2,7 @@
 
 #include <filesystem>
 #include <optional>
+#include <set>
 #include <span>
 #include <string>
 #include <string_view>
@@ -25,6 +26,8 @@ struct Plan {
   Target target;
   Action action = Action::CompileAndLink;
   bool trace = false;
+  bool observe = false, report = false, optimizing = false, emitIR = false;
+  std::set<std::string_view> enabled;
   std::vector<std::filesystem::path> inputs;
   std::vector<std::size_t> inputIndices;
   std::vector<std::filesystem::path> auxiliaryInputs;
@@ -45,8 +48,14 @@ struct Command {
   std::filesystem::path program;
   std::vector<std::string> arguments;
   bool isolate = false;
+  std::string pipeline{};
+  bool report = false;
 };
 
+void setPasses(Plan &plan, std::string_view arg);
+void configurePipeline(const Plan &plan, Command &command,
+                       std::string_view self);
+std::filesystem::path driverDirectory(std::string_view self);
 void validateTarget(const Plan &plan);
 Command makeCommand(Plan &plan, std::string_view self);
 std::filesystem::path resolveTool(const char *key, std::string_view fallback,

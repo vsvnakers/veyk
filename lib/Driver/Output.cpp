@@ -80,6 +80,12 @@ struct Output {
   }
 };
 
+const char *outputSuffix(const Plan &plan) {
+  if (plan.emitIR)
+    return plan.action == Action::Object ? ".bc" : ".ll";
+  return plan.action == Action::Object ? ".o" : ".s";
+}
+
 // The native driver otherwise writes some .o files before discovering a
 // failure in another source. Publish only once every translation unit passes.
 int compileMany(const Plan &plan, const Command &command) {
@@ -87,11 +93,10 @@ int compileMany(const Plan &plan, const Command &command) {
   std::vector<Output> outputs(count);
   std::set<fs::path> names;
   for (size_t i = 0; i < count; ++i) {
-    auto name =
-        plan.inputs[i]
-            .filename()
-            .replace_extension(plan.action == Action::Object ? ".o" : ".s")
-            .string();
+    auto name = plan.inputs[i]
+                    .filename()
+                    .replace_extension(outputSuffix(plan))
+                    .string();
     if (!names.insert(name).second)
       throw std::invalid_argument("duplicate implicit output: " + name);
     outputs[i].prepare(name, plan);
@@ -124,8 +129,8 @@ int runJob(const Plan &plan, Command command) {
       name = "a.out";
     else if (plan.inputs.size() == 1 &&
              (plan.action == Action::Object || plan.action == Action::Assembly))
-      name = plan.inputs.front().filename().replace_extension(
-          plan.action == Action::Object ? ".o" : ".s");
+      name =
+          plan.inputs.front().filename().replace_extension(outputSuffix(plan));
     if (!name.empty()) {
       args.insert(args.end(), {"-o", name.string()});
       output = args.size() - 1;

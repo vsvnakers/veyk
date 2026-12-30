@@ -12,7 +12,7 @@ function(veyk_case group name)
   set_tests_properties(${group}.${name} PROPERTIES LABELS "${group}" TIMEOUT 60)
 endfunction()
 
-foreach(case help_version invalid_options missing_compiler recursive_compiler
+foreach(case help_version pass_controls invalid_options missing_compiler recursive_compiler
              dry_run argv_boundaries child_status language_probe failed_outputs child_signal spawn_failure)
   veyk_case(driver ${case})
 endforeach()
@@ -33,4 +33,19 @@ if(VEYK_TEST_RV64)
     COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/rv64/virt.py"
             "$<TARGET_FILE:veyk>" "${VEYK_QEMU}" "${VEYK_READELF}")
   set_tests_properties(rv64.virt PROPERTIES LABELS rv64 TIMEOUT 60)
+endif()
+
+if(VEYK_ENABLE_LLVM)
+  foreach(pass ssa fold algebra cfg cse load dce licm reduce)
+    add_test(NAME ir.${pass}
+      COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/ir/check.py"
+              "${LLVM_TOOLS_BINARY_DIR}/opt" "$<TARGET_FILE:VeykPasses>" "${pass}")
+    set_tests_properties(ir.${pass} PROPERTIES LABELS ir TIMEOUT 40)
+  endforeach()
+  if(VEYK_TEST_HOST)
+    add_test(NAME ir.differential
+      COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/ir/differential.py"
+              "$<TARGET_FILE:veyk>")
+    set_tests_properties(ir.differential PROPERTIES LABELS ir TIMEOUT 120)
+  endif()
 endif()

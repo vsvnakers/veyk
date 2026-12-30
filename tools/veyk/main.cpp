@@ -9,7 +9,7 @@ namespace {
 constexpr std::string_view help = R"(Usage: veyk [options] file...
        veyk doctor | --version | --help
 
-C/C++ driver (V1)
+C/C++ driver (V2)
   doctor              Check compiler paths, versions and language modes
   -E, -S, -c          Preprocess, emit assembly, or emit an object
   -fsyntax-only       Check syntax without producing output
@@ -24,6 +24,13 @@ C/C++ driver (V1)
   --trace             Label and print the requested action before executing it
   -###                Print the planned host command without running it
   --                  Treat remaining arguments as file names
+
+Optional LLVM 18 optimizations (-O1 or higher)
+  --passes=none|observe|all|LIST  Reset pipeline (default: none)
+  --enable=LIST --disable=LIST    Modify from left to right
+  LIST: ssa,fold,algebra,cfg,cse,load,dce,licm,reduce
+  --opt-report                    Emit per-function JSON diagnostics on stderr
+  -emit-llvm -S|-c                Write text IR or bitcode
 
 RV64 bare metal (Clang + LLD)
   --target=riscv64-unknown-elf   Default ISA/ABI: rv64imc/lp64
@@ -95,6 +102,7 @@ int main(int argc, char **argv) {
     if (std::filesystem::path(argv[0]).filename() == "veyk++")
       plan.language = veyk::Language::Cxx;
     auto command = veyk::makeCommand(plan, argv[0]);
+    veyk::configurePipeline(plan, command, argv[0]);
     if (plan.dryRun) {
       std::cerr << veyk::render(command) << '\n';
       return 0;

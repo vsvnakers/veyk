@@ -42,5 +42,17 @@ int main() {
   check(veyk::planCompilation(positional).arguments ==
             std::vector<std::string>{"./-source.c", "./@other.c"},
         "positional paths must not become host options");
+  const std::string_view passes[]{"-O2",
+                                  "--enable=cse,load",
+                                  "--passes=fold,dce",
+                                  "--disable=fold",
+                                  "--enable=ssa",
+                                  "f.c"};
+  const auto optimized = veyk::planCompilation(passes);
+  check(optimized.optimizing &&
+            optimized.enabled == std::set<std::string_view>{"dce", "ssa"} &&
+            optimized.arguments == std::vector<std::string>{"-O2", "f.c"},
+        "pass selection must honor resets, independent switches and option "
+        "order");
   return errors != 0;
 }

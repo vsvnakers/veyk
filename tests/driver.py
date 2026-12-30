@@ -38,10 +38,27 @@ class DriverTests(unittest.TestCase):
         self.assertIn("Usage: veyk", self.run_cli("--help", PATH="").stdout)
         self.assertRegex(self.run_cli("--version", PATH="").stdout, r"^veyk \d+\.\d+\.\d+")
 
+    def test_pass_controls(self):
+        self.assertIn("-O1", self.run_cli("-O2", "-O0", "--passes=ssa", "-c",
+                                        "file.c", code=2).stderr)
+        self.assertIn("code generation", self.run_cli("-O2", "-E", "--passes=all",
+                                                    "file.c", code=2).stderr)
+        self.assertIn("assembly", self.run_cli("-O2", "--passes=all", "-c",
+                                              "file.S", code=2).stderr)
+        for flags in (["--passes=none"], ["--enable=fold", "--disable=fold"]):
+            plan = self.run_cli("-###", "-O2", *flags, "file.c")
+            self.assertNotIn("pass-plugin", plan.stderr)
+        plan = self.run_cli("-###", "--passes=all", "file.o")
+        self.assertNotIn("pass-plugin", plan.stderr)
+
     def test_invalid_options(self):
         for args, message in [
             ([], "no input"),
             (["--bogus", "f.c"], "--bogus"),
+            (["--passes=typo", "f.c"], "unknown Veyk pass"),
+            (["--enable=load,", "f.c"], "unknown Veyk pass"),
+            (["--disable=all", "f.c"], "unknown Veyk pass"),
+            (["-emit-llvm", "f.c"], "requires -S or -c"),
             (["f.c", "-o"], "missing value"),
             (["f.c", "-I", "-###"], "missing value"),
             (["f.c", "-o", "@args"], "response files"),

@@ -86,6 +86,22 @@ Plan planCompilation(std::span<const std::string_view> args) {
       continue;
     }
     if (!positional && arg.starts_with('-')) {
+      if (arg.starts_with("--passes=") || arg.starts_with("--enable=") ||
+          arg.starts_with("--disable=")) {
+        setPasses(plan, arg);
+        continue;
+      }
+      if (arg == "--opt-report") {
+        plan.report = true;
+        continue;
+      }
+      if (arg == "-emit-llvm") {
+        plan.emitIR = true;
+        plan.arguments.emplace_back(arg);
+        continue;
+      }
+      if (arg.starts_with("-O"))
+        plan.optimizing = arg != "-O0";
       auto option = [&](std::string_view prefix, std::string &value) {
         if (!arg.starts_with(prefix))
           return false;
@@ -206,6 +222,8 @@ Plan planCompilation(std::span<const std::string_view> args) {
   if (plan.dependencies && plan.inputs.size() > 1)
     throw std::invalid_argument(
         "dependency generation requires a single input");
+  if (plan.emitIR && mode != "-S" && mode != "-c")
+    throw std::invalid_argument("-emit-llvm requires -S or -c");
   if (mode == "-E")
     plan.action = Action::Preprocess;
   else if (mode == "-fsyntax-only")

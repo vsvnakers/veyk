@@ -56,6 +56,10 @@ std::string quote(std::string_view value) {
 
 } // namespace
 
+fs::path driverDirectory(std::string_view self) {
+  return fs::canonical(findProgram(self)).parent_path();
+}
+
 fs::path resolveCompiler(Language language, std::string_view self) {
   const bool cxx = language == Language::Cxx;
   return resolveTool(cxx ? "VEYK_CXX" : "VEYK_CC", cxx ? "clang++" : "clang",
@@ -79,7 +83,11 @@ fs::path resolveTool(const char *key, std::string_view fallback,
 }
 
 std::string render(const Command &command) {
-  std::string line = quote(command.program.string());
+  std::string line;
+  if (!command.pipeline.empty())
+    line = "VEYK_PIPELINE=" + command.pipeline +
+           " VEYK_REPORT=" + (command.report ? "1 " : "0 ");
+  line += quote(command.program.string());
   for (const auto &arg : command.arguments) {
     line += " ";
     line += quote(arg);
@@ -97,24 +105,34 @@ int execute(const Command &command) {
   argv.push_back(nullptr);
 
   std::vector<char *> clean;
-  if (command.isolate) {
+  const bool filter = command.isolate || !command.pipeline.empty();
+  std::string pipeline = "VEYK_PIPELINE=" + command.pipeline;
+  std::string report = command.report ? "VEYK_REPORT=1" : "VEYK_REPORT=0";
+  if (filter) {
     for (auto env = environ; *env; ++env) {
       const std::string_view entry(*env);
-      if (!entry.starts_with("CPATH=") &&
-          !entry.starts_with("C_INCLUDE_PATH=") &&
-          !entry.starts_with("CPLUS_INCLUDE_PATH=") &&
-          !entry.starts_with("LIBRARY_PATH=") &&
-          !entry.starts_with("SDKROOT=") &&
-          !entry.starts_with("COMPILER_PATH=") &&
-          !entry.starts_with("GCC_EXEC_PREFIX=") &&
-          !entry.starts_with("MACOSX_DEPLOYMENT_TARGET="))
+      if (entry.starts_with("VEYK_PIPELINE=") ||
+          entry.starts_with("VEYK_REPORT="))
+        continue;
+      if (!command.isolate || (!entry.starts_with("CPATH=") &&
+                               !entry.starts_with("C_INCLUDE_PATH=") &&
+                               !entry.starts_with("CPLUS_INCLUDE_PATH=") &&
+                               !entry.starts_with("LIBRARY_PATH=") &&
+                               !entry.starts_with("SDKROOT=") &&
+                               !entry.starts_with("COMPILER_PATH=") &&
+                               !entry.starts_with("GCC_EXEC_PREFIX=") &&
+                               !entry.starts_with("MACOSX_DEPLOYMENT_TARGET=")))
         clean.push_back(*env);
+    }
+    if (!command.pipeline.empty()) {
+      clean.push_back(pipeline.data());
+      clean.push_back(report.data());
     }
     clean.push_back(nullptr);
   }
   pid_t pid;
   const int error = ::posix_spawn(&pid, argv[0], nullptr, nullptr, argv.data(),
-                                  command.isolate ? clean.data() : environ);
+                                  filter ? clean.data() : environ);
   if (error)
     throw std::system_error(error, std::generic_category(),
                             "cannot launch " + command.program.string());
