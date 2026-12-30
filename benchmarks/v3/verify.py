@@ -1,11 +1,14 @@
 """Recompute the supplementary V3 signatures and compare every reduction policy offline."""
 import argparse
 import csv
+import hashlib
 from itertools import product
 import json
+import random
 from pathlib import Path
 from statistics import geometric_mean, median
 
+import ssa
 import feedback
 import probes
 import projects
@@ -108,6 +111,55 @@ def worksets(path, manifest):
     print(len(data), "runs with warmup. Geometric mean of auto/best", round(geometric_mean(ratios), 3))
 
 
+def paired_intervals(path):
+    # Resample whole paired rounds, keeping all calls within a batch together.
+    data = rows(path, "batch.csv", "case variant round")
+    rng = random.Random(390)
+    for case in ("weighted_diff", "gather"):
+        for cc in ("gcc", "clang", "none"):
+            ratios = [int(data[case, "all", str(i)]["batch_wall_ns"]) /
+                      int(data[case, cc, str(i)]["batch_wall_ns"]) for i in range(1, 22)]
+            bootstrap = sorted(median(rng.choices(ratios, k=len(ratios))) for _ in range(10000))
+            print(case, "all /", cc, "paired median and 95% interval",
+                  *(round(x, 4) for x in (median(ratios), bootstrap[249], bootstrap[9749])))
+
+
+def check_ssa(path, filename):
+    data = rows(path, filename, "slots depth round compiler")
+    require(len(data) == 160, "SSA matrix")
+    for slots, depth in product((1, 8, 32, 64, 65), (1, 8)):
+        source = hashlib.sha256(ssa.source(slots, depth).encode()).hexdigest()
+        objects = set()
+        times = {}
+        for compiler in ("v2", "v3"):
+            times[compiler] = []
+            live = slots if compiler == "v2" else (slots + 1) // 2
+            phis = 0 if slots > 64 else ssa.COPIES * depth * live
+            for step in range(8):
+                row = data[str(slots), str(depth), str(step), compiler]
+                require(row["source_sha256"] == source and int(row["functions"]) == ssa.COPIES, "SSA input")
+                require(int(row["phis"]) == phis, "unexpected PHI count")
+                objects.add(row["object_sha256"])
+                if step:
+                    times[compiler].append(float(row["pass_wall_ms"]))
+        require(len(objects) == 1, "V2 and V3 produced different SSA objects")
+        print(filename, slots, depth, "slots/depth, V2 / V3 ms", *(median(t) for t in times.values()))
+
+
+def compare_repeat(path):
+    for filename, fields, metrics in [
+        ("results.csv", "target case variant", "object_sha256 elf_sha256 signature text_bytes"),
+        ("projects/projects.csv", "project compiler", "elf_sha256 signature text_bytes"),
+    ]:
+        first = rows(path, filename, fields)
+        second = rows(path / "repeat", filename, fields)
+        require(first.keys() == second.keys(), filename + " repeat coverage")
+        for k in first:
+            for field in metrics.split():
+                require(first[k][field] == second[k][field], (filename, k, field))
+        print(filename, len(first), "identical sets of signatures, sizes and hashes")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
@@ -117,3 +169,10 @@ if __name__ == "__main__":
     profiles(root)
     uart(root, metadata)
     worksets(root, metadata)
+    if (root / "batch.csv").exists():
+        paired_intervals(root)
+    for filename in ("ssa.csv", "ssa-concurrent.csv"):
+        if (root / filename).exists():
+            check_ssa(root, filename)
+    if (root / "repeat").is_dir():
+        compare_repeat(root)

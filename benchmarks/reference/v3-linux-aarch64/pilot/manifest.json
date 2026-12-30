@@ -1,0 +1,213 @@
+{
+  "platform": "Linux-7.0.14-linuxkit-aarch64-with-glibc2.39",
+  "repetitions": 3,
+  "warmups": 1,
+  "seed": 201825,
+  "policy": "C17 -O2, shuffled per round, common linker per target, process wall ms",
+  "variants": {
+    "gcc": [],
+    "clang": [],
+    "none": [
+      "--passes=none"
+    ],
+    "observe": [
+      "--passes=observe"
+    ],
+    "all": [
+      "--passes=all"
+    ],
+    "ssa": [
+      "--passes=ssa"
+    ],
+    "without-ssa": [
+      "--passes=all",
+      "--disable=ssa"
+    ],
+    "fold": [
+      "--passes=fold"
+    ],
+    "without-fold": [
+      "--passes=all",
+      "--disable=fold"
+    ],
+    "algebra": [
+      "--passes=algebra"
+    ],
+    "without-algebra": [
+      "--passes=all",
+      "--disable=algebra"
+    ],
+    "cfg": [
+      "--passes=cfg"
+    ],
+    "without-cfg": [
+      "--passes=all",
+      "--disable=cfg"
+    ],
+    "cse": [
+      "--passes=cse"
+    ],
+    "without-cse": [
+      "--passes=all",
+      "--disable=cse"
+    ],
+    "load": [
+      "--passes=load"
+    ],
+    "without-load": [
+      "--passes=all",
+      "--disable=load"
+    ],
+    "dce": [
+      "--passes=dce"
+    ],
+    "without-dce": [
+      "--passes=all",
+      "--disable=dce"
+    ],
+    "licm": [
+      "--passes=licm"
+    ],
+    "without-licm": [
+      "--passes=all",
+      "--disable=licm"
+    ],
+    "reduce": [
+      "--passes=reduce"
+    ],
+    "without-reduce": [
+      "--passes=all",
+      "--disable=reduce"
+    ],
+    "mem": [
+      "--passes=mem"
+    ],
+    "without-mem": [
+      "--passes=all",
+      "--disable=mem"
+    ],
+    "loadlicm": [
+      "--passes=loadlicm"
+    ],
+    "without-loadlicm": [
+      "--passes=all",
+      "--disable=loadlicm"
+    ],
+    "unroll": [
+      "--passes=unroll"
+    ],
+    "without-unroll": [
+      "--passes=all",
+      "--disable=unroll"
+    ],
+    "fuse": [
+      "--passes=fuse"
+    ],
+    "without-fuse": [
+      "--passes=all",
+      "--disable=fuse"
+    ],
+    "interchange": [
+      "--passes=interchange"
+    ],
+    "without-interchange": [
+      "--passes=all",
+      "--disable=interchange"
+    ],
+    "tile": [
+      "--passes=tile"
+    ],
+    "without-tile": [
+      "--passes=all",
+      "--disable=tile"
+    ],
+    "inline": [
+      "--passes=inline"
+    ],
+    "without-inline": [
+      "--passes=all",
+      "--disable=inline"
+    ],
+    "specialize": [
+      "--passes=specialize"
+    ],
+    "without-specialize": [
+      "--passes=all",
+      "--disable=specialize"
+    ]
+  },
+  "reference": {
+    "dot": "108d2eba",
+    "weighted_diff": "8c1f9605",
+    "stencil": "4ebbbc6b",
+    "window": "b3100011",
+    "gather": "a3100011",
+    "branches": "4c1b94e3"
+  },
+  "plugin_sha256": "fd90b1e720697052965a1f9149ecb37b7040b8f3d3c619dbb1a0f3b072440b93",
+  "startup_sha256": "6cae2679b1a98c1d2700883935cc513f001e2e20602cee7b9c57839e439efc05",
+  "inputs": {
+    "benchmarks/kernels.c": "428789ce8dc0def4c9dcf9c84a1d4fd6d4456c78897b4e94dc414d1aeb1eedd8",
+    "benchmarks/reduction.c": "8d75d9156d0cc3f675805cd795b051358cfdb26d765074154bca70f29ec41390",
+    "benchmarks/branches.c": "d15ca4beacd14c900b472f0a0593fef6fe2463e43acd51ce19ac40edabd07233",
+    "benchmarks/v2.py": "2ea7a99d2942841a91c2e73c78eda0f9536f7d8c7de80896489f0f20f7705b74",
+    "benchmarks/compare.py": "30b5b7bda661d5dcc20822d968a2f40eafcf7714bd12d6b2ad577b79d10229a0",
+    "examples/rv64/virt.ld": "d2cd0f862f160b41951a926f91a96824b27c6c7fbbbbf63887dfdd7e3d504580",
+    "examples/rv64/start.S": "a9ea71f20314c341cc0d2c6a0f90c41036fb078f9ccf9562682248b557eb29e5",
+    "examples/rv64/uart.h": "93b8c361ff711918e465fb56d297a590da47e750728f2cc23750bb0083cb728f",
+    "benchmarks/matrix.py": "1358a5ed69951a40c3b2d8a54116579b6196b1f8b816d87b23af9f3dcf630051"
+  },
+  "tools": {
+    "clang": {
+      "path": "/usr/bin/clang-18",
+      "sha256": "6d99f6207153b8b2063ace5d2a6177debaf6a6b6f31649e03afac07b98ba0b4d",
+      "version": "Ubuntu clang version 18.1.3 (1ubuntu1)"
+    },
+    "gcc": {
+      "path": "/usr/bin/gcc-13",
+      "sha256": "12e0b13fbf7cdf59370787d592b893331513482b1b4dd8a860f5bd96c9cd4cad",
+      "version": "gcc-13 (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0"
+    },
+    "veyk": {
+      "path": "/tmp/veyk/veyk",
+      "sha256": "49e98fbc0879bdf9ae69642f387f86413951419ce4833427fd700a678c0d1bcb",
+      "version": "veyk 0.4.0-dev (Linux aarch64, Clang 18.1.3)"
+    },
+    "lld": {
+      "path": "/usr/bin/ld.lld-18",
+      "sha256": "f8835e48488195c65fb3dcb946053284ddf6b1369922893785209a9073c4e57b",
+      "version": "Ubuntu LLD 18.1.3 (compatible with GNU linkers)"
+    },
+    "qemu": {
+      "path": "/usr/bin/qemu-system-riscv64",
+      "sha256": "d03293f357ca3fa376ddc745c77cf1d2519d6abe487fbe7955a5c68017e8179e",
+      "version": "QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20)"
+    },
+    "cross_gcc": {
+      "path": "/usr/bin/riscv64-unknown-elf-gcc",
+      "sha256": "0db70326b4d1690e72a8d72dd29190104fdbcd1210cbf8a8beda5e089a1ecdf4",
+      "version": "riscv64-unknown-elf-gcc (13.2.0-11ubuntu1+12) 13.2.0"
+    },
+    "size": {
+      "path": "/usr/bin/size",
+      "sha256": "e792eb293d245cc2ce659f069b35af256601837809a660e519f5c1647c65ea17",
+      "version": "GNU size (GNU Binutils for Ubuntu) 2.42"
+    },
+    "cross_size": {
+      "path": "/usr/bin/riscv64-unknown-elf-size",
+      "sha256": "4a3cf232cd329ddd4d9b6dc2136cdcb7c47258f368ca75954c6bfcc1ee9ad0e3",
+      "version": "GNU size (2.42-1ubuntu1+6) 2.42"
+    },
+    "objdump": {
+      "path": "/usr/bin/objdump",
+      "sha256": "41e5e151eea49058feaabbe0e4ae52303df5e77af8f1a0db46565b8beb31fa49",
+      "version": "GNU objdump (GNU Binutils for Ubuntu) 2.42"
+    },
+    "cross_objdump": {
+      "path": "/usr/bin/riscv64-unknown-elf-objdump",
+      "sha256": "50eada314213540df20c335cc516a4c5f734e6b96f7796d8cdff4fc4634e045e",
+      "version": "GNU objdump (2.42-1ubuntu1+6) 2.42"
+    }
+  },
+  "stage": "v3"
+}
