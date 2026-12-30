@@ -3,6 +3,7 @@
 import os
 from pathlib import Path
 import shlex
+import shutil
 import signal
 import subprocess
 import sys
@@ -146,6 +147,39 @@ class DriverTests(unittest.TestCase):
         self.run_cli("-c", "main.cpp", "-o", "main.o")
         self.run_cli("--cxx", "lib.o", "main.o", "-o", "app")
         subprocess.run([self.root / "app"], check=True, timeout=5)
+
+    def test_cmake_consumer(self):
+        source = self.root / "consumer"
+        shutil.copytree(EXAMPLES / "consumer", source)
+        # No Veyk-specific code or paths in the consumer project.
+        subprocess.run([
+            "cmake", "-G", "Ninja", "-S", source, "-B", self.root / "out",
+            "-DCMAKE_BUILD_TYPE=Release", f"-DCMAKE_C_COMPILER={VEYK}",
+            f"-DCMAKE_CXX_COMPILER={VEYK.with_name('veyk++')}",
+        ], check=True, cwd=self.root, timeout=40)
+
+        def build(expected):
+            subprocess.run(["cmake", "--build", "out"], cwd=self.root, check=True, timeout=30)
+            result = subprocess.check_output([self.root / "out/consumer"], text=True, timeout=5)
+            self.assertEqual(result.strip(), expected)
+            return {p.name: p.stat().st_mtime_ns for p in (self.root / "out").rglob("*.o")}
+
+        before = build("42")
+        (source / "value.h").write_text("#define ANSWER 17\n")
+        after = build("17")
+        self.assertEqual(before["main.cpp.o"], after["main.cpp.o"])
+        self.assertNotEqual(before["value.c.o"], after["value.c.o"])
+        self.assertEqual(after, build("17"))
+
+    def test_depfile(self):
+        (self.root / "header.h").write_text("#define RESULT 7\n")
+        (self.root / "source.c").write_text('#include "header.h"\nint f(void) {return RESULT;}\n')
+        proc = self.run_cli("--trace", "-MMD", "-MP", "-MF", "a.d", "-MT", "special.o",
+                            "-c", "source.c", "-o", "a.o")
+        self.assertIn("veyk [compile]", proc.stderr)
+        dep = (self.root / "a.d").read_text()
+        self.assertIn("special.o:", dep)
+        self.assertIn("header.h", dep)
 
     def test_diagnostics(self):
         (self.root / "bad.c").write_text("int main(void) { return undeclared; }\n")

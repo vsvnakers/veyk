@@ -10,7 +10,12 @@ namespace veyk {
 
 enum class Language { C, Cxx };
 
+enum class Action { Preprocess, Check, Assembly, Object, CompileAndLink, Link };
+std::string_view actionName(Action action);
+
 struct Plan {
+  Action action = Action::CompileAndLink;
+  bool trace = false;
   Language language = Language::C;
   bool dryRun = false;
   std::vector<std::string> arguments;

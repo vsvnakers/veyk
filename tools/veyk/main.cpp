@@ -9,7 +9,7 @@ namespace {
 constexpr std::string_view help = R"(Usage: veyk [options] file...
        veyk doctor | --version | --help
 
-Host C/C++ driver (V0)
+C/C++ driver (V1)
   doctor              Check compiler paths, versions and language modes
   -E, -S, -c          Preprocess, emit assembly, or emit an object
   -fsyntax-only       Check syntax without producing output
@@ -20,10 +20,13 @@ Host C/C++ driver (V0)
   -I, -D, -U, -L, -l  Headers, macros, library paths and libraries
   -Wall -Wextra -Werror -Wpedantic -pedantic
   --cxx               Use the C++ driver when linking object files
+  -MD -MMD -MP -MF -MT -MQ  Generate and name dependency files
+  --trace             Label and print the requested action before executing it
   -###                Print the planned host command without running it
   --                  Treat remaining arguments as file names
 
 Inputs: .c, .cc, .cpp, .cxx, .C, .o, .a
+Invoke as veyk++ for object-only C++ links.
 Set VEYK_CC and VEYK_CXX to override clang and clang++.
 )";
 
@@ -82,12 +85,17 @@ int main(int argc, char **argv) {
     }
 
     auto plan = veyk::planCompilation(args);
+    if (std::filesystem::path(argv[0]).filename() == "veyk++")
+      plan.language = veyk::Language::Cxx;
     veyk::Command command{veyk::resolveCompiler(plan.language, argv[0]),
                           std::move(plan.arguments)};
     if (plan.dryRun) {
       std::cerr << veyk::render(command) << '\n';
       return 0;
     }
+    if (plan.trace)
+      std::cerr << "veyk [" << veyk::actionName(plan.action) << "] "
+                << veyk::render(command) << '\n';
     return veyk::execute(command);
   } catch (const std::invalid_argument &error) {
     std::cerr << "veyk: error: " << error.what() << '\n';

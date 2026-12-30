@@ -13,23 +13,72 @@ bool isOneOf(std::string_view value,
 }
 
 bool isFlag(std::string_view arg) {
-  if (arg.starts_with("-std="))
-    return arg.size() > 5;
+  for (auto prefix : {"-std=", "-mmacosx-version-min=", "-stdlib=", "-Wl,",
+                      "-fvisibility="}) {
+    if (arg.starts_with(prefix) && arg != prefix)
+      return true;
+  }
   if (arg.size() > 2 &&
       isOneOf(arg.substr(0, 2), {"-I", "-D", "-U", "-L", "-l"}))
     return true;
-  return isOneOf(arg, {"-O0", "-O1", "-O2", "-O3", "-Os", "-Oz", "-g", "-Wall",
-                       "-Wextra", "-Werror", "-Wpedantic", "-pedantic"});
+  return isOneOf(arg, {"-O",
+                       "-O0",
+                       "-O1",
+                       "-O2",
+                       "-O3",
+                       "-Os",
+                       "-Oz",
+                       "-Og",
+                       "-g",
+                       "-g0",
+                       "-g1",
+                       "-g2",
+                       "-g3",
+                       "-Wall",
+                       "-Wextra",
+                       "-Werror",
+                       "-Wpedantic",
+                       "-pedantic",
+                       "-v",
+                       "-pthread",
+                       "-MD",
+                       "-MMD",
+                       "-MP",
+                       "-fPIC",
+                       "-fpic",
+                       "-fPIE",
+                       "-fpie",
+                       "-fno-omit-frame-pointer",
+                       "-fno-exceptions",
+                       "-fno-rtti"});
 }
 
 } // namespace
+
+std::string_view actionName(Action action) {
+  switch (action) {
+  case Action::Preprocess:
+    return "preprocess";
+  case Action::Check:
+    return "syntax";
+  case Action::Assembly:
+    return "assembly";
+  case Action::Object:
+    return "compile";
+  case Action::CompileAndLink:
+    return "compile+link";
+  case Action::Link:
+    return "link";
+  }
+  throw std::logic_error("unknown driver action");
+}
 
 Plan planCompilation(std::span<const std::string_view> args) {
   Plan plan;
   bool c = false, cxx = false, hasOutput = false, hasObject = false;
   std::string_view mode;
   size_t inputs = 0;
-  bool positional = false;
+  bool positional = false, hasSource = false;
 
   for (size_t i = 0; i < args.size(); ++i) {
     const auto arg = args[i];
@@ -42,11 +91,17 @@ Plan planCompilation(std::span<const std::string_view> args) {
         plan.dryRun = true;
         continue;
       }
+      if (arg == "--trace") {
+        plan.trace = true;
+        continue;
+      }
       if (arg == "--cxx") {
         cxx = true;
         continue;
       }
-      if (isOneOf(arg, {"-o", "-I", "-D", "-U", "-L", "-l"})) {
+      if (isOneOf(arg, {"-o", "-I", "-D", "-U", "-L", "-l", "-arch",
+                        "-isysroot", "-isystem", "-include", "-MT", "-MQ",
+                        "-MF", "-framework"})) {
         if (i + 1 == args.size() || args[i + 1].empty() ||
             (args[i + 1].starts_with('-') && args[i + 1] != "-"))
           throw std::invalid_argument("missing value after " +
@@ -87,6 +142,7 @@ Plan planCompilation(std::span<const std::string_view> args) {
     else
       throw std::invalid_argument("unsupported input '" + std::string(arg) +
                                   "'");
+    hasSource |= !isOneOf(suffix, {".o", ".a"});
     ++inputs;
     // Keep positional files from becoming options or response files in Clang.
     if (arg.starts_with('-') || arg.starts_with('@'))
@@ -110,6 +166,16 @@ Plan planCompilation(std::span<const std::string_view> args) {
     throw std::invalid_argument(
         "-fsyntax-only does not produce an output file");
 
+  if (mode == "-E")
+    plan.action = Action::Preprocess;
+  else if (mode == "-fsyntax-only")
+    plan.action = Action::Check;
+  else if (mode == "-S")
+    plan.action = Action::Assembly;
+  else if (mode == "-c")
+    plan.action = Action::Object;
+  else
+    plan.action = hasSource ? Action::CompileAndLink : Action::Link;
   plan.language = cxx ? Language::Cxx : Language::C;
   return plan;
 }

@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.20)
-project(Veyk VERSION 0.1.0 LANGUAGES CXX)
+project(Veyk VERSION 0.2.0 LANGUAGES CXX)
 
 if(NOT UNIX)
-  message(FATAL_ERROR "Veyk V0 requires a POSIX host (tested on macOS and Linux)")
+  message(FATAL_ERROR "Veyk requires a POSIX host (tested on macOS and Linux)")
 endif()
 
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -26,8 +26,17 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
   target_compile_options(veyk PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
+# The invocation name selects C++ linking even when CMake passes only .o files.
+add_custom_command(TARGET veyk POST_BUILD
+  COMMAND ${CMAKE_COMMAND} -E create_symlink "$<TARGET_FILE_NAME:veyk>"
+          "$<TARGET_FILE_DIR:veyk>/veyk++"
+  BYPRODUCTS "${CMAKE_CURRENT_BINARY_DIR}/veyk++"
+  VERBATIM)
+
 include(GNUInstallDirs)
 install(TARGETS veyk RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+
+install(PROGRAMS "$<TARGET_FILE_DIR:veyk>/veyk++" DESTINATION ${CMAKE_INSTALL_BINDIR})
 
 include(CTest)
 if(BUILD_TESTING)

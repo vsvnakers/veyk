@@ -19,7 +19,7 @@ endforeach()
 
 option(VEYK_TEST_HOST "Test compiling and running host programs" ON)
 if(VEYK_TEST_HOST)
-  foreach(case doctor c17 cxx20 phases separate_link diagnostics)
+  foreach(case doctor c17 cxx20 phases separate_link diagnostics cmake_consumer depfile)
     veyk_case(host ${case})
   endforeach()
 endif()
