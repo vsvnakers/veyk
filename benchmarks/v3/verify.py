@@ -1,0 +1,116 @@
+"""Recompute the supplementary V3 signatures and compare every reduction policy offline."""
+import argparse
+import csv
+from itertools import product
+import json
+from pathlib import Path
+from statistics import geometric_mean, median
+
+import feedback
+import probes
+import projects
+from audit import require
+
+
+def rows(path, filename, fields):
+    with (path / filename).open() as f:
+        records = list(csv.DictReader(f))
+    data = {tuple(r[k] for k in fields.split()): r for r in records}
+    require(len(data) == len(records), filename + " duplicate rows")
+    return data
+
+
+def positive(values, count):
+    values = list(map(float, values.split()))
+    return len(values) == count and all(0 < x < float("inf") for x in values)
+
+
+def libraries(path):
+    data = rows(path, "projects/projects.csv", "project compiler")
+    require(set(data) == set(product(projects.SOURCES, ["gcc", "clang", "none", "all"])), "libraries")
+    for name in projects.SOURCES:
+        expected = projects.reference(name)
+        require(data[name, "none"]["elf_sha256"] == data[name, "clang"]["elf_sha256"], name)
+        for cc in ["gcc", "clang", "none", "all"]:
+            r = data[name, cc]
+            require(r["signature"] == expected and positive(r["run_ms"], 7), (name, cc))
+            clean = sum(float(r[k]) for k in ("library_ms", "client_ms", "link_ms"))
+            print(name, cc, "build / rebuild / median process (ms) / .text (B)",
+                  round(clean, 2), r["rebuild_ms"], median(map(float, r["run_ms"].split())), r["text_bytes"])
+
+
+def profiles(path):
+    data = rows(path, "feedback/feedback.csv", "compiler pgo thin")
+    require(set(data) == set(product(["all", "clang"], "01", "01")), "feedback matrix")
+    expected = feedback.reference(7937)
+    hashes = set()
+    for (_, pgo, thin), r in data.items():
+        require(r["signature"] == expected and positive(r["runtime_ms"], 7), "feedback signature")
+        require((int(r["cache_files"]) > 0) == (thin == "1"), "ThinLTO cache")
+        if pgo == "1":
+            hashes.add(r["profile_sha256"])
+        else:
+            require(not r["profile_sha256"], "unexpected profile")
+    require(len(hashes) == 1 and len(hashes.pop()) == 64, "expected one shared profile")
+    print("PGO and ThinLTO verified", len(data), "combinations")
+
+
+def uart(path, manifest):
+    data = rows(path, "probes/isolation.csv", "case variant")
+    base = rows(path, "results.csv", "target case variant")
+    require(set(data) == set(product(manifest["reference"], ["gcc", "clang", "all"])), "UART matrix")
+    for (case, v), r in data.items():
+        require(r["signature"] == manifest["reference"][case] and
+                r["original"] == base["rv64imc-lp64", case, v]["text_bytes"], (case, v))
+        require(0 < int(r["main_bytes"]) + int(r["window_bytes"]) <= int(r["shared_uart"]), (case, v))
+    print("RV64 shared UART verified", len(data), "builds")
+
+
+def worksets(path, manifest):
+    records = (path / "probes/decision.jsonl").read_text().splitlines()
+    plans = {p["policy"]: p for p in map(json.loads, records)}
+    require(len(plans) == len(records) and set(plans) == set(probes.POLICIES), "decisions")
+    choices = ["keep", "late", "pair", "full"]
+    for policy in [*choices, "auto"]:
+        d = next(r for r in plans[policy]["decisions"] if r["terms"] == 4)
+        require(set(d["costs"]) == set(choices) and d["choice"] in choices and
+                d["selected"] == (d["choice"] != "keep"), policy)
+        if policy != "auto":
+            require(d["choice"] == policy, "forced policy " + policy)
+        print(policy, "chose", d["choice"], plans[policy]["window_bytes"], "bytes")
+    data = rows(path, "probes/worksets.csv", "table_kib distribution round policy")
+    sizes = (10, 14, 18, 22)
+    steps = range(manifest["repetitions"] + 1)
+    require(len(data) == len(sizes) * len(probes.DISTRIBUTIONS) * len(steps) * len(plans), "worksets")
+    ratios = []
+    print("KiB distribution", *probes.POLICIES, "(median ms) best-forced auto/best")
+    for bits, mode in product(sizes, range(len(probes.DISTRIBUTIONS))):
+        size = str(1 << (bits - 8))
+        dist = probes.DISTRIBUTIONS[mode]
+        signature = probes.reference(bits, mode)
+        samples = {p: [] for p in plans}
+        for step in steps:
+            positions = set()
+            for p in plans:
+                r = data[size, dist, str(step), p]
+                positions.add(int(r["position"]))
+                require(r["signature"] == signature and int(r["kernel_ns"]) > 0, (size, dist, p))
+                if step:
+                    samples[p].append(int(r["kernel_ns"]))
+            require(positions == set(range(len(plans))), "positions")
+        times = {p: median(x) for p, x in samples.items()}
+        best = min(choices, key=times.get)
+        ratios.append(times["auto"] / times[best])
+        print(size, dist, *(round(times[p] / 1e6, 3) for p in probes.POLICIES), best, round(ratios[-1], 3))
+    print(len(data), "runs with warmup. Geometric mean of auto/best", round(geometric_mean(ratios), 3))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("directory", type=Path)
+    root = parser.parse_args().directory
+    metadata = json.loads((root / "manifest.json").read_text())
+    libraries(root)
+    profiles(root)
+    uart(root, metadata)
+    worksets(root, metadata)

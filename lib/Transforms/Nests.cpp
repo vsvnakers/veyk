@@ -50,10 +50,9 @@ Result unroll(Function &f, FunctionAnalysisManager &am) {
       unsafe |= isa<CallBase, FenceInst>(i) || i.isAtomic() || i.isVolatile();
     }
     // Store-only initialization loops have no load latency to hide. Avoid
-    // expanding inner loops on the scalar RV target without a measured gain.
-    if (unsafe || loads > 2 || (stores && !loads) ||
-        (l->getParentLoop() &&
-         StringRef(f.getParent()->getTargetTriple()).starts_with("riscv")))
+    // expanding inner loops before vectorization. The extra operations
+    // can create a new reduction and multiply the vector register demand.
+    if (unsafe || loads > 2 || (stores && !loads) || l->getParentLoop())
       continue;
     unsigned factor = (count % 4 == 0 && bb->size() <= 8 && loads == 1) ? 4 : 2;
     auto state =

@@ -44,6 +44,9 @@ def nest():
     assert reports[case + "_yes"]["changed"], reports
     negative = "tile_no" if case == "interchange" else case + "_no"
     assert not reports[negative]["changed"], reports
+    if case == "unroll":
+        for name in ("unroll_init", "unroll_nested"):
+            assert not reports[name]["changed"], reports
     assert execute("out.ll") == base
     run(driver, "-O2", "--passes=" + case, here / "nests.c", here / "nest_driver.c", "-o", "test")
     assert run("./test").stdout == base
