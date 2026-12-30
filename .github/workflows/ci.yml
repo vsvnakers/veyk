@@ -47,3 +47,16 @@ jobs:
           "$RUNNER_TEMP/veyk/bin/veyk" doctor
           "$RUNNER_TEMP/veyk/bin/veyk" -std=c++20 examples/hello.cpp -o "$RUNNER_TEMP/hello"
           "$RUNNER_TEMP/hello"
+
+  rv64:
+    name: RV64 QEMU and compiler comparison
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Build the V1 image and run the offline suite
+        env:
+          VEYK_REPEAT: "1"
+        run: ./docker/run.sh all
