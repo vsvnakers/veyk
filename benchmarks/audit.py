@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import statistics
 
+import batch
 from replay import ROUNDS, VARIANTS
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -112,6 +113,7 @@ def replay_summary(path, data, cases):
                     data[key(row)]["signature"] == row["signature"], "replay signature")
             groups[row["case"], row["variant"]].append(row)
     require(set(groups) == {(c, v) for c in cases for v in VARIANTS}, "replay matrix")
+    require(all(len(rows) == ROUNDS + 1 for rows in groups.values()), "incomplete replay")
     print(f"\nNative replay, {ROUNDS} measured rounds and one warmup")
     print(f"{'case':15}", *(f"{v:>14}" for v in VARIANTS))
     print("  Paired ratios give median all / baseline and rounds where all was faster")
@@ -133,6 +135,34 @@ def replay_summary(path, data, cases):
         print("  ", *(f"{v} {ratio(v)}" for v in VARIANTS if v != "all"))
 
 
+def batch_summary(path, data):
+    groups = defaultdict(list)
+    with (path / "batch.csv").open() as f:
+        for row in csv.DictReader(f):
+            require(row["target"].endswith("-native") and int(row["calls"]) == batch.BATCH and
+                    row["signature"] == data[key(row)]["signature"], "batch signature")
+            groups[row["case"], row["variant"]].append(row)
+    require(set(groups) == {(c, v) for c in batch.CASES for v in batch.VARIANTS}, "batch matrix")
+    require(all(len(rows) == batch.ROUNDS + 1 for rows in groups.values()), "incomplete batch")
+    print(f"\nNative batches of {batch.BATCH} calls, {batch.ROUNDS} measured rounds and one warmup")
+    for case in batch.CASES:
+        for step in range(batch.ROUNDS + 1):
+            positions = {int(groups[case, v][step]["position"]) for v in batch.VARIANTS}
+            require(positions == set(range(len(batch.VARIANTS))), (case, step))
+        for field in ("batch_wall_ns", "batch_cpu_ns"):
+            times = {}
+            for v in batch.VARIANTS:
+                rows = groups[case, v]
+                require([int(r["round"]) for r in rows] == list(range(batch.ROUNDS + 1)), (case, v))
+                times[v] = [int(r[field]) / batch.BATCH / 1e6 for r in rows[1:]]
+            print(case, field, "ms/call",
+                  *(f"{v} {statistics.median(t):.4f}" for v, t in times.items()))
+            for v in ("gcc", "clang", "none"):
+                ratios = [a / b for a, b in zip(times["all"], times[v])]
+                print(f"  all / {v} paired {statistics.median(ratios):.4f}, "
+                      f"faster in {sum(x < 1 for x in ratios)}/{batch.ROUNDS}")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", nargs="?", type=Path, default=DEFAULT)
@@ -141,3 +171,5 @@ if __name__ == "__main__":
     summarize(data, targets, cases)
     if (path / "replay.csv").exists():
         replay_summary(path, data, cases)
+    if (path / "batch.csv").exists():
+        batch_summary(path, data)

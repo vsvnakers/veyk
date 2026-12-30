@@ -43,6 +43,7 @@ if [ "$1" != test ]; then
   if [ "$llvm" = ON ]; then
     if [ "$VEYK_REPEAT" -gt 1 ]; then
       python3 -B benchmarks/replay.py /tmp/bench /tmp/bench/replay.csv
+      python3 -B benchmarks/batch.py /tmp/bench /tmp/bench/batch.csv
     fi
     python3 -B benchmarks/audit.py /tmp/bench
   fi
