@@ -1,0 +1,61 @@
+{
+  "compile_policy": "C17 -O2, compile to object, common link per target",
+  "rv64_startup_sha256": "6cae2679b1a98c1d2700883935cc513f001e2e20602cee7b9c57839e439efc05",
+  "platform": "Linux-7.0.14-linuxkit-aarch64-with-glibc2.39",
+  "repetitions": 5,
+  "warmups": 1,
+  "inputs": {
+    "benchmarks/kernels.c": "428789ce8dc0def4c9dcf9c84a1d4fd6d4456c78897b4e94dc414d1aeb1eedd8",
+    "benchmarks/compare.py": "30b5b7bda661d5dcc20822d968a2f40eafcf7714bd12d6b2ad577b79d10229a0",
+    "examples/rv64/virt.ld": "d2cd0f862f160b41951a926f91a96824b27c6c7fbbbbf63887dfdd7e3d504580",
+    "examples/rv64/start.S": "a9ea71f20314c341cc0d2c6a0f90c41036fb078f9ccf9562682248b557eb29e5",
+    "examples/rv64/uart.h": "93b8c361ff711918e465fb56d297a590da47e750728f2cc23750bb0083cb728f"
+  },
+  "tools": {
+    "gcc": {
+      "path": "/usr/bin/gcc-13",
+      "sha256": "12e0b13fbf7cdf59370787d592b893331513482b1b4dd8a860f5bd96c9cd4cad",
+      "version": "gcc-13 (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0"
+    },
+    "clang": {
+      "path": "/usr/bin/clang-18",
+      "sha256": "6d99f6207153b8b2063ace5d2a6177debaf6a6b6f31649e03afac07b98ba0b4d",
+      "version": "Ubuntu clang version 18.1.3 (1ubuntu1)"
+    },
+    "veyk": {
+      "path": "/tmp/veyk/veyk",
+      "sha256": "186306b7645fb7d9123d851d2c74e622b65ff01c6ad82934fc0c944a725c7020",
+      "version": "veyk 0.2.0-dev (Linux aarch64, Clang 18.1.3)"
+    },
+    "size": {
+      "path": "/usr/bin/size",
+      "sha256": "e792eb293d245cc2ce659f069b35af256601837809a660e519f5c1647c65ea17",
+      "version": "GNU size (GNU Binutils for Ubuntu) 2.42"
+    },
+    "cross_gcc": {
+      "path": "/usr/bin/riscv64-unknown-elf-gcc",
+      "sha256": "0db70326b4d1690e72a8d72dd29190104fdbcd1210cbf8a8beda5e089a1ecdf4",
+      "version": "riscv64-unknown-elf-gcc (13.2.0-11ubuntu1+12) 13.2.0"
+    },
+    "lld": {
+      "path": "/usr/bin/ld.lld-18",
+      "sha256": "f8835e48488195c65fb3dcb946053284ddf6b1369922893785209a9073c4e57b",
+      "version": "Ubuntu LLD 18.1.3 (compatible with GNU linkers)"
+    },
+    "cross_size": {
+      "path": "/usr/bin/riscv64-unknown-elf-size",
+      "sha256": "4a3cf232cd329ddd4d9b6dc2136cdcb7c47258f368ca75954c6bfcc1ee9ad0e3",
+      "version": "GNU size (2.42-1ubuntu1+6) 2.42"
+    },
+    "qemu": {
+      "path": "/usr/bin/qemu-system-riscv64",
+      "sha256": "d03293f357ca3fa376ddc745c77cf1d2519d6abe487fbe7955a5c68017e8179e",
+      "version": "QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20)"
+    }
+  },
+  "reference": {
+    "dot": "108d2eba",
+    "weighted_diff": "8c1f9605",
+    "stencil": "4ebbbc6b"
+  }
+}
