@@ -43,8 +43,11 @@ def profiles(path):
     data = rows(path, "feedback/feedback.csv", "compiler pgo thin")
     require(set(data) == set(product(["all", "clang"], "01", "01")), "feedback matrix")
     expected = feedback.reference(7937)
+    training = feedback.reference(397, 1 << 18)
+    require(training != expected, "training and evaluation must be distinguishable")
     hashes = set()
     for (_, pgo, thin), r in data.items():
+        require(r["training_signature"] == training, "training signature")
         require(r["signature"] == expected and positive(r["runtime_ms"], 7), "feedback signature")
         require((int(r["cache_files"]) > 0) == (thin == "1"), "ThinLTO cache")
         if pgo == "1":

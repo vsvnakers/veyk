@@ -11,8 +11,8 @@ HERE = Path(__file__).resolve().parent
 SOURCES = [HERE / "client.c", HERE / "lookup.c"]
 
 
-def reference(x):
-    for i in range(1 << 20):
+def reference(x, count=1 << 20):
+    for i in range(count):
         x ^= i
         x = ((x * 33 + (x >> 7) + 3) if x & 31 else ((x * 33 + (x >> 5)) ^ 0xcafe)) % 2**32
     return f"{x:08x}"
@@ -24,13 +24,17 @@ def measure(bench, out, log, writer):
     # A single frontend profile, with different inputs for training and evaluation.
     run([clang, "-std=c17", "-O2", "-fprofile-instr-generate", *SOURCES, "-o", "train"], out, log)
     training = run(["env", "LLVM_PROFILE_FILE=train.raw", "./train", "train"], out, log)
-    if training["stdout"].strip() != reference(397):
+    train_hash = reference(397, 1 << 18)
+    if training["stdout"].strip() != train_hash:
         raise ValueError("training signature")
     run(["llvm-profdata-18", "merge", "train.raw", "-o", "train.profdata"], out, log)
     profile = digest(out / "train.profdata")
     expected = reference(7937)
+    info = run(["llvm-profdata-18", "show", "--function=lookup", "--counts", "train.profdata"], out, log)
+    if train_hash == expected or "Function count: 262144" not in info["stdout"]:
+        raise ValueError("unexpected profile or indistinguishable training/evaluation signatures")
     writer.writerow(["compiler", "pgo", "thin", "compile_ms", "link_ms", "relink_ms", "cache_files",
-                     "lookup_symbol", "signature", "text_bytes", "profile_sha256", "runtime_ms"])
+                     "lookup_symbol", "signature", "text_bytes", "profile_sha256", "runtime_ms", "training_signature"])
     for pgo in (0, 1):
         for thin in (0, 1):
             for variant in ("clang", "all"):
@@ -68,7 +72,7 @@ def measure(bench, out, log, writer):
                         times.append(str(round(result["ms"], 5)))
                 writer.writerow([variant, pgo, thin, round(elapsed, 4), round(first["ms"], 4),
                                  round(second["ms"], 4), len(cold), int(" lookup\n" in syms),
-                                 expected, size, profile if pgo else "", " ".join(times)])
+                                 expected, size, profile if pgo else "", " ".join(times), train_hash])
     print("PGO + ThinLTO", expected, "8 configurations PASS", flush=True)
 
 

@@ -2,6 +2,7 @@
 import argparse
 from collections import defaultdict
 import csv
+import gzip
 import hashlib
 import json
 from pathlib import Path
@@ -56,7 +57,8 @@ def check(path):
             samples[key(row)].append(row)
     require(set(samples) == expected, "bad sample matrix")
     reports = defaultdict(list)
-    with (path / "reports.jsonl").open() as f:
+    report = path / "reports.jsonl"
+    with (report.open() if report.exists() else gzip.open(path / "reports.jsonl.gz", "rt")) as f:
         for line in f:
             r = json.loads(line)
             require(key(r) in data, "unrecognized pass report")

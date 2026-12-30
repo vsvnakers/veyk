@@ -60,7 +60,7 @@ def advanced():
         assert "load i32" in text.split("@read_yes")[1].split("loop:")[0]
     elif case == "mem":
         assert reports["mem_yes"]["changed"] == 1 and "ret i32 %x" in text.split("@mem_no")[0]
-        for name in ("mem_no", "mem_order", "mem_partial", "mem_phi"):
+        for name in ("mem_no", "mem_order", "mem_partial", "mem_phi", "mem_call", "mem_atomic", "mem_volatile"):
             assert not reports[name]["changed"], reports
     else:
         assert reports["ipo_yes"]["changed"] and not reports["ipo_no"]["changed"], reports

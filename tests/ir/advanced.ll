@@ -80,3 +80,23 @@ loop:
 exit:
   ret i32 %next
 }
+
+declare void @unknown(ptr)
+define i32 @mem_call(ptr %p) {
+  %a = load i32, ptr %p
+  call void @unknown(ptr %p)
+  %b = load i32, ptr %p
+  ret i32 %b
+}
+
+define i32 @mem_atomic(ptr %p) {
+  store i32 1, ptr %p
+  %b = load atomic i32, ptr %p acquire, align 4
+  ret i32 %b
+}
+
+define i32 @mem_volatile(ptr %p) {
+  store i32 1, ptr %p
+  %b = load volatile i32, ptr %p
+  ret i32 %b
+}

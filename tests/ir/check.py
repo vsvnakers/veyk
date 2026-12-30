@@ -9,8 +9,25 @@ import sys
 opt, plugin, name = sys.argv[1:]
 directory = Path(__file__).resolve().parent
 ir = (directory / ("reduce.ll" if name == "reduce" else "scalar.ll")).read_text()
+if name == "ssa":
+    # Repeated edges need repeated PHI operands. One overwritten slot has
+    # no live-in at the merge. The slot budget must reject the whole function.
+    for n in (1, 8, 32, 64, 65):
+        lines = [f"define i32 @slots{n}(i32 %v) {{", "entry:"]
+        for i in range(n):
+            lines += [f"  %s{i} = alloca i32", f"  store i32 {i}, ptr %s{i}"]
+        lines += ["  switch i32 %v, label %arm [ i32 0, label %join i32 1, label %join ]", "arm:"]
+        lines += [f"  store i32 %v, ptr %s{i}" for i in range(n)]
+        lines += ["  br label %join", "join:", "  store i32 41, ptr %s0"]
+        last = "1"
+        for i in range(n):
+            lines += [f"  %x{i} = load i32, ptr %s{i}", f"  %a{i} = add i32 {last}, %x{i}"]
+            last = f"%a{i}"
+        ir += "\n".join([*lines, f"  ret i32 {last}", "}", ""])
 if name == "reduce":
     loop = ir.split("define i32 @reduce_no")[0]
+    for trips in (1, 2, 3, 4, 7, 8, 9, 15, 16, 17):
+        ir += loop.replace("%next, 16", f"%next, {trips}").replace("reduce_yes", f"bound{trips}")
     for kind, source in {
         "short": loop.replace("%next, 16", "%next, 2"),
         "unknown": loop.replace("%next, 16", "%next, %x"),
@@ -43,6 +60,11 @@ body = after[positive]
 assert reports[positive]["changed"] and body != before[positive], (reports[positive], body)
 assert not reports[negative]["changed"] and before[negative] == after[negative], after[negative]
 if name == "ssa":
+    for n in (1, 8, 32, 64):
+        slots = after[f"slots{n}"]
+        assert reports[f"slots{n}"]["changed"] == n and "alloca" not in slots
+        assert slots.count("phi i32") == n - 1 and "ret i32" in slots
+    assert reports["slots65"]["reason"] == "promotion-budget" and after["slots65"] == before["slots65"]
     assert "phi i32" in body and "alloca" not in body and "load" not in body
 elif name == "fold":
     assert "ret i8 -48" in body
@@ -59,6 +81,9 @@ elif name == "dce":
 elif name == "licm":
     assert body.index("mul") < body.index("br label")
 elif name == "reduce":
+    for trips in (1, 2, 3, 4, 7, 8, 9, 15, 16, 17):
+        row = reports[f"bound{trips}"]
+        assert bool(row["changed"]) == (trips >= 8), row
     assert "veyk.total" in body and "veyk.lane" in body
     assert reports[positive]["trips"] == 16 and reports[positive]["lanes"] == 2
     assert reports["direct"]["changed"] == 1
