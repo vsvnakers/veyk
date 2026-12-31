@@ -17,13 +17,13 @@ jobs:
     timeout-minutes: 15
     strategy:
       fail-fast: false
-      # Request only one macOS runner at a time. The RV64 job runs independently.
-      max-parallel: 1
+      # Use a single macOS allocation for both configurations.
       matrix:
-        os: [ubuntu-24.04, macos-15]
-        preset: [dev, release]
+        include:
+          - {os: ubuntu-24.04, preset: dev}
+          - {os: ubuntu-24.04, preset: release}
+          - {os: macos-15, preset: 'dev + release'}
     env:
-      PRESET: ${{ matrix.preset }}
       CXX: ${{ matrix.os == 'ubuntu-24.04' && 'clang++-18' || 'clang++' }}
       VEYK_CC: ${{ matrix.os == 'ubuntu-24.04' && 'clang-18' || 'clang' }}
       VEYK_CXX: ${{ matrix.os == 'ubuntu-24.04' && 'clang++-18' || 'clang++' }}
@@ -37,12 +37,12 @@ jobs:
           ninja --version
           python3 --version
           "$CXX" --version
-      - name: Build
-        run: |
-          cmake --preset "$PRESET"
-          cmake --build --preset "$PRESET"
-      - name: Test
-        run: ctest --preset "$PRESET" --no-tests=error --parallel 4
+      - name: Build, test and install dev
+        if: matrix.preset != 'release'
+        run: ./ci/host.sh dev
+      - name: Build, test and install release
+        if: ${{ !cancelled() && matrix.preset != 'dev' }}
+        run: ./ci/host.sh release
       - name: Check CMake 3.20 and 4.5 consumers
         if: runner.os == 'Linux' && matrix.preset == 'dev'
         run: |
@@ -55,26 +55,11 @@ jobs:
               --target "$root" -r "$root.txt"
             local binary_dir="$root/cmake/data/bin"
             "$binary_dir/cmake" --version
-            PATH="$binary_dir:$PATH" "$binary_dir/ctest" --preset "$PRESET" \
+            PATH="$binary_dir:$PATH" "$binary_dir/ctest" --preset dev \
               --no-tests=error -R '^host\.cmake_consumer$'
           }
           check_cmake_consumer 3.20.5 6c66b37e20246daf01886ee42287f27b182aac0dddd397a370e0988406fc3bf9
           check_cmake_consumer 4.5.1 05f9049726eea26e73392069898c454035e0e27b81a0b17bbaab92250e38fe08
-      - name: Annotate failed CTest cases
-        if: failure()
-        run: |
-          failures="build/$PRESET/Testing/Temporary/LastTestsFailed.log"
-          if [ -f "$failures" ]; then
-            while IFS=: read -r number name; do
-              echo "::error title=CTest failure::$name"
-            done < "$failures"
-          fi
-      - name: Smoke-test the installed driver
-        run: |
-          cmake --install "build/$PRESET" --prefix "$RUNNER_TEMP/veyk"
-          "$RUNNER_TEMP/veyk/bin/veyk" doctor
-          "$RUNNER_TEMP/veyk/bin/veyk" -std=c++20 examples/hello.cpp -o "$RUNNER_TEMP/hello"
-          "$RUNNER_TEMP/hello"
 
   rv64:
     name: LLVM 18 passes, RV64 QEMU and compiler comparison
