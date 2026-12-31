@@ -75,7 +75,7 @@ jobs:
         run: ./docker/v4.sh all
 
   lab:
-    name: Z3, Alive2, XLS and RTL simulation
+    name: Lean 4, Z3, Alive2, XLS and RTL simulation
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -89,3 +89,8 @@ jobs:
           docker run --rm --network none --user "$(id -u):$(id -g)" \
             -v "$PWD:/src:ro" veyk-lab:llvm18 \
             python3 -B /src/benchmarks/v44/replay.py --z3
+      - name: Check F5 Lean proofs, invalid cuts and H3.1 selection
+        run: |
+          ./docker/lab/lean.sh
+          docker run --rm --network none --user "$(id -u):$(id -g)" \
+            -v "$PWD:/src:ro" veyk-f5:4.19.0 python3 -B /src/tests/feedback/check.py

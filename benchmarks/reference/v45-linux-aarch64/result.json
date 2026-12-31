@@ -1,0 +1,119 @@
+{
+  "selected": "isolated/mul",
+  "max_growth": 0.2,
+  "max_latency": 3,
+  "candidates": [
+    {
+      "name": "loop/mul",
+      "latency": 3,
+      "proof": "PROVED",
+      "mapped": {
+        "start": {
+          "name": "rst"
+        },
+        "end": {
+          "name": "in_ready"
+        },
+        "setup_ns": 0.1585
+      },
+      "routed": {
+        "start": {
+          "name": "rst"
+        },
+        "end": {
+          "name": "in_ready"
+        },
+        "setup_ns": 0.052
+      },
+      "area_um2": 5753,
+      "hold_ns": 0.1089,
+      "drc_bytes": 0,
+      "isolate": false,
+      "reason": "no improvement"
+    },
+    {
+      "name": "loop/pair",
+      "latency": 3,
+      "proof": "PROVED",
+      "mapped": {
+        "start": {
+          "name": "rst"
+        },
+        "end": {
+          "name": "in_ready"
+        },
+        "setup_ns": 0.1522
+      },
+      "routed": {
+        "start": {
+          "name": "rst"
+        },
+        "end": {
+          "name": "in_ready"
+        },
+        "setup_ns": 0.0337
+      },
+      "area_um2": 5605,
+      "hold_ns": 0.109,
+      "drc_bytes": 0,
+      "isolate": false,
+      "reason": "no improvement"
+    },
+    {
+      "name": "isolated/mul",
+      "latency": 3,
+      "proof": "PROVED",
+      "mapped": {
+        "start": {
+          "name": "rst"
+        },
+        "end": {
+          "name": "in_ready"
+        },
+        "setup_ns": 0.2718
+      },
+      "routed": {
+        "start": {
+          "name": "rst"
+        },
+        "end": {
+          "name": "in_ready"
+        },
+        "setup_ns": 0.2549
+      },
+      "area_um2": 5849,
+      "hold_ns": 0.1094,
+      "drc_bytes": 0,
+      "isolate": true,
+      "reason": "eligible"
+    },
+    {
+      "name": "isolated/pair",
+      "latency": 3,
+      "proof": "PROVED",
+      "mapped": {
+        "start": {
+          "name": "rst"
+        },
+        "end": {
+          "name": "in_ready"
+        },
+        "setup_ns": 0.2718
+      },
+      "routed": {
+        "start": {
+          "name": "rst"
+        },
+        "end": {
+          "name": "in_ready"
+        },
+        "setup_ns": 0.2452
+      },
+      "area_um2": 5457,
+      "hold_ns": 0.1092,
+      "drc_bytes": 0,
+      "isolate": true,
+      "reason": "eligible"
+    }
+  ]
+}

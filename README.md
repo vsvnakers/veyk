@@ -1,6 +1,6 @@
 # Veyk
 
-Veyk is an independent C++20 compiler project for native C/C++ and bare-metal RV64IMC. **V4.4 provides 24 opt-in LLVM 18 transformations** covering scalar simplification, SSA, memory accesses, loop restructuring and interprocedural optimization. Native builds can use instrumentation PGO and ThinLTO. Clang handles the frontend and LLVM provides the standard pipeline and code generation. The default driver keeps all Veyk passes off.
+Veyk is an independent C++20 compiler project for native C/C++ and bare-metal RV64IMC. **V4.5 provides 24 opt-in LLVM 18 transformations** covering scalar simplification, SSA, memory accesses, loop restructuring and interprocedural optimization. Native builds can use instrumentation PGO and ThinLTO. Clang handles the frontend and LLVM provides the standard pipeline and code generation. The default driver keeps all Veyk passes off.
 
 ## Verify a rewrite or generate a hardware kernel
 
@@ -17,7 +17,13 @@ veyk hls examples/hls/dot8.cpp --top=dot8 --tree --stages=2 --out=stream
 
 The [V4.3 reference run](benchmarks/reference/v43-linux-aarch64/README.md) includes a rejected rewrite, a width proof, generated RTL and tests across five representations. Each check has a specific scope. The project does not claim a verified compiler or end-to-end proof.
 
-## Try the V4.4 optimizer
+## Close the timing loop on dot8
+
+The [F5 and H3.1 experiment](docs/v4.5.md) reads an extracted OpenROAD path, inserts a register bank at a supported XLS arithmetic boundary and checks data alignment with Lean 4. A new route can trigger a second attempt with a separate data enable. The flow keeps the original RTL if no candidate improves routed setup slack within the hold, routing, area and latency limits. See the [measurements and replay instructions](benchmarks/reference/v45-linux-aarch64/README.md) for the single-corner results and proof scope.
+
+## Try the V4.5 optimizer
+
+With instrumentation PGO, use `--passes=hotinline,hotlayout` and independently enable `--inline-affinity=on` to prioritize dominant callers or `--call-chain=on` to cluster hot callees. Both default to off. The first two SQLite and fmt runs showed no consistent speedup from the new policies.
 
 For a build with a Clang instrumentation profile, add `--passes=hotinline`. Toggle `--hot-path=on|off` and `--pressure=on|off` independently. Both filters default to off. See the [V4.4 experiments](benchmarks/reference/v44-linux-aarch64/README.md) for per-project results and hardware evidence.
 

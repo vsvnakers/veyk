@@ -36,6 +36,8 @@ def evidence(d):
     require(sha(reference.encode()) == plan["source_sha256"] and
             split(reference, d.name, plan["isolate"]) == (d / "kernel.v").read_text(),
             "candidate outside the proposed rewrite")
+    require(read(d / "xls.json") == dict(latency=2 + int(d.name != "off"), ii=1),
+            "unexpected latency or initiation interval")
     proof = read(d / "proof.json")
     for label, file in (("rtl", "kernel.v"), ("graph", "data.json"), ("query", "Aligned.lean"),
                         ("reference", "../ref.json")):
@@ -84,6 +86,8 @@ def retry(rows):
 
 def finalize(root, growth, latency):
     primary = read(root / "loop/plan.json")
+    require(sha((root / "loop/reference.v").read_bytes()) == primary["source_sha256"] ==
+            (BASE / "search/base/s1/rtl.sha256").read_text().strip(), "invalid fallback RTL")
     rows = []
     for folder in ("loop", "isolated"):
         if not (root / folder).exists():

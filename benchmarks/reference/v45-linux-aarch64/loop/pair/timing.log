@@ -1,0 +1,50 @@
+[INFO ODB-0227] LEF file: /OpenROAD-flow-scripts/flow/platforms/nangate45/lef/NangateOpenCellLibrary.tech.lef, created 22 layers, 27 vias
+[INFO ODB-0227] LEF file: /OpenROAD-flow-scripts/flow/platforms/nangate45/lef/NangateOpenCellLibrary.macro.mod.lef, created 135 library cells
+ time 1ns
+ capacitance 1fF
+ resistance 1kohm
+ voltage 1v
+ current 1mA
+ power 1nW
+ distance 1um
+Startpoint: rst (input port clocked by core)
+Endpoint: in_ready (output port clocked by core)
+Path Group: core
+Path Type: max
+
+      Cap      Slew     Delay      Time   Description
+-------------------------------------------------------------------------------
+             0.0000    0.0000    0.0000   clock core (rise edge)
+                       0.0000    0.0000   clock network delay (ideal)
+                       0.8000    0.8000 ^ input external delay
+   3.4147    0.0500    0.0000    0.8000 ^ rst (in)
+             0.0500    0.0000    0.8000 ^ _6128_/A (INV_X1)
+   3.0046    0.0134    0.0140    0.8140 v _6128_/ZN (INV_X1)
+             0.0134    0.0000    0.8140 v _6129_/A2 (NAND2_X1)
+   5.0136    0.0169    0.0270    0.8410 ^ _6129_/ZN (NAND2_X1)
+             0.0169    0.0000    0.8410 ^ _6130_/A2 (NOR2_X1)
+   4.4306    0.0155    0.0166    0.8576 v _6130_/ZN (NOR2_X1)
+             0.0155    0.0000    0.8576 v _6131_/A2 (NOR2_X1)
+   8.2559    0.0475    0.0643    0.9219 ^ _6131_/ZN (NOR2_X1)
+             0.0475    0.0000    0.9219 ^ _6132_/A (BUF_X8)
+  19.4555    0.0097    0.0309    0.9529 ^ _6132_/Z (BUF_X8)
+             0.0097    0.0000    0.9529 ^ _6133_/A (BUF_X4)
+  16.1864    0.0123    0.0270    0.9799 ^ _6133_/Z (BUF_X4)
+             0.0123    0.0000    0.9799 ^ _6134_/A (BUF_X1)
+  20.0769    0.0486    0.0679    1.0478 ^ _6134_/Z (BUF_X1)
+             0.0486    0.0000    1.0478 ^ in_ready (out)
+                                 1.0478   data arrival time
+
+             0.0000    2.0000    2.0000   clock core (rise edge)
+                       0.0000    2.0000   clock network delay (ideal)
+                       0.0000    2.0000   clock reconvergence pessimism
+                      -0.8000    1.2000   output external delay
+                                 1.2000   data required time
+-------------------------------------------------------------------------------
+                                 1.2000   data required time
+                                -1.0478   data arrival time
+-------------------------------------------------------------------------------
+                                 0.1522   slack (MET)
+
+
+worst slack max 0.1522

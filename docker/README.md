@@ -1,4 +1,4 @@
-# Reproducible Docker builds for Veyk V4.4, V3, V2 and V1
+# Reproducible Docker builds for Veyk V4.5, V3, V2 and V1
 
 [Home](../README.md) | [V4.2 guide](../docs/v4.2.md) | [V4.1 guide](../docs/v4.1.md) | [V3 guide](../docs/v3.md) | [V2 guide](../docs/v2.md) | [V1 guide](../docs/v1.md) | [Benchmark methods](../benchmarks/README.md)
 
@@ -10,6 +10,31 @@ cd veyk
 ./docker/v4.sh build
 VEYK_OFFLINE=1 VEYK_REPEAT=3 ./docker/v4.sh all
 ~~~
+
+## V4.5 software, Lean 4 and physical feedback
+
+Run from the repository root with curl, shasum, tar and zstd installed. The native lab supports Linux arm64 and amd64. The XLS and pinned ORFS images require Linux amd64 support, including emulation on ARM. The Lean build checks the architecture-specific 4.19.0 release digest. Keep the lab output directory printed by `run.sh` for the software experiment.
+
+~~~sh
+./docker/lab/build.sh
+./docker/lab/lean.sh
+docker run --rm --network none --user "$(id -u):$(id -g)" \
+  -v "$PWD:/src:ro" veyk-f5:4.19.0 python3 -B /src/tests/feedback/check.py
+
+VEYK_OFFLINE=1 ./docker/lab/run.sh
+# Set out to the fresh directory printed by run.sh
+./docker/lab/software.sh "$out"
+~~~
+
+Run the physical experiment separately from CPU measurements. The first invocation can pull the pinned ORFS image. Pass a complete V4.4 search directory's parent to use a fresh baseline, or omit it to use the archived path. Each run creates a new directory under `build/lab` with the decisions, proofs, routed results and selected RTL.
+
+~~~sh
+./docker/lab/feedback.sh
+CUTS=pair ISOLATE=auto GROWTH=0.10 ./docker/lab/feedback.sh
+CUTS=off ISOLATE=1 LATENCY=2 ./docker/lab/feedback.sh
+~~~
+
+`CUTS=mul,pair|mul|pair|off` controls pipeline boundaries. `ISOLATE=auto|0|1` controls the data enable. Use `GUARD` for the trigger in ns, `GROWTH` for fractional area growth and `LATENCY` for maximum cycles. See [the guide](../docs/v4.5.md) and [archived results](../benchmarks/reference/v45-linux-aarch64/README.md). To preserve the Lean installation alongside the other images, use `docker save veyk-f5:4.19.0 | gzip -n > build/docker/veyk-f5.tar.gz`.
 
 ## Optional V4.3 and V4.4 lab
 

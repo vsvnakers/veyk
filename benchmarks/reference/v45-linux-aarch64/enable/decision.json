@@ -1,0 +1,46 @@
+{
+  "selected": "off",
+  "max_growth": 0.2,
+  "max_latency": 3,
+  "candidates": [
+    {
+      "name": "off",
+      "latency": 2,
+      "proof": "PROVED",
+      "mapped": {
+        "start": {
+          "name": "_7431_",
+          "net": "\\data.p1_v75__1_comb [4]",
+          "node": 75,
+          "source_line": 7
+        },
+        "end": {
+          "name": "_7337_",
+          "net": "out[17]",
+          "node": 154,
+          "source_line": 8
+        },
+        "setup_ns": 0.2825
+      },
+      "routed": {
+        "start": {
+          "name": "_7409_",
+          "net": "\\data.p1_v18__1_comb [6]",
+          "node": 18,
+          "source_line": 7
+        },
+        "end": {
+          "name": "_7337_",
+          "net": "out[17]",
+          "node": 154,
+          "source_line": 8
+        },
+        "setup_ns": 0.1317
+      },
+      "area_um2": 5007,
+      "hold_ns": 0.1077,
+      "drc_bytes": 0,
+      "reason": "eligible"
+    }
+  ]
+}

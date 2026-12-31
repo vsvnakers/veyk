@@ -1,0 +1,1 @@
+PASS count=10225 cycles=16423 stalls=3467

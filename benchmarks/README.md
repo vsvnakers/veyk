@@ -1,5 +1,9 @@
 # Compiler benchmarks and correctness checks
 
+## V4.5 routed feedback and profile policies
+
+[The V4.5 archive](reference/v45-linux-aarch64/README.md) includes five physical candidates, regenerated Lean statements, a separate automatic retry, paired SQLite and fmt samples and Docker image identifiers. Follow the [lab instructions](../docker/README.md) to replay proofs or rerun routing.
+
 ## V4.4 verification and backend feedback
 
 [The V4.4 archive](reference/v44-linux-aarch64/README.md) includes profile-based inlining measurements, loop and width proof queries, pipeline control counterexamples, gate simulation and routed timing. Run `python3 -B benchmarks/v44/replay.py` to audit it. Add `--z3` to replay the SMT queries.

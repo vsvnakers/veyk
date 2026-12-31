@@ -1,0 +1,61 @@
+{
+  "selected": "baseline",
+  "max_growth": 0.2,
+  "max_latency": 3,
+  "candidates": [
+    {
+      "name": "mul",
+      "latency": 3,
+      "proof": "PROVED",
+      "mapped": {
+        "start": {
+          "name": "rst"
+        },
+        "end": {
+          "name": "in_ready"
+        },
+        "setup_ns": 0.1585
+      },
+      "routed": {
+        "start": {
+          "name": "rst"
+        },
+        "end": {
+          "name": "in_ready"
+        },
+        "setup_ns": 0.052
+      },
+      "area_um2": 5753,
+      "hold_ns": 0.1089,
+      "drc_bytes": 0,
+      "reason": "no improvement"
+    },
+    {
+      "name": "pair",
+      "latency": 3,
+      "proof": "PROVED",
+      "mapped": {
+        "start": {
+          "name": "rst"
+        },
+        "end": {
+          "name": "in_ready"
+        },
+        "setup_ns": 0.1522
+      },
+      "routed": {
+        "start": {
+          "name": "rst"
+        },
+        "end": {
+          "name": "in_ready"
+        },
+        "setup_ns": 0.0337
+      },
+      "area_um2": 5605,
+      "hold_ns": 0.109,
+      "drc_bytes": 0,
+      "reason": "no improvement"
+    }
+  ]
+}

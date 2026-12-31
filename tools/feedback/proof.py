@@ -3,6 +3,17 @@ import subprocess
 from retime import read, require, sha, write
 
 
+def interface(graph, latency):
+    top = graph["modules"]["dot8"]
+    ports = {k: v["bits"] for k, v in top["ports"].items()}
+    data = [c["connections"] for c in top["cells"].values() if c["type"] == "veyk_data"]
+    require(len(data) == 1 and all(data[0][k] == ports[k] for k in ("v0", "v1", "out", "clk")),
+            "data port mismatch")
+    enable = top["netnames"].get("data_enable", top["ports"]["in_ready"])
+    require(data[0]["advance"] == enable["bits"] and
+            len(top["netnames"]["valid"]["bits"]) == latency, "invalid data/control binding")
+
+
 def translate(graph, name):
     module = graph["modules"]["veyk_data"]
     ports = {p: v["bits"] for p, v in module["ports"].items()}
@@ -76,6 +87,8 @@ def translate(graph, name):
 
 def certificate(gold, candidate, delay):
     require(delay in (0, 1), "unsupported latency change")
+    interface(gold, 2)
+    interface(candidate, 2 + delay)
     return "\n".join([
         "-- Inputs indexed backwards in enabled transitions, latest input at index 1.",
         translate(gold, "beforeCut"), translate(candidate, "afterCut"),
