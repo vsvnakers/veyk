@@ -1,4 +1,4 @@
-# Reproducible Docker builds for Veyk V4.3, V3, V2 and V1
+# Reproducible Docker builds for Veyk V4.4, V3, V2 and V1
 
 [Home](../README.md) | [V4.2 guide](../docs/v4.2.md) | [V4.1 guide](../docs/v4.1.md) | [V3 guide](../docs/v3.md) | [V2 guide](../docs/v2.md) | [V1 guide](../docs/v1.md) | [Benchmark methods](../benchmarks/README.md)
 
@@ -11,7 +11,7 @@ cd veyk
 VEYK_OFFLINE=1 VEYK_REPEAT=3 ./docker/v4.sh all
 ~~~
 
-## Optional V4.3 lab
+## Optional V4.3 and V4.4 lab
 
 The [lab](../docs/v4.3.md) uses a native Linux LLVM 18 image for compilation and a separate Linux x86-64 image for the pinned upstream XLS release. ARM64 hosts need Docker x86-64 emulation for XLS. The build script requires curl. It downloads the two archives into `build/lab/download` and the Dockerfiles check both SHA-256 digests. If the matching V3 image is already available, set `VEYK_REUSE_BASE=1` when building. APT dependencies can change, so keep the images to reproduce the same installation.
 
@@ -29,7 +29,22 @@ docker pull --platform linux/amd64 openroad/orfs@sha256:4910de467a12326a2d78e0d8
 ./docker/lab/map.sh build/lab/run-XXXXXXXX
 ~~~
 
-To transfer the lab offline, save and restore the two images separately. The ORFS image is needed only for the extra mapping step. The [reference archive](../benchmarks/reference/v43-linux-aarch64/README.md) contains checksums for the local image exports. They identify those particular archives, not arbitrary rebuilds.
+### V4.4 pipeline search and software replay
+
+The lab runner also checks a prefix instance and a two-stage XLS schedule with backpressure. The full sweep and physical recheck use the ORFS digest above. Replace the example run directory with the one printed by the runner. Start each search in a fresh lab output. Keep the checkout at the revision recorded in `commit.txt`.
+
+~~~sh
+out="$PWD/build/lab/run-XXXXXXXX"
+PERIOD=2.0 LIMIT=4 OBJECTIVE=area BUFFER=1 ./docker/lab/explore.sh "$out"
+./docker/lab/finalist.sh "$out"
+docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/tmp \
+  -v "$PWD:/src:ro" -v "$out:/out" veyk-lab:llvm18 \
+  python3 -B /src/benchmarks/v44/pgo.py /out/install/bin/veyk /out/pgo
+~~~
+
+The sweep checks all mapped designs with zero-delay cell models derived from the same Liberty file. It varies narrowing, tree balancing and one to three scheduled stages. `LIMIT` counts actual cycles. `PERIOD` is in ns. `OBJECTIVE=slack` maximizes setup margin instead of minimizing mapped area. `BUFFER=0` omits ABC drive and load constraints. The finalist script repeats mapping under the other ABC policy, requires a counterexample on an injected stall error and rechecks the selected netlist after physical routing. It fails on routing violations or negative extracted setup or hold slack. The CPU replay uses the archived AArch64 FE profiles, the same library source paths and the pinned V3 inputs. See [the experiment](../docs/v4.4.md) for assumptions and limits.
+
+To transfer the lab offline, save and restore the two images separately. Save the pinned ORFS image as well for mapping and routing. Run `docker image inspect` on its digest after loading to verify availability. The [reference archive](../benchmarks/reference/v44-linux-aarch64/README.md) contains checksums for the local image exports. They identify those particular archives, not arbitrary rebuilds.
 
 ~~~sh
 mkdir -p build/docker

@@ -1,5 +1,9 @@
 # Compiler benchmarks and correctness checks
 
+## V4.4 verification and backend feedback
+
+[The V4.4 archive](reference/v44-linux-aarch64/README.md) includes profile-based inlining measurements, loop and width proof queries, pipeline control counterexamples, gate simulation and routed timing. Run `python3 -B benchmarks/v44/replay.py` to audit it. Add `--z3` to replay the SMT queries.
+
 ## V4.3 independent gather and optional lab
 
 The [V4.3 archive](reference/v43-linux-aarch64/README.md) includes two paired AArch64 sweeps, proof inputs and outcomes, and the first C++ to Verilog example. Run `./docker/lab/run.sh` for this experiment. Use `./docker/v4.sh all` for the existing 24-pass matrix.

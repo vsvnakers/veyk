@@ -1,0 +1,9 @@
+{
+  "raw_to_optimized": "PROVED",
+  "rtl": "GENERATED",
+  "top": "dot8",
+  "stages": 3,
+  "latency": 4,
+  "ii": 1,
+  "registers": 14
+}

@@ -1,0 +1,10 @@
+{
+  "action": "hls",
+  "status": "GENERATED",
+  "tree": true,
+  "stages": 0,
+  "tree_equivalence": "PROVED",
+  "top": "dot8",
+  "narrow": false,
+  "scope": "kernel bit-vector output"
+}

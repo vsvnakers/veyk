@@ -84,3 +84,8 @@ jobs:
           persist-credentials: false
       - name: Run the optional verification and hardware suite
         run: ./docker/lab/run.sh
+      - name: Replay the V4.4 proof queries and audit the saved hardware results
+        run: |
+          docker run --rm --network none --user "$(id -u):$(id -g)" \
+            -v "$PWD:/src:ro" veyk-lab:llvm18 \
+            python3 -B /src/benchmarks/v44/replay.py --z3

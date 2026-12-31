@@ -1,0 +1,1628 @@
+{
+  "args": 2,
+  "name": "dot8",
+  "nodes": [
+    {
+      "bits": 64,
+      "lhs": 0,
+      "line": 3,
+      "op": "arg",
+      "required": 64,
+      "rhs": 0,
+      "upper": "18446744073709551615",
+      "value": "0"
+    },
+    {
+      "bits": 64,
+      "lhs": 0,
+      "line": 3,
+      "op": "arg",
+      "required": 64,
+      "rhs": 0,
+      "upper": "18446744073709551615",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 4,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "0",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 5,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "0",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 6,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "8",
+      "value": "8"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 6,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "0",
+      "value": "0"
+    },
+    {
+      "bits": 64,
+      "lhs": 0,
+      "line": 6,
+      "op": "const",
+      "required": 64,
+      "rhs": 0,
+      "upper": "0",
+      "value": "0"
+    },
+    {
+      "bits": 64,
+      "lhs": 0,
+      "line": 6,
+      "op": "lshr",
+      "required": 64,
+      "rhs": 6,
+      "upper": "18446744073709551615",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 6,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "255",
+      "value": "255"
+    },
+    {
+      "bits": 64,
+      "lhs": 0,
+      "line": 6,
+      "op": "const",
+      "required": 64,
+      "rhs": 0,
+      "upper": "255",
+      "value": "255"
+    },
+    {
+      "bits": 64,
+      "lhs": 7,
+      "line": 6,
+      "op": "and",
+      "required": 64,
+      "rhs": 9,
+      "upper": "255",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 10,
+      "line": 6,
+      "op": "cast",
+      "required": 32,
+      "rhs": 0,
+      "upper": "255",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 7,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "8",
+      "value": "8"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 7,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "0",
+      "value": "0"
+    },
+    {
+      "bits": 64,
+      "lhs": 0,
+      "line": 7,
+      "op": "const",
+      "required": 64,
+      "rhs": 0,
+      "upper": "0",
+      "value": "0"
+    },
+    {
+      "bits": 64,
+      "lhs": 1,
+      "line": 7,
+      "op": "lshr",
+      "required": 64,
+      "rhs": 14,
+      "upper": "18446744073709551615",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 7,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "255",
+      "value": "255"
+    },
+    {
+      "bits": 64,
+      "lhs": 0,
+      "line": 7,
+      "op": "const",
+      "required": 64,
+      "rhs": 0,
+      "upper": "255",
+      "value": "255"
+    },
+    {
+      "bits": 64,
+      "lhs": 15,
+      "line": 7,
+      "op": "and",
+      "required": 64,
+      "rhs": 17,
+      "upper": "255",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 18,
+      "line": 7,
+      "op": "cast",
+      "required": 32,
+      "rhs": 0,
+      "upper": "255",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 11,
+      "line": 8,
+      "op": "mul",
+      "required": 16,
+      "rhs": 19,
+      "upper": "65025",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 2,
+      "line": 8,
+      "op": "add",
+      "required": 16,
+      "rhs": 20,
+      "upper": "65025",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 5,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "1",
+      "value": "1"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 6,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "8",
+      "value": "8"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 6,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "8",
+      "value": "8"
+    },
+    {
+      "bits": 64,
+      "lhs": 0,
+      "line": 6,
+      "op": "const",
+      "required": 64,
+      "rhs": 0,
+      "upper": "8",
+      "value": "8"
+    },
+    {
+      "bits": 64,
+      "lhs": 0,
+      "line": 6,
+      "op": "lshr",
+      "required": 64,
+      "rhs": 25,
+      "upper": "72057594037927935",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 6,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "255",
+      "value": "255"
+    },
+    {
+      "bits": 64,
+      "lhs": 0,
+      "line": 6,
+      "op": "const",
+      "required": 64,
+      "rhs": 0,
+      "upper": "255",
+      "value": "255"
+    },
+    {
+      "bits": 64,
+      "lhs": 26,
+      "line": 6,
+      "op": "and",
+      "required": 64,
+      "rhs": 28,
+      "upper": "255",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 29,
+      "line": 6,
+      "op": "cast",
+      "required": 32,
+      "rhs": 0,
+      "upper": "255",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 7,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "8",
+      "value": "8"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 7,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "8",
+      "value": "8"
+    },
+    {
+      "bits": 64,
+      "lhs": 0,
+      "line": 7,
+      "op": "const",
+      "required": 64,
+      "rhs": 0,
+      "upper": "8",
+      "value": "8"
+    },
+    {
+      "bits": 64,
+      "lhs": 1,
+      "line": 7,
+      "op": "lshr",
+      "required": 64,
+      "rhs": 33,
+      "upper": "72057594037927935",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 7,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "255",
+      "value": "255"
+    },
+    {
+      "bits": 64,
+      "lhs": 0,
+      "line": 7,
+      "op": "const",
+      "required": 64,
+      "rhs": 0,
+      "upper": "255",
+      "value": "255"
+    },
+    {
+      "bits": 64,
+      "lhs": 34,
+      "line": 7,
+      "op": "and",
+      "required": 64,
+      "rhs": 36,
+      "upper": "255",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 37,
+      "line": 7,
+      "op": "cast",
+      "required": 32,
+      "rhs": 0,
+      "upper": "255",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 30,
+      "line": 8,
+      "op": "mul",
+      "required": 16,
+      "rhs": 38,
+      "upper": "65025",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 21,
+      "line": 8,
+      "op": "add",
+      "required": 17,
+      "rhs": 39,
+      "upper": "130050",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 5,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "2",
+      "value": "2"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 6,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "8",
+      "value": "8"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 6,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "16",
+      "value": "16"
+    },
+    {
+      "bits": 64,
+      "lhs": 0,
+      "line": 6,
+      "op": "const",
+      "required": 64,
+      "rhs": 0,
+      "upper": "16",
+      "value": "16"
+    },
+    {
+      "bits": 64,
+      "lhs": 0,
+      "line": 6,
+      "op": "lshr",
+      "required": 64,
+      "rhs": 44,
+      "upper": "281474976710655",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 6,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "255",
+      "value": "255"
+    },
+    {
+      "bits": 64,
+      "lhs": 0,
+      "line": 6,
+      "op": "const",
+      "required": 64,
+      "rhs": 0,
+      "upper": "255",
+      "value": "255"
+    },
+    {
+      "bits": 64,
+      "lhs": 45,
+      "line": 6,
+      "op": "and",
+      "required": 64,
+      "rhs": 47,
+      "upper": "255",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 48,
+      "line": 6,
+      "op": "cast",
+      "required": 32,
+      "rhs": 0,
+      "upper": "255",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 7,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "8",
+      "value": "8"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 7,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "16",
+      "value": "16"
+    },
+    {
+      "bits": 64,
+      "lhs": 0,
+      "line": 7,
+      "op": "const",
+      "required": 64,
+      "rhs": 0,
+      "upper": "16",
+      "value": "16"
+    },
+    {
+      "bits": 64,
+      "lhs": 1,
+      "line": 7,
+      "op": "lshr",
+      "required": 64,
+      "rhs": 52,
+      "upper": "281474976710655",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 7,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "255",
+      "value": "255"
+    },
+    {
+      "bits": 64,
+      "lhs": 0,
+      "line": 7,
+      "op": "const",
+      "required": 64,
+      "rhs": 0,
+      "upper": "255",
+      "value": "255"
+    },
+    {
+      "bits": 64,
+      "lhs": 53,
+      "line": 7,
+      "op": "and",
+      "required": 64,
+      "rhs": 55,
+      "upper": "255",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 56,
+      "line": 7,
+      "op": "cast",
+      "required": 32,
+      "rhs": 0,
+      "upper": "255",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 49,
+      "line": 8,
+      "op": "mul",
+      "required": 16,
+      "rhs": 57,
+      "upper": "65025",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 40,
+      "line": 8,
+      "op": "add",
+      "required": 18,
+      "rhs": 58,
+      "upper": "195075",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 5,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "3",
+      "value": "3"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 6,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "8",
+      "value": "8"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 6,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "24",
+      "value": "24"
+    },
+    {
+      "bits": 64,
+      "lhs": 0,
+      "line": 6,
+      "op": "const",
+      "required": 64,
+      "rhs": 0,
+      "upper": "24",
+      "value": "24"
+    },
+    {
+      "bits": 64,
+      "lhs": 0,
+      "line": 6,
+      "op": "lshr",
+      "required": 64,
+      "rhs": 63,
+      "upper": "1099511627775",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 6,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "255",
+      "value": "255"
+    },
+    {
+      "bits": 64,
+      "lhs": 0,
+      "line": 6,
+      "op": "const",
+      "required": 64,
+      "rhs": 0,
+      "upper": "255",
+      "value": "255"
+    },
+    {
+      "bits": 64,
+      "lhs": 64,
+      "line": 6,
+      "op": "and",
+      "required": 64,
+      "rhs": 66,
+      "upper": "255",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 67,
+      "line": 6,
+      "op": "cast",
+      "required": 32,
+      "rhs": 0,
+      "upper": "255",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 7,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "8",
+      "value": "8"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 7,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "24",
+      "value": "24"
+    },
+    {
+      "bits": 64,
+      "lhs": 0,
+      "line": 7,
+      "op": "const",
+      "required": 64,
+      "rhs": 0,
+      "upper": "24",
+      "value": "24"
+    },
+    {
+      "bits": 64,
+      "lhs": 1,
+      "line": 7,
+      "op": "lshr",
+      "required": 64,
+      "rhs": 71,
+      "upper": "1099511627775",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 7,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "255",
+      "value": "255"
+    },
+    {
+      "bits": 64,
+      "lhs": 0,
+      "line": 7,
+      "op": "const",
+      "required": 64,
+      "rhs": 0,
+      "upper": "255",
+      "value": "255"
+    },
+    {
+      "bits": 64,
+      "lhs": 72,
+      "line": 7,
+      "op": "and",
+      "required": 64,
+      "rhs": 74,
+      "upper": "255",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 75,
+      "line": 7,
+      "op": "cast",
+      "required": 32,
+      "rhs": 0,
+      "upper": "255",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 68,
+      "line": 8,
+      "op": "mul",
+      "required": 16,
+      "rhs": 76,
+      "upper": "65025",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 59,
+      "line": 8,
+      "op": "add",
+      "required": 18,
+      "rhs": 77,
+      "upper": "260100",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 5,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "4",
+      "value": "4"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 6,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "8",
+      "value": "8"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 6,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "32",
+      "value": "32"
+    },
+    {
+      "bits": 64,
+      "lhs": 0,
+      "line": 6,
+      "op": "const",
+      "required": 64,
+      "rhs": 0,
+      "upper": "32",
+      "value": "32"
+    },
+    {
+      "bits": 64,
+      "lhs": 0,
+      "line": 6,
+      "op": "lshr",
+      "required": 64,
+      "rhs": 82,
+      "upper": "4294967295",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 6,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "255",
+      "value": "255"
+    },
+    {
+      "bits": 64,
+      "lhs": 0,
+      "line": 6,
+      "op": "const",
+      "required": 64,
+      "rhs": 0,
+      "upper": "255",
+      "value": "255"
+    },
+    {
+      "bits": 64,
+      "lhs": 83,
+      "line": 6,
+      "op": "and",
+      "required": 64,
+      "rhs": 85,
+      "upper": "255",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 86,
+      "line": 6,
+      "op": "cast",
+      "required": 32,
+      "rhs": 0,
+      "upper": "255",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 7,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "8",
+      "value": "8"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 7,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "32",
+      "value": "32"
+    },
+    {
+      "bits": 64,
+      "lhs": 0,
+      "line": 7,
+      "op": "const",
+      "required": 64,
+      "rhs": 0,
+      "upper": "32",
+      "value": "32"
+    },
+    {
+      "bits": 64,
+      "lhs": 1,
+      "line": 7,
+      "op": "lshr",
+      "required": 64,
+      "rhs": 90,
+      "upper": "4294967295",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 7,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "255",
+      "value": "255"
+    },
+    {
+      "bits": 64,
+      "lhs": 0,
+      "line": 7,
+      "op": "const",
+      "required": 64,
+      "rhs": 0,
+      "upper": "255",
+      "value": "255"
+    },
+    {
+      "bits": 64,
+      "lhs": 91,
+      "line": 7,
+      "op": "and",
+      "required": 64,
+      "rhs": 93,
+      "upper": "255",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 94,
+      "line": 7,
+      "op": "cast",
+      "required": 32,
+      "rhs": 0,
+      "upper": "255",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 87,
+      "line": 8,
+      "op": "mul",
+      "required": 16,
+      "rhs": 95,
+      "upper": "65025",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 78,
+      "line": 8,
+      "op": "add",
+      "required": 19,
+      "rhs": 96,
+      "upper": "325125",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 5,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "5",
+      "value": "5"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 6,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "8",
+      "value": "8"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 6,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "40",
+      "value": "40"
+    },
+    {
+      "bits": 64,
+      "lhs": 0,
+      "line": 6,
+      "op": "const",
+      "required": 64,
+      "rhs": 0,
+      "upper": "40",
+      "value": "40"
+    },
+    {
+      "bits": 64,
+      "lhs": 0,
+      "line": 6,
+      "op": "lshr",
+      "required": 64,
+      "rhs": 101,
+      "upper": "16777215",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 6,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "255",
+      "value": "255"
+    },
+    {
+      "bits": 64,
+      "lhs": 0,
+      "line": 6,
+      "op": "const",
+      "required": 64,
+      "rhs": 0,
+      "upper": "255",
+      "value": "255"
+    },
+    {
+      "bits": 64,
+      "lhs": 102,
+      "line": 6,
+      "op": "and",
+      "required": 64,
+      "rhs": 104,
+      "upper": "255",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 105,
+      "line": 6,
+      "op": "cast",
+      "required": 32,
+      "rhs": 0,
+      "upper": "255",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 7,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "8",
+      "value": "8"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 7,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "40",
+      "value": "40"
+    },
+    {
+      "bits": 64,
+      "lhs": 0,
+      "line": 7,
+      "op": "const",
+      "required": 64,
+      "rhs": 0,
+      "upper": "40",
+      "value": "40"
+    },
+    {
+      "bits": 64,
+      "lhs": 1,
+      "line": 7,
+      "op": "lshr",
+      "required": 64,
+      "rhs": 109,
+      "upper": "16777215",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 7,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "255",
+      "value": "255"
+    },
+    {
+      "bits": 64,
+      "lhs": 0,
+      "line": 7,
+      "op": "const",
+      "required": 64,
+      "rhs": 0,
+      "upper": "255",
+      "value": "255"
+    },
+    {
+      "bits": 64,
+      "lhs": 110,
+      "line": 7,
+      "op": "and",
+      "required": 64,
+      "rhs": 112,
+      "upper": "255",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 113,
+      "line": 7,
+      "op": "cast",
+      "required": 32,
+      "rhs": 0,
+      "upper": "255",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 106,
+      "line": 8,
+      "op": "mul",
+      "required": 16,
+      "rhs": 114,
+      "upper": "65025",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 97,
+      "line": 8,
+      "op": "add",
+      "required": 19,
+      "rhs": 115,
+      "upper": "390150",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 5,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "6",
+      "value": "6"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 6,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "8",
+      "value": "8"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 6,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "48",
+      "value": "48"
+    },
+    {
+      "bits": 64,
+      "lhs": 0,
+      "line": 6,
+      "op": "const",
+      "required": 64,
+      "rhs": 0,
+      "upper": "48",
+      "value": "48"
+    },
+    {
+      "bits": 64,
+      "lhs": 0,
+      "line": 6,
+      "op": "lshr",
+      "required": 64,
+      "rhs": 120,
+      "upper": "65535",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 6,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "255",
+      "value": "255"
+    },
+    {
+      "bits": 64,
+      "lhs": 0,
+      "line": 6,
+      "op": "const",
+      "required": 64,
+      "rhs": 0,
+      "upper": "255",
+      "value": "255"
+    },
+    {
+      "bits": 64,
+      "lhs": 121,
+      "line": 6,
+      "op": "and",
+      "required": 64,
+      "rhs": 123,
+      "upper": "255",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 124,
+      "line": 6,
+      "op": "cast",
+      "required": 32,
+      "rhs": 0,
+      "upper": "255",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 7,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "8",
+      "value": "8"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 7,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "48",
+      "value": "48"
+    },
+    {
+      "bits": 64,
+      "lhs": 0,
+      "line": 7,
+      "op": "const",
+      "required": 64,
+      "rhs": 0,
+      "upper": "48",
+      "value": "48"
+    },
+    {
+      "bits": 64,
+      "lhs": 1,
+      "line": 7,
+      "op": "lshr",
+      "required": 64,
+      "rhs": 128,
+      "upper": "65535",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 7,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "255",
+      "value": "255"
+    },
+    {
+      "bits": 64,
+      "lhs": 0,
+      "line": 7,
+      "op": "const",
+      "required": 64,
+      "rhs": 0,
+      "upper": "255",
+      "value": "255"
+    },
+    {
+      "bits": 64,
+      "lhs": 129,
+      "line": 7,
+      "op": "and",
+      "required": 64,
+      "rhs": 131,
+      "upper": "255",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 132,
+      "line": 7,
+      "op": "cast",
+      "required": 32,
+      "rhs": 0,
+      "upper": "255",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 125,
+      "line": 8,
+      "op": "mul",
+      "required": 16,
+      "rhs": 133,
+      "upper": "65025",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 116,
+      "line": 8,
+      "op": "add",
+      "required": 19,
+      "rhs": 134,
+      "upper": "455175",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 5,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "7",
+      "value": "7"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 6,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "8",
+      "value": "8"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 6,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "56",
+      "value": "56"
+    },
+    {
+      "bits": 64,
+      "lhs": 0,
+      "line": 6,
+      "op": "const",
+      "required": 64,
+      "rhs": 0,
+      "upper": "56",
+      "value": "56"
+    },
+    {
+      "bits": 64,
+      "lhs": 0,
+      "line": 6,
+      "op": "lshr",
+      "required": 64,
+      "rhs": 139,
+      "upper": "255",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 6,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "255",
+      "value": "255"
+    },
+    {
+      "bits": 64,
+      "lhs": 0,
+      "line": 6,
+      "op": "const",
+      "required": 64,
+      "rhs": 0,
+      "upper": "255",
+      "value": "255"
+    },
+    {
+      "bits": 64,
+      "lhs": 140,
+      "line": 6,
+      "op": "and",
+      "required": 64,
+      "rhs": 142,
+      "upper": "255",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 143,
+      "line": 6,
+      "op": "cast",
+      "required": 32,
+      "rhs": 0,
+      "upper": "255",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 7,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "8",
+      "value": "8"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 7,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "56",
+      "value": "56"
+    },
+    {
+      "bits": 64,
+      "lhs": 0,
+      "line": 7,
+      "op": "const",
+      "required": 64,
+      "rhs": 0,
+      "upper": "56",
+      "value": "56"
+    },
+    {
+      "bits": 64,
+      "lhs": 1,
+      "line": 7,
+      "op": "lshr",
+      "required": 64,
+      "rhs": 147,
+      "upper": "255",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 7,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "255",
+      "value": "255"
+    },
+    {
+      "bits": 64,
+      "lhs": 0,
+      "line": 7,
+      "op": "const",
+      "required": 64,
+      "rhs": 0,
+      "upper": "255",
+      "value": "255"
+    },
+    {
+      "bits": 64,
+      "lhs": 148,
+      "line": 7,
+      "op": "and",
+      "required": 64,
+      "rhs": 150,
+      "upper": "255",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 151,
+      "line": 7,
+      "op": "cast",
+      "required": 32,
+      "rhs": 0,
+      "upper": "255",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 144,
+      "line": 8,
+      "op": "mul",
+      "required": 16,
+      "rhs": 152,
+      "upper": "65025",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 135,
+      "line": 8,
+      "op": "add",
+      "required": 19,
+      "rhs": 153,
+      "upper": "520200",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 20,
+      "line": 8,
+      "op": "add",
+      "required": 17,
+      "rhs": 39,
+      "upper": "130050",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 58,
+      "line": 8,
+      "op": "add",
+      "required": 17,
+      "rhs": 77,
+      "upper": "130050",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 96,
+      "line": 8,
+      "op": "add",
+      "required": 17,
+      "rhs": 115,
+      "upper": "130050",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 134,
+      "line": 8,
+      "op": "add",
+      "required": 17,
+      "rhs": 153,
+      "upper": "130050",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 155,
+      "line": 8,
+      "op": "add",
+      "required": 18,
+      "rhs": 156,
+      "upper": "260100",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 157,
+      "line": 8,
+      "op": "add",
+      "required": 18,
+      "rhs": 158,
+      "upper": "260100",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 159,
+      "line": 8,
+      "op": "add",
+      "required": 19,
+      "rhs": 160,
+      "upper": "520200",
+      "value": "0"
+    }
+  ],
+  "result": 161,
+  "schema": 1
+}

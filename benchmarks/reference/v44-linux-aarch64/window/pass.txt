@@ -1,0 +1,3 @@
+veyk-opt {"changed":0,"factor":0,"function":"set","module":"before.ll","pass":"prefix","reason":"no-repeated-reduction","stack_bytes":0,"trips":0,"us":11}
+veyk-opt {"changed":0,"factor":0,"function":"fold","module":"before.ll","pass":"prefix","reason":"no-repeated-reduction","stack_bytes":0,"trips":0,"us":4}
+veyk-opt {"changed":1,"data_size":128,"factor":127,"function":"query","module":"before.ll","offset_mask":63,"pass":"prefix","reason":"applied","slot_mask":31,"stack_bytes":512,"table_size":32,"trips":513,"us":271,"width":64}

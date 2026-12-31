@@ -1,0 +1,44 @@
+[INFO ODB-0227] LEF file: /OpenROAD-flow-scripts/flow/platforms/nangate45/lef/NangateOpenCellLibrary.tech.lef, created 22 layers, 27 vias
+[INFO ODB-0227] LEF file: /OpenROAD-flow-scripts/flow/platforms/nangate45/lef/NangateOpenCellLibrary.macro.mod.lef, created 135 library cells
+ time 1ns
+ capacitance 1fF
+ resistance 1kohm
+ voltage 1v
+ current 1mA
+ power 1nW
+ distance 1um
+Startpoint: rst (input port clocked by core)
+Endpoint: in_ready (output port clocked by core)
+Path Group: core
+Path Type: max
+
+      Cap      Slew     Delay      Time   Description
+-------------------------------------------------------------------------------
+             0.0000    0.0000    0.0000   clock core (rise edge)
+                       0.0000    0.0000   clock network delay (ideal)
+                       0.8000    0.8000 v input external delay
+   1.5494    0.0500    0.0000    0.8000 v rst (in)
+             0.0500    0.0000    0.8000 v _5549_/A (INV_X1)
+   4.9991    0.0217    0.0385    0.8385 ^ _5549_/ZN (INV_X1)
+             0.0217    0.0000    0.8385 ^ _5550_/A2 (NAND2_X1)
+   6.1314    0.0149    0.0266    0.8651 v _5550_/ZN (NAND2_X1)
+             0.0149    0.0000    0.8651 v _5553_/B2 (OAI21_X1)
+ 264.7227    1.2362    1.3683    2.2334 ^ _5553_/ZN (OAI21_X1)
+             1.2362    0.0000    2.2334 ^ _5554_/A (INV_X1)
+  32.7566    0.3030    0.2555    2.4889 v _5554_/ZN (INV_X1)
+             0.3030    0.0000    2.4889 v in_ready (out)
+                                 2.4889   data arrival time
+
+             0.0000    2.0000    2.0000   clock core (rise edge)
+                       0.0000    2.0000   clock network delay (ideal)
+                       0.0000    2.0000   clock reconvergence pessimism
+                      -0.8000    1.2000   output external delay
+                                 1.2000   data required time
+-------------------------------------------------------------------------------
+                                 1.2000   data required time
+                                -2.4889   data arrival time
+-------------------------------------------------------------------------------
+                                -1.2889   slack (VIOLATED)
+
+
+worst slack max -1.2889

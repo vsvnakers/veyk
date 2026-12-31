@@ -1,0 +1,14 @@
+{
+  "inputs": "dc5a7196dc972c3ff277691ffb2b76b8cd60524c880a5f5d21ded0d27b3845bd",
+  "outputs": "98652d37e2c8bf4e5eec2c7a60e29670a9d05a0213500ddff3c74ada8d005bd9",
+  "count": 10225,
+  "stages": [
+    "C++",
+    "Kernel IR",
+    "XLS IR",
+    "optimized XLS IR",
+    "Verilog"
+  ],
+  "status": "TESTED",
+  "seed": 4300
+}

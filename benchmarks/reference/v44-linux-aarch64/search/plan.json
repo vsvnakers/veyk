@@ -1,0 +1,13 @@
+{
+  "forms": [
+    "base",
+    "tree",
+    "slim",
+    "both"
+  ],
+  "stages": [
+    1,
+    2,
+    3
+  ]
+}

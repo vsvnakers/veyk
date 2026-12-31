@@ -1,0 +1,60 @@
+Yosys 0.68
+Yosys 0.68
+26Q4-4490-g51b519df38
+26Q4-4490-g51b519df38
+/out/search/base/s2
+   Chip area for module '\dot8': 5572.168000
+worst slack max 0.1585
+Yosys 0.68
+26Q4-4490-g51b519df38
+/out/search/base/s1
+   Chip area for module '\dot8': 4935.364000
+worst slack max 0.2066
+Yosys 0.68
+26Q4-4490-g51b519df38
+/out/search/both/s1
+/out/search/base/s3
+   Chip area for module '\dot8': 4935.364000
+   Chip area for module '\dot8': 5810.238000
+worst slack max 0.2066
+worst slack max 0.1327
+Yosys 0.68
+Yosys 0.68
+26Q4-4490-g51b519df38
+26Q4-4490-g51b519df38
+/out/search/both/s2
+   Chip area for module '\dot8': 5572.168000
+worst slack max 0.1585
+Yosys 0.68
+26Q4-4490-g51b519df38
+/out/search/both/s3
+   Chip area for module '\dot8': 5810.238000
+worst slack max 0.1327
+Yosys 0.68
+26Q4-4490-g51b519df38
+/out/search/slim/s1
+   Chip area for module '\dot8': 4935.630000
+worst slack max 0.2066
+/out/search/slim/s2
+Yosys 0.68
+   Chip area for module '\dot8': 5471.354000
+worst slack max 0.1693
+Yosys 0.68
+26Q4-4490-g51b519df38
+26Q4-4490-g51b519df38
+/out/search/tree/s1
+   Chip area for module '\dot8': 4935.364000
+worst slack max 0.2066
+Yosys 0.68
+26Q4-4490-g51b519df38
+/out/search/slim/s3
+   Chip area for module '\dot8': 5976.222000
+worst slack max 0.1786
+Yosys 0.68
+26Q4-4490-g51b519df38
+/out/search/tree/s2
+   Chip area for module '\dot8': 5572.168000
+worst slack max 0.1585
+/out/search/tree/s3
+   Chip area for module '\dot8': 5810.238000
+worst slack max 0.1327

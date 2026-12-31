@@ -1,0 +1,104 @@
+{
+  "period": 1.82,
+  "limit": 3,
+  "objective": "slack",
+  "candidates": [
+    {
+      "name": "base/s1",
+      "latency": 2,
+      "area": 4935.364,
+      "slack": 0.0266,
+      "reason": "eligible",
+      "registers": 149
+    },
+    {
+      "name": "base/s2",
+      "latency": 3,
+      "area": 5572.168,
+      "slack": -0.0215,
+      "reason": "setup",
+      "registers": 278
+    },
+    {
+      "name": "base/s3",
+      "latency": 4,
+      "area": 5810.238,
+      "slack": -0.0473,
+      "reason": "latency",
+      "registers": 315
+    },
+    {
+      "name": "tree/s1",
+      "latency": 2,
+      "area": 4935.364,
+      "slack": 0.0266,
+      "reason": "eligible",
+      "registers": 149
+    },
+    {
+      "name": "tree/s2",
+      "latency": 3,
+      "area": 5572.168,
+      "slack": -0.0215,
+      "reason": "setup",
+      "registers": 278
+    },
+    {
+      "name": "tree/s3",
+      "latency": 4,
+      "area": 5810.238,
+      "slack": -0.0473,
+      "reason": "latency",
+      "registers": 315
+    },
+    {
+      "name": "slim/s1",
+      "latency": 2,
+      "area": 4935.63,
+      "slack": 0.0266,
+      "reason": "eligible",
+      "registers": 149
+    },
+    {
+      "name": "slim/s2",
+      "latency": 3,
+      "area": 5471.354,
+      "slack": -0.0107,
+      "reason": "setup",
+      "registers": 248
+    },
+    {
+      "name": "slim/s3",
+      "latency": 4,
+      "area": 5976.222,
+      "slack": -0.0014,
+      "reason": "latency",
+      "registers": 331
+    },
+    {
+      "name": "both/s1",
+      "latency": 2,
+      "area": 4935.364,
+      "slack": 0.0266,
+      "reason": "eligible",
+      "registers": 149
+    },
+    {
+      "name": "both/s2",
+      "latency": 3,
+      "area": 5572.168,
+      "slack": -0.0215,
+      "reason": "setup",
+      "registers": 278
+    },
+    {
+      "name": "both/s3",
+      "latency": 4,
+      "area": 5810.238,
+      "slack": -0.0473,
+      "reason": "latency",
+      "registers": 315
+    }
+  ],
+  "winner": "base/s1"
+}

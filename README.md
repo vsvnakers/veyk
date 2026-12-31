@@ -1,21 +1,25 @@
 # Veyk
 
-Veyk is an independent C++20 compiler project for native C/C++ and bare-metal RV64IMC. **V4.3 provides 24 opt-in LLVM 18 transformations** covering scalar simplification, SSA, memory accesses, loop restructuring and interprocedural optimization. Native builds can use instrumentation PGO and ThinLTO. Clang handles the frontend and LLVM provides the standard pipeline and code generation. The default driver keeps all Veyk passes off.
+Veyk is an independent C++20 compiler project for native C/C++ and bare-metal RV64IMC. **V4.4 provides 24 opt-in LLVM 18 transformations** covering scalar simplification, SSA, memory accesses, loop restructuring and interprocedural optimization. Native builds can use instrumentation PGO and ThinLTO. Clang handles the frontend and LLVM provides the standard pipeline and code generation. The default driver keeps all Veyk passes off.
 
 ## Verify a rewrite or generate a hardware kernel
 
-The [optional lab](docs/v4.3.md) adds two commands. `veyk verify` runs an individual LLVM transformation, checks bit-vector results with Z3 and checks LLVM refinement with Alive2. `veyk hls` extracts a restricted unsigned C++ function into a typed dataflow graph and emits DSLX or combinational Verilog through XLS. Neither dependency is required for ordinary C/C++ builds.
+The [optional lab](docs/v4.4.md) adds two commands. `veyk verify` checks supported scalar rewrites with Z3 and Alive2. Its prefix mode checks a conditional loop and memory model. `veyk hls` extracts a restricted unsigned C++ function and emits DSLX or Verilog through XLS. Choose a combinational output or a stallable pipeline. The [Docker workflow](docker/README.md) checks candidate RTL before comparing mapped area and timing. Ordinary C/C++ builds need none of these tools.
 
 ~~~sh
 ./docker/lab/run.sh
 # In a lab-enabled installation with the matching tools on PATH
 veyk verify examples/formal/scale.ll --pass=algebra --out=proof
 veyk hls examples/hls/dot8.cpp --top=dot8 --narrow --emit=dslx --out=dot
+veyk verify examples/formal/window.ll --pass=prefix --out=window
+veyk hls examples/hls/dot8.cpp --top=dot8 --tree --stages=2 --out=stream
 ~~~
 
-The [reference run](benchmarks/reference/v43-linux-aarch64/README.md) includes a rejected rewrite, a width proof, generated RTL and tests across five representations. Each check has a specific scope. The project does not claim a verified compiler or end-to-end proof.
+The [V4.3 reference run](benchmarks/reference/v43-linux-aarch64/README.md) includes a rejected rewrite, a width proof, generated RTL and tests across five representations. Each check has a specific scope. The project does not claim a verified compiler or end-to-end proof.
 
-## Try the V4.3 optimizer
+## Try the V4.4 optimizer
+
+For a build with a Clang instrumentation profile, add `--passes=hotinline`. Toggle `--hot-path=on|off` and `--pressure=on|off` independently. Both filters default to off. See the [V4.4 experiments](benchmarks/reference/v44-linux-aarch64/README.md) for per-project results and hardware evidence.
 
 For independent AArch64 gathers, compare `--passes=reduce,gather --gather=wide` with the default `--gather=walk`. Wide pairs two steps when the trip count and loop structure allow it. It increases code size, so it remains opt-in. The [V4.2 guide](docs/v4.2.md) describes the rest of the pipeline.
 

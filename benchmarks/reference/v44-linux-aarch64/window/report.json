@@ -1,0 +1,27 @@
+{
+  "action": "verify",
+  "status": "CONDITIONAL",
+  "scope": "prefix schema under immutable, defined input memory",
+  "match": {
+    "changed": 1,
+    "data_size": 128,
+    "factor": 127,
+    "function": "query",
+    "module": "before.ll",
+    "offset_mask": 63,
+    "pass": "prefix",
+    "reason": "applied",
+    "slot_mask": 31,
+    "stack_bytes": 512,
+    "table_size": 32,
+    "trips": 513,
+    "us": 271,
+    "width": 64
+  },
+  "obligations": {
+    "base": "PROVED",
+    "step": "PROVED",
+    "bounds": "PROVED",
+    "memory": "PROVED"
+  }
+}

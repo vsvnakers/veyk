@@ -1,0 +1,36 @@
+# proto-file: xls/codegen/module_signature.proto
+# proto-message: ModuleSignatureProto
+
+module_name: "veyk_data"
+data_ports {
+  direction: PORT_DIRECTION_INPUT
+  name: "v0"
+  width: 64
+  type {
+    type_enum: BITS
+    bit_count: 64
+  }
+}
+data_ports {
+  direction: PORT_DIRECTION_INPUT
+  name: "v1"
+  width: 64
+  type {
+    type_enum: BITS
+    bit_count: 64
+  }
+}
+data_ports {
+  direction: PORT_DIRECTION_OUTPUT
+  name: "out"
+  width: 32
+  type {
+    type_enum: BITS
+    bit_count: 32
+  }
+}
+clock_name: "clk"
+pipeline {
+  latency: 4
+  initiation_interval: 1
+}
