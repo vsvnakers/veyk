@@ -1,6 +1,7 @@
 """Positive, counterexample, unsupported and inconclusive outcomes."""
 import json
 import os
+import runpy
 from pathlib import Path
 import subprocess
 import sys
@@ -31,7 +32,6 @@ with tempfile.TemporaryDirectory() as name:
         unsafe = tmp / "unsafe.ll"
         unsafe.write_text(window.read_text().replace("i32 %state, 63", "i32 %state, 127"))
         check("oob", "UNKNOWN", "verify", unsafe, "--pass=prefix")
-        import runpy
         api = runpy.run_path(str(root / "tools/lab/veyk-lab.py"))
         assert api["prefix_proof"](tmp, dict(report["match"], table_size=31), {}) == "FAILED"
         assert (tmp / "counterexample.txt").exists()
@@ -77,6 +77,19 @@ with tempfile.TemporaryDirectory() as name:
         assert (tree / "tree.txt").read_text().strip() == "unsat"
         assert (tree / "kernel.x").read_text() != (plain / "kernel.x").read_text()
         assert (slim / "bounds.txt").read_text().strip() == "unsat"
+        selection = runpy.run_path(str(root / "docker/lab/search.py"))
+        for sample in ["      149  673.778   DFF_X1", " 278 1.26E+03   DFF_X1"]:
+            assert selection["registers"](sample) == int(sample.split()[0])
+        rows = [dict(name="smaller", area=1, latency=3, slack=0.01, reason="eligible"),
+                dict(name="faster", area=2, latency=2, slack=0.2, reason="eligible"),
+                dict(name="invalid", area=0, latency=1, slack=-0.1, reason="setup")]
+        assert selection["select"](rows, "area") == "smaller"
+        assert selection["select"](rows, "slack") == "faster"
+        assert selection["select"](rows[2:], "area") is None
+        k["nodes"][k["result"]]["required"] = 18
+        api = runpy.run_path(str(root / "tools/lab/veyk-lab.py"))
+        assert api["ranges"](tmp, k) == "FAILED"
+        assert (tmp / "counterexample.txt").exists()
         other = tmp / "other.cpp"
         for i, expr in enumerate(("a >> b", "a / b", "a > b ? a : b", "*(&a)", "a++", "a << 33")):
             other.write_text('extern "C" unsigned test(unsigned a, unsigned b) { return ' + expr + '; }')

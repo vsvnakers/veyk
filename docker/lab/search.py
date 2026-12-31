@@ -87,6 +87,17 @@ def simulate(plan):
             (folder / "rtl.sha256").write_text(digest(folder / "kernel.v") + "\n")
 
 
+def scalar(pattern, text):
+    matches = re.findall(pattern, text, re.M)
+    if len(matches) != 1:
+        raise ValueError(f"expected one metric matching {pattern}")
+    return matches[0]
+
+
+def registers(synth):
+    return int(scalar(r"^\s*(\d+)\s+\S+\s+DFF_X1$", synth))
+
+
 def metrics(folder, period, limit):
     form = folder.parent
     check_form(form)
@@ -95,6 +106,9 @@ def metrics(folder, period, limit):
     timing = (folder / "timing.log").read_text()
     synth = (folder / "synth.log").read_text()
     if (info["raw_to_optimized"] != "PROVED" or info["ii"] != 1
+            or info["stages"] != int(folder.name[1:]) or not 1 <= info["latency"] <= 7
+            or digest(folder / "opt.ir") != digest(form / "opt.ir")
+            or digest(folder / "mapped.v") != (folder / "mapped.sha256").read_text().split()[0]
             or (form / "xls-check.txt").read_text().strip() != "Verified equivalent"
             or not (folder / "simulation.txt").read_text().startswith("PASS count=10225 ")
             or digest(folder / "kernel.v") != (folder / "rtl.sha256").read_text().strip()
@@ -103,11 +117,11 @@ def metrics(folder, period, limit):
             or re.search("warning|unconstrained|error", timing, re.I)
             or float((folder / "period.txt").read_text()) != period):
         raise ValueError(f"incomplete evidence for {folder}")
-    area = float(re.search(r"Chip area for module .*?: ([0-9.]+)", synth)[1])
-    slack = float(re.search(r"worst slack max ([-0-9.]+)", timing)[1])
+    area = float(scalar(r"Chip area for module .*?: ([0-9.]+)", synth))
+    slack = float(scalar(r"^worst slack max ([-0-9.]+)$", timing))
     reason = "latency" if info["latency"] > limit else "setup" if slack < 0 else "eligible"
     return dict(name=str(folder.relative_to(ROOT)), latency=info["latency"], area=area,
-                slack=slack, reason=reason, registers=int(re.search(r"(\d+) \S+\s+DFF_X1\n", synth)[1]))
+                slack=slack, reason=reason, registers=registers(synth))
 
 
 def select(rows, objective):
@@ -119,6 +133,8 @@ def select(rows, objective):
 
 
 def rank(plan):
+    for name in ("winner.txt", "results.json"):
+        (ROOT / name).unlink(missing_ok=True)
     period = float(os.environ["PERIOD"])
     limit = int(os.environ["LIMIT"])
     objective = os.environ["OBJECTIVE"]
