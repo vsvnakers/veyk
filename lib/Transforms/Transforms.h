@@ -10,7 +10,7 @@ struct Result {
   int score = 0;
   bool invalidate = false;
   unsigned width = 0, offsetMask = 0, slotMask = 0, dataSize = 0, tableSize = 0;
-  unsigned coldSites = 0, pressureSites = 0;
+  unsigned coldSites = 0, pressureSites = 0, preferred = 0;
 };
 using Transform = Result (*)(llvm::Function &, llvm::FunctionAnalysisManager &);
 Result promote(llvm::Function &, llvm::FunctionAnalysisManager &);

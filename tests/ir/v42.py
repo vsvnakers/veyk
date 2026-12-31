@@ -94,12 +94,15 @@ int main(int argc, char **argv) {
         if mode == "-fprofile-instr-generate":
             records = build("hotinline", ["hotinline"], profile)
             assert sum(r["changed"] for r in records) == 1
+            other = build("hotinline", ["hotinline"], profile, "--inline-affinity=on")
+            assert sum(r["preferred"] for r in other) == 1
+            assert not any(r["preferred"] for r in records)
             build(",".join(both), both, profile, "--cost=balanced")
             build(",".join(both), [], profile, "--cost=size")
             result = build("v4.1", ["hotlayout"], profile, "--enable=hotlayout,hotinline", "--disable=hotinline")
             assert len({r["pass"] for r in result}) == 22
     run(driver, "-O2", "-fprofile-generate", profile, "hot.c", ok=False)
-    for option in ("--pressure", "--hot-path"):
+    for option in ("--pressure", "--hot-path", "--inline-affinity", "--call-chain"):
         run(driver, "-O2", option + "=on", "hot.c", ok=False)
         run(driver, "-O2", "--passes=hotinline", option + "=bad", "hot.c", ok=False)
 
@@ -125,6 +128,10 @@ int main(int argc, char **argv) {{
     run(tools / "llvm-profdata", "merge", "sites.raw", "-o", "use.profdata")
     run(driver, "-O2", "hot.c", "-o", "ref")
     expected = run("./ref", "test").stdout
+    for chain in ("off", "on"):
+        records = build("hotlayout", ["hotlayout"], profile, "--call-chain=" + chain)
+        linked = {r["function"] for r in records if r["preferred"]}
+        assert ("sink" in linked) == (chain == "on"), records
     for cold, pressure in [(0, 0), (1, 0), (0, 1), (1, 1)]:
         opts = ["off", "on"]
         records = build("hotinline", ["hotinline"] if cold+pressure < 2 else [], profile,

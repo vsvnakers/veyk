@@ -75,6 +75,7 @@ bool hotInline(Module &m, ModuleAnalysisManager &am) {
     WeakTrackingVH inst;
     uint64_t hits;
     unsigned size;
+    bool dominant;
   };
   const auto policy = setting("VEYK_PIPELINE");
   DenseMap<Function *, Result> results;
@@ -116,12 +117,19 @@ bool hotInline(Module &m, ModuleAnalysisManager &am) {
         ++results[&f].coldSites;
         continue;
       }
-      sites.push_back({call, *hits, cost});
+      // Prefer callers that account for most of the callee's executions.
+      // This changes ranking only. Charge the full growth cost below.
+      bool dominant = policy.contains("inline-affinity") &&
+                      *hits >= divideCeil(g->getEntryCount()->getCount(), 2u);
+      sites.push_back({call, *hits, cost, dominant});
     }
   }
   // Spend the shared growth allowance on frequent, cheap sites first.
   llvm::stable_sort(sites, [](const Site &a, const Site &b) {
-    return a.hits / a.size > b.hits / b.size;
+    auto rank = [](const Site &s) {
+      return s.hits / (s.dominant ? divideCeil(s.size, 2u) : s.size);
+    };
+    return rank(a) > rank(b);
   });
   unsigned left = model.inlineBudget;
   for (auto &site : sites) {
@@ -152,6 +160,7 @@ bool hotInline(Module &m, ModuleAnalysisManager &am) {
       left -= cost;
       ++r.changed;
       r.score += cost;
+      r.preferred += site.dominant;
       fam.invalidate(*caller, PreservedAnalyses::none());
     }
   }
@@ -165,7 +174,51 @@ bool hotInline(Module &m, ModuleAnalysisManager &am) {
   return left != model.inlineBudget;
 }
 
-bool hotLayout(Module &m, ModuleAnalysisManager &) {
+namespace {
+// Grow a hot trace from each remaining root. Follow the most frequently
+// executed direct call, skipping fixed-layout functions and cycles.
+void cluster(SmallVectorImpl<Function *> &ranked, FunctionAnalysisManager &fam,
+             SmallPtrSetImpl<Function *> &followers) {
+  SmallPtrSet<Function *, 32> remaining(ranked.begin(), ranked.end());
+  SmallVector<Function *> order;
+  for (auto *root : ranked) {
+    Function *f = root;
+    while (f && remaining.erase(f)) {
+      order.push_back(f);
+      if (root != f)
+        followers.insert(f);
+      if (f->hasComdat())
+        break;
+      auto &bfi = fam.getResult<BlockFrequencyAnalysis>(*f);
+      Function *next = nullptr;
+      uint64_t best = 0;
+      DenseMap<Function *, uint64_t> calls;
+      for (auto &bb : *f) {
+        auto count = bfi.getBlockProfileCount(&bb);
+        if (!count || !*count)
+          continue;
+        for (auto &i : bb) {
+          auto *call = dyn_cast<CallBase>(&i);
+          auto *g = call ? call->getCalledFunction() : nullptr;
+          if (!g || !remaining.contains(g) || g->hasComdat())
+            continue;
+          auto &weight = calls[g];
+          weight = SaturatingAdd(weight, *count);
+          if (weight > best && weight >= 1024 &&
+              weight >= divideCeil(g->getEntryCount()->getCount(), 4u)) {
+            best = weight;
+            next = g;
+          }
+        }
+      }
+      f = next;
+    }
+  }
+  ranked.assign(order.begin(), order.end());
+}
+} // namespace
+
+bool hotLayout(Module &m, ModuleAnalysisManager &am) {
   Durations times;
   bool timing = setting("VEYK_REPORT") == "1";
   const bool profile = ProfileSummaryInfo(m).hasInstrumentationProfile();
@@ -188,6 +241,12 @@ bool hotLayout(Module &m, ModuleAnalysisManager &) {
   llvm::stable_sort(ranked, [](Function *a, Function *b) {
     return a->getEntryCount()->getCount() > b->getEntryCount()->getCount();
   });
+  SmallPtrSet<Function *, 32> followers;
+  if (setting("VEYK_PIPELINE").contains("call-chain")) {
+    auto &fam =
+        am.getResult<FunctionAnalysisManagerModuleProxy>(m).getManager();
+    cluster(ranked, fam, followers);
+  }
   // COMDATs may be aligned, but their final placement belongs to the linker.
   bool changed = false;
   for (auto *f : ranked) {
@@ -199,7 +258,9 @@ bool hotLayout(Module &m, ModuleAnalysisManager &) {
         fs.splice(fs.end(), fs, f->getIterator());
         r.changed = 1;
       }
-      if (left >= 31 && f->getAlign().valueOrOne() < Align(32)) {
+      r.preferred = followers.contains(f);
+      if (!r.preferred && left >= 31 &&
+          f->getAlign().valueOrOne() < Align(32)) {
         f->setAlignment(Align(32));
         left -= 31;
         r.changed = 1;

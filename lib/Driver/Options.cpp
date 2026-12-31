@@ -132,6 +132,16 @@ Plan planCompilation(std::span<const std::string_view> args) {
         value = arg.substr(prefix.size());
         return true;
       };
+      if (option("--inline-affinity=", plan.affinity)) {
+        if (!isOneOf(plan.affinity, {"on", "off"}))
+          throw std::invalid_argument("expected --inline-affinity=on|off");
+        continue;
+      }
+      if (option("--call-chain=", plan.chains)) {
+        if (!isOneOf(plan.chains, {"on", "off"}))
+          throw std::invalid_argument("expected --call-chain=on|off");
+        continue;
+      }
       if (option("--hot-path=", plan.hotPath)) {
         if (!isOneOf(plan.hotPath, {"on", "off"}))
           throw std::invalid_argument("expected --hot-path=on|off");
@@ -327,7 +337,10 @@ Plan planCompilation(std::span<const std::string_view> args) {
       (!plan.thin || plan.cache.find(',') != std::string::npos))
     throw std::invalid_argument(
         "--thin-cache requires -flto=thin and a path without commas");
-  if ((plan.hotPath == "on" || plan.pressure == "on") &&
+  if (plan.chains == "on" && !plan.enabled.contains("hotlayout") && hasSource)
+    throw std::invalid_argument("--call-chain requires --enable=hotlayout");
+  if ((plan.hotPath == "on" || plan.pressure == "on" ||
+       plan.affinity == "on") &&
       !plan.enabled.contains("hotinline") && hasSource)
     throw std::invalid_argument("inlining policy requires --enable=hotinline");
   if (!plan.gather.empty() && !plan.enabled.contains("gather") && hasSource)

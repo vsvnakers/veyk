@@ -1,0 +1,96 @@
+"""Replay the V4.2 FE profiles on the same paths with an independent consumer."""
+import csv
+import json
+from pathlib import Path
+import random
+import sys
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "v41"))
+import paired
+from library import projects, digest
+
+run = paired.run
+driver, output = map(Path, sys.argv[1:3])
+variants = ["clang", "base", "affinity", "chain", "both"]
+
+
+def build():
+    rows = []
+    for name, (directory, source, client, pin) in projects.SOURCES.items():
+        pkg = Path("/opt/veyk") / (name + ".zip")
+        if digest(pkg) != pin:
+            raise ValueError(name)
+        work = Path("/tmp/bench/v41") / name
+        work.mkdir(parents=True)
+        with zipfile.ZipFile(pkg) as archive:
+            archive.extractall(work)
+        lib = work / directory
+        profile = ROOT / "reference/v42-linux-aarch64/v41" / name / "train.profdata"
+        cpp = name == "fmt"
+        flags = ["-O2", "-I", lib / "include", "-std=c++20"] if cpp else [
+            "-O2", "-I", lib, "-std=c17", "-DSQLITE_THREADSAFE=0", "-DSQLITE_OMIT_LOAD_EXTENSION"]
+        clang = "clang++-18" if cpp else "clang-18"
+        veyk = driver.with_name("veyk++") if cpp else driver
+        run(clang, *flags, "-c", projects.HERE / client, "-o", work / "user.o")
+        run("clang-18", "-std=c17", "-O2", f"-DBATCH={paired.BATCH[name]}",
+            "-c", ROOT / "batch.c", "-o", work / "batch.o")
+        target = output / "bin" / name
+        target.mkdir(parents=True)
+        for v in variants:
+            cc = [clang] if v == "clang" else [veyk, "--passes=hotinline,hotlayout", "--opt-report",
+                  "--inline-affinity=" + ("on" if v in ("affinity", "both") else "off"),
+                  "--call-chain=" + ("on" if v in ("chain", "both") else "off")]
+            p = run(*cc, *flags, "-fprofile-instr-use=" + str(profile), "-c", lib / source, "-o", work / "lib.o")
+            if "warning:" in p.stderr:
+                raise ValueError(p.stderr[-500:])
+            records = [json.loads(x[9:]) for x in p.stderr.splitlines() if x.startswith("veyk-opt ")]
+            counts = [sum(r[k] for r in records if r["pass"] == rule)
+                      for rule, k in [("hotinline", "changed"), ("hotinline", "preferred"), ("hotlayout", "preferred")]]
+            app = target / v
+            run(clang, work / "lib.o", work / "user.o", "-lm", work / "batch.o", "-Wl,--wrap=main", "-o", app)
+            size = next(s.split()[1] for s in run("size", "-A", app).stdout.splitlines() if s.startswith(".text "))
+            rows.append([name, v, digest(profile), *counts, size, digest(app)])
+            print(name, v, counts, size, flush=True)
+    with (output / "sizes.csv").open("w") as stream:
+        writer = csv.writer(stream, lineterminator="\n")
+        writer.writerow("case,variant,profile_sha256,inlined,dominant,followers,text,elf_sha256".split(","))
+        writer.writerows(rows)
+
+
+def measure(label, seed):
+    rng = random.Random(seed)
+    with (output / "sizes.csv").open() as f:
+        hashes = {(r["case"], r["variant"]): r["elf_sha256"] for r in csv.DictReader(f)}
+    with (output / (label + ".csv")).open("x") as samples:
+        log = csv.writer(samples, lineterminator="\n")
+        log.writerow("case,round,position,variant,calls,signature,wall_ns,cpu_ns".split(","))
+        for name in projects.SOURCES:
+            expected = projects.reference(name)
+            paths = {v: output / "bin" / name / v for v in variants}
+            for v, path in paths.items():
+                if digest(path) != hashes[name, v]:
+                    raise ValueError("program changed")
+            # One warmup and six shuffled Latin squares. Every variant runs
+            # six times in each position, using the same uninstrumented client.
+            orders = [variants[:]]
+            for _ in range(6):
+                row = variants[:]
+                rng.shuffle(row)
+                for i in rng.sample(range(len(row)), len(row)):
+                    orders.append(row[i:] + row[:i])
+            for r, order in enumerate(orders):
+                for pos, v in enumerate(order):
+                    p = run(paths[v])
+                    if p.stdout.splitlines() != [expected] * paired.BATCH[name]:
+                        raise ValueError((name, v, r, p.stdout[:120]))
+                    wall, cpu = map(int, p.stderr.split())
+                    log.writerow([name, r, pos, v, paired.BATCH[name], expected, wall, cpu])
+
+
+if sys.argv[3] == "build":
+    output.mkdir()
+    build()
+else:
+    measure(sys.argv[3], int(sys.argv[4]))

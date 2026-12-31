@@ -49,8 +49,10 @@ void report(Function &f, StringRef name, Result r, int64_t micros) {
   }
   if (name == "prefix")
     record["stack_bytes"] = r.changed ? 4 * (r.lanes + 1) : 0;
-  if (name == "hotinline" || name == "hotlayout")
+  if (name == "hotinline" || name == "hotlayout") {
+    record["preferred"] = r.preferred;
     record["budget_used"] = r.score;
+  }
   errs() << "veyk-opt " << json::Value(std::move(record)) << "\n";
 }
 } // namespace veyk

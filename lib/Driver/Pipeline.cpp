@@ -128,6 +128,10 @@ void configurePipeline(const Plan &plan, Command &cmd, std::string_view self) {
     cmd.pipeline += ",original-stencil";
   if (!plan.cost.empty() && plan.cost != "balanced")
     cmd.pipeline += ",cost-" + plan.cost;
+  if (plan.affinity == "on")
+    cmd.pipeline += ",inline-affinity";
+  if (plan.chains == "on")
+    cmd.pipeline += ",call-chain";
   if (plan.hotPath == "on")
     cmd.pipeline += ",hot-path";
   if (plan.pressure == "on")

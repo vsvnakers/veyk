@@ -34,6 +34,8 @@ Optional LLVM 18 optimizations (-O1 or higher)
   LIST: ssa,fold,algebra,cfg,cse,load,dce,licm,reduce,
         mem,loadlicm,unroll,fuse,interchange,tile,inline,specialize,ring,stencil,
         gather,coldsize,prefix,hotinline,hotlayout
+  --inline-affinity=on|off        Prioritize dominant hotinline sites
+  --call-chain=on|off             Cluster frequent hotlayout call edges
   --hot-path=on|off               Filter infrequent hotinline paths
   --pressure=on|off               Limit estimated live values at hotinline sites
   --gather=walk|wide              Four or eight index reads per step
