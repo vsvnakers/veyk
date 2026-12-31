@@ -41,6 +41,23 @@ jobs:
           cmake --build --preset "$PRESET"
       - name: Test
         run: ctest --preset "$PRESET" --no-tests=error --parallel 4
+      - name: Check CMake 3.20 and 4.5 consumers
+        if: runner.os == 'Linux' && matrix.preset == 'dev'
+        run: |
+          # Keep the runner's default CMake for the full suite above.
+          # The pinned wheels below are for Linux x86-64 only.
+          check_cmake_consumer() {
+            local root="$RUNNER_TEMP/cmake-$1"
+            echo "cmake==$1 --hash=sha256:$2" > "$root.txt"
+            python3 -m pip install --only-binary=:all: --no-deps --require-hashes \
+              --target "$root" -r "$root.txt"
+            local binary_dir="$root/cmake/data/bin"
+            "$binary_dir/cmake" --version
+            PATH="$binary_dir:$PATH" "$binary_dir/ctest" --preset "$PRESET" \
+              --no-tests=error -R '^host\.cmake_consumer$'
+          }
+          check_cmake_consumer 3.20.5 6c66b37e20246daf01886ee42287f27b182aac0dddd397a370e0988406fc3bf9
+          check_cmake_consumer 4.5.1 05f9049726eea26e73392069898c454035e0e27b81a0b17bbaab92250e38fe08
       - name: Annotate failed CTest cases
         if: failure()
         run: |
