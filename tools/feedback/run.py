@@ -75,9 +75,38 @@ def choose(baseline, rows, growth, latency):
     return min(qualified, key=lambda r: (-r["routed"]["setup_ns"], r["area_um2"], r["name"]))["name"]
 
 
+def retry(rows):
+    # Only spend another route on candidates now limited by the interface.
+    return [r["name"] for r in rows if r["routed"]["end"]["name"] == "in_ready"
+            and r["routed"]["start"]["name"] in ("rst", "out_ready")
+            and r["reason"] not in ("routing", "hold", "latency")]
+
+
+def finalize(root, growth, latency):
+    primary = read(root / "loop/plan.json")
+    rows = []
+    for folder in ("loop", "isolated"):
+        if not (root / folder).exists():
+            continue
+        plan = read(root / folder / "plan.json")
+        require(plan["report_sha256"] == primary["report_sha256"] and
+                plan["baseline"] == primary["baseline"], "mixed baseline conditions")
+        for name in plan["cuts"]:
+            row = evidence(root / folder / name)
+            row["name"] = f"{folder}/{name}"
+            row["isolate"] = plan["isolate"]
+            rows.append(row)
+    selected = choose(primary["baseline"], rows, growth, latency)
+    result = dict(selected=selected, max_growth=growth, max_latency=latency, candidates=rows)
+    write(root / "result.json", result)
+    rtl = root / ("loop/reference.v" if selected == "baseline" else selected + "/kernel.v")
+    (root / "selected.v").write_bytes(rtl.read_bytes())
+    print("Selected", selected, sha(rtl.read_bytes()))
+
+
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("stage", choices=["prepare", "prove", "gate", "select"])
+    p.add_argument("stage", choices=["prepare", "prove", "gate", "select", "retry", "final"])
     p.add_argument("--out", type=Path, default=Path("/out/loop"))
     p.add_argument("--baseline", type=Path, default=BASE)
     p.add_argument("--cuts", choices=["mul,pair", "mul", "pair", "off"], default="mul,pair")
@@ -87,6 +116,11 @@ def main():
     p.add_argument("--latency", type=int, default=3)
     args = p.parse_args()
     out = args.out.resolve()
+    if args.stage == "final":
+        return finalize(out.parent, args.growth, args.latency)
+    if args.stage == "retry":
+        print(",".join(retry(read(out / "decision.json")["candidates"])))
+        return
     if args.stage == "prepare":
         cuts = [] if args.cuts == "off" else args.cuts.split(",")
         plan = prepare(args.baseline, out, cuts, bool(args.isolate), args.guard)

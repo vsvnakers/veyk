@@ -22,16 +22,28 @@ native_stage() {
 backend() {
   run_lab --platform linux/amd64 --entrypoint /bin/bash -e PERIOD=2.0 -e BUFFER=1 \
     -e KMP_AFFINITY=disabled -e KMP_TOPOLOGY_METHOD=flat -e OMP_NUM_THREADS=4 \
-    -w /out/loop "$orfs" /src/docker/lab/feedback-native.sh "$1" $cuts
+    -w "/out/$folder" "$orfs" /src/docker/lab/feedback-native.sh "$1" $cuts
 }
-cuts=$(native_stage prepare --baseline /baseline --cuts "${CUTS:-mul,pair}" \
-  --isolate "${ISOLATE:-0}" --guard "${GUARD:-0.15}")
-if [ -n "$cuts" ]; then
-  echo "Cuts: $cuts"
-  backend extract
-  native_stage prove
-  backend map
-  native_stage gate
-  backend route
-fi
-native_stage select --growth "${GROWTH:-0.20}" --latency "${LATENCY:-3}"
+round() {
+  folder=$1
+  cuts=$(native_stage prepare --out "/out/$folder" --baseline /baseline \
+    --cuts "$2" --isolate "$3" --guard "${GUARD:-0.15}")
+  if [ -n "$cuts" ]; then
+    echo "Cuts ($folder): $cuts"
+    backend extract
+    native_stage prove --out "/out/$folder"
+    backend map
+    native_stage gate --out "/out/$folder"
+    backend route
+  fi
+  native_stage select --out "/out/$folder" --growth "${GROWTH:-0.20}" --latency "${LATENCY:-3}"
+}
+case "${ISOLATE:-auto}" in
+  auto)
+    round loop "${CUTS:-mul,pair}" 0
+    retry=$(native_stage retry)
+    if [ -n "$retry" ]; then round isolated "$retry" 1; fi ;;
+  0|1) round loop "${CUTS:-mul,pair}" "$ISOLATE" ;;
+  *) exit 2 ;;
+esac
+native_stage final --growth "${GROWTH:-0.20}" --latency "${LATENCY:-3}"
