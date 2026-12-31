@@ -1,4 +1,4 @@
-# Reproducible Docker builds for Veyk V3, V2 and V1
+# Reproducible Docker builds for Veyk V4, V3, V2 and V1
 
 [Home](../README.md) | [V3 guide](../docs/v3.md) | [V2 guide](../docs/v2.md) | [V1 guide](../docs/v1.md) | [Benchmark methods](../benchmarks/README.md)
 
@@ -10,6 +10,10 @@ cd veyk
 ./docker/v3.sh build
 VEYK_OFFLINE=1 VEYK_REPEAT=3 ./docker/v3.sh all
 ~~~
+
+## V4 circular loops
+
+Run `./docker/v4.sh all` for the 19-pass suite. It uses the same pinned image as V3. The V4 matrix has 516 configurations. It also runs the V3 project and feedback checks with the current pipeline, and adds a separate V3 configuration to the project builds. The [V4 probes](../benchmarks/v4/) record paired timings, symbol sizes and scalar and vector element counts under `bench/v4/`. Counters only run in a separate build. The paired study always uses 21 measured rounds per case, including when CI sets `VEYK_REPEAT=1` for the main matrix.
 
 ## V3 plugin, library builds and profile feedback
 

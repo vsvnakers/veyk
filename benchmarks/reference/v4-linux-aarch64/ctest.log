@@ -1,0 +1,118 @@
+[OUTPUT]
+Internal ctest changing into directory: /tmp/veyk
+
+[HANDLER_OUTPUT]
+Test project /tmp/veyk
+
+      Start  1: driver.options
+      Start  2: driver.help_version
+      Start  3: driver.pass_controls
+      Start  4: driver.invalid_options
+ 1/50 Test  #1: driver.options ...................   Passed    0.00 sec
+      Start  5: driver.missing_compiler
+ 2/50 Test  #2: driver.help_version ..............   Passed    0.06 sec
+      Start  6: driver.recursive_compiler
+ 3/50 Test  #5: driver.missing_compiler ..........   Passed    0.07 sec
+      Start  7: driver.dry_run
+ 4/50 Test  #3: driver.pass_controls .............   Passed    0.07 sec
+      Start  8: driver.argv_boundaries
+ 5/50 Test  #4: driver.invalid_options ...........   Passed    0.09 sec
+      Start  9: driver.xlinker
+ 6/50 Test  #6: driver.recursive_compiler ........   Passed    0.04 sec
+      Start 10: driver.child_status
+ 7/50 Test  #7: driver.dry_run ...................   Passed    0.05 sec
+      Start 11: driver.language_probe
+ 8/50 Test  #8: driver.argv_boundaries ...........   Passed    0.06 sec
+      Start 12: driver.failed_outputs
+ 9/50 Test #11: driver.language_probe ............   Passed    0.06 sec
+      Start 13: driver.child_signal
+10/50 Test #10: driver.child_status ..............   Passed    0.08 sec
+      Start 14: driver.spawn_failure
+11/50 Test  #9: driver.xlinker ...................   Passed    0.11 sec
+      Start 15: host.linker_depfile
+12/50 Test #12: driver.failed_outputs ............   Passed    0.07 sec
+      Start 16: host.doctor
+13/50 Test #14: driver.spawn_failure .............   Passed    0.03 sec
+      Start 17: host.c17
+14/50 Test #13: driver.child_signal ..............   Passed    0.05 sec
+      Start 18: host.cxx20
+15/50 Test #16: host.doctor ......................   Passed    0.08 sec
+      Start 19: host.phases
+16/50 Test #17: host.c17 .........................   Passed    0.09 sec
+      Start 20: host.separate_link
+17/50 Test #19: host.phases ......................   Passed    0.10 sec
+      Start 21: host.multi_file
+18/50 Test #15: host.linker_depfile ..............   Passed    0.21 sec
+      Start 22: host.diagnostics
+19/50 Test #20: host.separate_link ...............   Passed    0.15 sec
+      Start 23: host.cmake_consumer
+20/50 Test #22: host.diagnostics .................   Passed    0.07 sec
+      Start 24: host.depfile
+21/50 Test #24: host.depfile .....................   Passed    0.07 sec
+      Start 25: host.failed_link
+22/50 Test #21: host.multi_file ..................   Passed    0.16 sec
+      Start 26: host.debug_rebuild
+23/50 Test #18: host.cxx20 .......................   Passed    0.35 sec
+      Start 27: host.protect_source
+24/50 Test #27: host.protect_source ..............   Passed    0.06 sec
+      Start 28: host.external_archive
+25/50 Test #25: host.failed_link .................   Passed    0.10 sec
+      Start 29: rv64.virt
+26/50 Test #26: host.debug_rebuild ...............   Passed    0.15 sec
+      Start 30: ir.ssa
+27/50 Test #30: ir.ssa ...........................   Passed    0.05 sec
+      Start 31: ir.fold
+28/50 Test #31: ir.fold ..........................   Passed    0.04 sec
+      Start 32: ir.algebra
+29/50 Test #32: ir.algebra .......................   Passed    0.07 sec
+      Start 33: ir.cfg
+30/50 Test #28: host.external_archive ............   Passed    0.27 sec
+      Start 34: ir.cse
+31/50 Test #33: ir.cfg ...........................   Passed    0.08 sec
+      Start 35: ir.load
+32/50 Test #34: ir.cse ...........................   Passed    0.04 sec
+      Start 36: ir.dce
+33/50 Test #35: ir.load ..........................   Passed    0.05 sec
+      Start 37: ir.licm
+34/50 Test #36: ir.dce ...........................   Passed    0.06 sec
+      Start 38: ir.reduce
+35/50 Test #37: ir.licm ..........................   Passed    0.05 sec
+      Start 39: ir.differential
+36/50 Test #29: rv64.virt ........................   Passed    0.39 sec
+      Start 40: v4.ring
+37/50 Test #38: ir.reduce ........................   Passed    0.04 sec
+      Start 41: v3.mem
+38/50 Test #41: v3.mem ...........................   Passed    0.04 sec
+      Start 42: v3.loadlicm
+39/50 Test #42: v3.loadlicm ......................   Passed    0.03 sec
+      Start 43: v3.inline
+40/50 Test #43: v3.inline ........................   Passed    0.04 sec
+      Start 44: v3.specialize
+41/50 Test #44: v3.specialize ....................   Passed    0.05 sec
+      Start 45: v3.unroll
+42/50 Test #23: host.cmake_consumer ..............   Passed    1.02 sec
+      Start 46: v3.fuse
+43/50 Test #45: v3.unroll ........................   Passed    0.31 sec
+      Start 47: v3.interchange
+44/50 Test #46: v3.fuse ..........................   Passed    0.29 sec
+      Start 48: v3.tile
+45/50 Test #47: v3.interchange ...................   Passed    0.31 sec
+      Start 49: v3.reduction
+46/50 Test #48: v3.tile ..........................   Passed    0.31 sec
+      Start 50: v3.profile
+47/50 Test #40: v4.ring ..........................   Passed    1.23 sec
+48/50 Test #49: v3.reduction .....................   Passed    0.60 sec
+49/50 Test #50: v3.profile .......................   Passed    0.50 sec
+50/50 Test #39: ir.differential ..................   Passed    2.03 sec
+
+100% tests passed, 0 tests failed out of 50
+
+Label Time Summary:
+driver    =   0.83 sec*proc (14 tests)
+host      =   2.89 sec*proc (14 tests)
+ir        =   2.50 sec*proc (10 tests)
+rv64      =   0.39 sec*proc (1 test)
+v3        =   2.48 sec*proc (10 tests)
+v4        =   1.23 sec*proc (1 test)
+
+Total Test time (real) =   3.07 sec

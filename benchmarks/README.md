@@ -1,5 +1,9 @@
 # Compiler benchmarks and correctness checks
 
+## V4 loop and reduction experiments
+
+Run `VEYK_REPEAT=3 ./docker/v4.sh all` for the current suite. See [V4 results](reference/v4-linux-aarch64/README.md) for measurement details, including code growth. Use `./docker/v3.sh all` for the earlier 17-pass group. The original V3 [matrix script](reference/v3-linux-aarch64/matrix.py.txt) is archived so the V3 manifest hashes remain verifiable.
+
 ## V3.9 comparisons for 17 optimization passes
 
 [Results and regressions](reference/v3-linux-aarch64/README.md) | [Pass options and decisions](../docs/v3.md) | [Docker setup](../docker/README.md)
