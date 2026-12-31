@@ -28,7 +28,7 @@ docker run --rm --network none --platform linux/amd64 --user "$(id -u):$(id -g)"
   test -s /out/control/bug.vcd
   openroad -no_init -no_splash -threads 4 -exit /src/docker/lab/route.tcl >route.log 2>&1
   test -s routed.spef
-  test -f drc.rpt && test ! -s drc.rpt || exit 1
-  tail -2 route.log
-  grep "^worst slack" route.log | tail -2 | awk "NF == 4 && \$4 >= 0 {n++} END {exit n != 2}"
 '
+native=$(awk '$1=="native"{print $2}' "$out/images.txt")
+docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/tmp \
+  -v "$PWD:/src:ro" -v "$out:/out" "$native" python3 -B /src/docker/lab/search.py feedback

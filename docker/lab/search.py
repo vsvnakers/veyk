@@ -152,6 +152,46 @@ def select(rows, objective):
     return min(feasible, key=key)["name"] if feasible else None
 
 
+def trace(kernel, netlist, timing):
+    """Recover available XLS node names. Physical optimization may rename cells."""
+    def endpoint(label):
+        name = scalar(r"^" + label + r": (\S+)", timing)
+        item = dict(name=name)
+        cell = re.search(r"\bDFF_X1\s+" + re.escape(name) + r"\s+\(([^;]+)\);", netlist)
+        if not cell:
+            return item
+        q = re.search(r"\.Q\(([^)]+)\)", cell[1])
+        if not q:
+            return item
+        item["net"] = q[1]
+        found = re.search(r"\bp\d+_v(\d+)_", q[1])
+        node = int(found[1]) if found else kernel["result"] if q[1].startswith("out[") else None
+        if node is not None and node < len(kernel["nodes"]):
+            item.update(node=node, source_line=kernel["nodes"][node]["line"])
+        return item
+    return dict(start=endpoint("Startpoint"), end=endpoint("Endpoint"),
+                setup_ns=float(scalar(r"^worst slack max ([-0-9.]+)$", timing)))
+
+
+def feedback(plan):
+    winner = (ROOT / "winner.txt").read_text().strip()
+    if winner not in {f"{n}/s{s}" for n in plan["forms"] for s in plan["stages"]}:
+        raise ValueError("invalid finalist")
+    d = ROOT / winner
+    kernel = read(d.parent / "kernel.json")
+    netlist = (d / "mapped.v").read_text()
+    before, after = (d / "route.log").read_text().split("ROUTED_TIMING\n")
+    result = dict(winner=winner, mapped=trace(kernel, netlist, before),
+                  routed=trace(kernel, netlist, after),
+                  hold_ns=float(scalar(r"^worst slack min ([-0-9.]+)$", after)),
+                  area_um2=int(scalar(r"^Design area (\d+) um\^2", after)),
+                  drc_bytes=(d / "drc.rpt").stat().st_size)
+    write(ROOT / "feedback.json", result)
+    print(json.dumps(result))
+    if result["drc_bytes"] or min(result["hold_ns"], result["routed"]["setup_ns"]) < 0:
+        raise ValueError("physical recheck failed")
+
+
 def rank(plan):
     for name in ("winner.txt", "results.json"):
         (ROOT / name).unlink(missing_ok=True)
@@ -176,4 +216,5 @@ if __name__ == "__main__":
         smoke = "smoke" in sys.argv
         prepare(["both"] if smoke else list(FORMS), [2] if smoke else [1, 2, 3])
     else:
-        {"lower": lower, "simulate": simulate, "gate": gate, "rank": rank}[action](read(ROOT / "plan.json"))
+        actions = {"lower": lower, "simulate": simulate, "gate": gate, "rank": rank, "feedback": feedback}
+        actions[action](read(ROOT / "plan.json"))
