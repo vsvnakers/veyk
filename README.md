@@ -1,12 +1,12 @@
 # Veyk
 
-Veyk is an independent C++20 compiler project for native C/C++ and bare-metal RV64IMC. **V4 provides 19 opt-in LLVM 18 transformations** covering scalar simplification, SSA, memory accesses, loop restructuring and interprocedural optimization. Native builds can use instrumentation PGO and ThinLTO. Clang handles the frontend and LLVM provides the standard pipeline and code generation. The default driver keeps all Veyk passes off.
+Veyk is an independent C++20 compiler project for native C/C++ and bare-metal RV64IMC. **V4.1 provides 21 opt-in LLVM 18 transformations** covering scalar simplification, SSA, memory accesses, loop restructuring and interprocedural optimization. Native builds can use instrumentation PGO and ThinLTO. Clang handles the frontend and LLVM provides the standard pipeline and code generation. The default driver keeps all Veyk passes off.
 
-## Try the V4 optimizer
+## Try the V4.1 optimizer
 
-V4 adds separate AArch64 passes for circular indexing and three-point stencils. Both split a loop into contiguous segments before LLVM vectorization. Use `--passes=ring` or `--passes=stencil` to enable one pass. `--passes=v3` keeps the previous 17-pass selection. The new `--reduction=compact` policy requires the `reduce` pass and is opt-in even with `--passes=all`.
+On AArch64, `--passes=stencil` processes groups of eight interior elements and handles wrapping edges separately. `--passes=gather` advances the index pointer in four-element steps. With an instrumentation profile, `--passes=coldsize` optimizes eligible functions with zero recorded entries for size. Use `--passes=v4` for the earlier 19 passes and the original stencil algorithm, or `--passes=v3` for the 17-pass group.
 
-[Implementation and limitations](docs/v4.md) | [Measurements and raw data](benchmarks/reference/v4-linux-aarch64/README.md)
+[Implementation and limitations](docs/v4.1.md) | [Measurements and raw data](benchmarks/reference/v41-linux-aarch64/README.md)
 
 ~~~sh
 git clone --branch dev https://github.com/vsvnakers/veyk.git
@@ -15,7 +15,7 @@ cd veyk
 VEYK_OFFLINE=1 VEYK_REPEAT=3 ./docker/v4.sh all
 ~~~
 
-The Docker workflow builds the plugin, runs IR and runtime checks, and compares GCC, Clang and Veyk on native Linux and RV64 QEMU. It also builds SQLite and fmt, checks profile and ThinLTO combinations and measures reduction policies across 16 input distributions and sizes. Results stay under `build/docker/`. See [switches and examples](docs/v4.md), [reproduction instructions](docker/README.md) and [measurements and limitations](benchmarks/reference/v4-linux-aarch64/README.md).
+The Docker workflow builds the plugin, runs IR and runtime checks, and compares GCC, Clang and Veyk on native Linux and RV64 QEMU. It also builds SQLite and fmt, checks profile and ThinLTO combinations and measures reduction policies across 16 input distributions and sizes. Results stay under `build/docker/`. See [switches and examples](docs/v4.1.md), [reproduction instructions](docker/README.md) and [measurements and limitations](benchmarks/reference/v41-linux-aarch64/README.md).
 
 ~~~sh
 # In a build configured with -DVEYK_ENABLE_LLVM=ON and matching Clang 18
@@ -68,6 +68,7 @@ From the checkout, run `./docker/run.sh all`. This builds an Ubuntu image and ru
 
 ## Documentation
 
+- [V4.1 stencil, gather and profile-based code size](docs/v4.1.md)
 - [V4 circular loops and reduction policies](docs/v4.md)
 - [V3.0-V3.9 optimizations, PGO and ThinLTO](docs/v3.md)
 - [V3 benchmarks, regressions and limitations](benchmarks/reference/v3-linux-aarch64/README.md)
@@ -79,4 +80,4 @@ From the checkout, run `./docker/run.sh all`. This builds an Ubuntu image and ru
 - [Development roadmap and milestones](docs/roadmap.md)
 - [Optional hardware synthesis and physical evaluation](docs/hardware.md)
 
-Development and pull requests target `dev`. The `main` branch currently contains only the project introduction.
+Development and pull requests target `dev`. The `main` branch contains a separate snapshot. Benchmark comparisons stay on `dev`.

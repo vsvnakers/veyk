@@ -1,19 +1,25 @@
-# Reproducible Docker builds for Veyk V4, V3, V2 and V1
+# Reproducible Docker builds for Veyk V4.1, V3, V2 and V1
 
-[Home](../README.md) | [V3 guide](../docs/v3.md) | [V2 guide](../docs/v2.md) | [V1 guide](../docs/v1.md) | [Benchmark methods](../benchmarks/README.md)
+[Home](../README.md) | [V4.1 guide](../docs/v4.1.md) | [V3 guide](../docs/v3.md) | [V2 guide](../docs/v2.md) | [V1 guide](../docs/v1.md) | [Benchmark methods](../benchmarks/README.md)
 
 Run the commands from the repository root. The host needs Git, Docker and a POSIX shell. The first build downloads Ubuntu and the toolchain. Veyk source stays in your checkout. At runtime the container has no network access, runs with your UID and GID, mounts the checkout read-only, builds in a temporary directory and saves reports in a separate output directory.
 
 ~~~sh
 git clone --branch dev https://github.com/vsvnakers/veyk.git
 cd veyk
-./docker/v3.sh build
-VEYK_OFFLINE=1 VEYK_REPEAT=3 ./docker/v3.sh all
+./docker/v4.sh build
+VEYK_OFFLINE=1 VEYK_REPEAT=3 ./docker/v4.sh all
 ~~~
+
+## V4.1 kernels and library profiles
+
+Run `./docker/v4.sh test` for the plugin and regression suite. Run `./docker/v4.sh all` for the full 21-pass matrix and [V4.1 measurements](../benchmarks/reference/v41-linux-aarch64/README.md). The 564 configurations include separate runs with each pass enabled or disabled. The V4.1 probes add a second set of paired timings for the kernels and libraries, plus five stencil lengths. The library study uses a common Clang client, separate training inputs, four PGO configurations per library, and a check of zero-entry selections. When `VEYK_REPEAT` exceeds 1, the runner also verifies each linked ELF hash and repeats the paired study with a second shuffle seed. The generated profiles, counts, symbol tables, code sizes and samples are under `bench/v41/`. Generate and merge raw profiles inside the container's temporary filesystem before exporting them. Large raw files can be truncated on a shared mount.
+
+The image is the existing `veyk-v3:llvm18` image. The export and restore commands below work for V4.1 too. Run `VEYK_OFFLINE=1 ./docker/v4.sh test` after restoring it.
 
 ## V4 circular loops
 
-Run `./docker/v4.sh all` for the 19-pass suite. It uses the same pinned image as V3. The V4 matrix has 516 configurations. It also runs the V3 project and feedback checks with the current pipeline, and adds a separate V3 configuration to the project builds. The [V4 probes](../benchmarks/v4/) record paired timings, symbol sizes and scalar and vector element counts under `bench/v4/`. Counters only run in a separate build. The paired study always uses 21 measured rounds per case, including when CI sets `VEYK_REPEAT=1` for the main matrix.
+For the original 19-pass suite use commit `519ea3e` and run `./docker/v4.sh all`. It uses the same pinned image as V3. That matrix has 516 configurations. It also runs the V3 project and feedback checks with the current pipeline, and adds a separate V3 configuration to the project builds. The [V4 probes](../benchmarks/v4/) record paired timings, symbol sizes and scalar and vector element counts under `bench/v4/`. Counters only run in a separate build. The paired study always uses 21 measured rounds per case, including when CI sets `VEYK_REPEAT=1` for the main matrix.
 
 ## V3 plugin, library builds and profile feedback
 

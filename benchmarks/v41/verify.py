@@ -1,16 +1,20 @@
 """Recompute V4.1 paired speedups and validate every sample offline."""
+import argparse
 import csv
 from hashlib import sha256
 import json
 from pathlib import Path
 import random
 from statistics import median
-import sys
 
 from paired import BATCH, PGO, ROUNDS, VARIANTS, projects
 from library import train_reference
 
-base = Path(sys.argv[1])
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("base", type=Path)
+parser.add_argument("--replay", action="store_true")
+args = parser.parse_args()
+base = args.base
 out = base / "v41"
 rng = random.Random(410)
 
@@ -36,7 +40,7 @@ meta = json.loads((base / "manifest.json").read_text())
 refs = meta["reference"]
 matrix = table(base / "results.csv", "target case variant")
 target, = {t for t, _, _ in matrix if t.endswith("-native")}
-data = table(out / "paired.csv", "case variant round")
+data = table(out / ("replay.csv" if args.replay else "paired.csv"), "case variant round")
 sizes = table(out / "sizes.csv", "case variant")
 profiles = table(out / "profile.csv", "project variant")
 cold = table(out / "cold.csv", "project function")
@@ -52,6 +56,15 @@ for name, variants in VARIANTS.items():
         require(max(int(r["entries"]) for r in counts) > 0, "missing training counts")
         hits = sum(n == name for n, _ in cold)
         require(hits > 0, "cold pass inactive")
+        entries = {r["function"].rsplit(":", 1)[-1]: int(r["entries"]) for r in counts}
+        require(all(entries.get(fn) == 0 for n, fn in cold if n == name), "unexpected cold selection")
+        symbols = out / (name + "-symbols.csv")
+        if symbols.exists():
+            names = table(symbols, "function")
+            require(all(names[fn,]["training_entries"] == str(num) for fn, num in entries.items()),
+                    "profile/symbol mismatch")
+            require(all(any(r[v] and int(r[v]) > 0 for r in names.values()) for v in variants),
+                    "missing symbol sizes")
         hashes = set()
         for v in PGO:
             r = profiles[name, v]

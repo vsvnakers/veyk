@@ -23,6 +23,19 @@ def run(*cmd):
     return subprocess.run(cmd, timeout=60, capture_output=True, text=True, check=True)
 
 
+def sample(w, paths, name, expected, rng):
+    variants = VARIANTS[name]
+    for r in range(ROUNDS + 1):
+        order = list(variants)
+        rng.shuffle(order)
+        for pos, v in enumerate(order):
+            p = run(paths[v])
+            if p.stdout.splitlines() != [expected] * BATCH[name]:
+                raise ValueError((name, v, r, p.stdout[:120]))
+            wall, cpu = map(int, p.stderr.split())
+            w.writerow([name, r, pos, v, BATCH[name], expected, wall, cpu])
+
+
 def measure(driver, base):
     rng = random.Random(410)
     refs = json.loads((base / "manifest.json").read_text())["reference"]
@@ -68,15 +81,7 @@ def measure(driver, base):
                                     if s.endswith(" " + symbol)), 16)
                     (work / (v + ".asm")).write_text(run("objdump", "-d", "--disassemble=" + symbol, app).stdout)
                 sw.writerow([name, v, symbol, size, digest(obj), digest(app)])
-            for r in range(ROUNDS + 1):
-                order = list(variants)
-                rng.shuffle(order)
-                for pos, v in enumerate(order):
-                    p = run(paths[v])
-                    if p.stdout.splitlines() != [expected] * BATCH[name]:
-                        raise ValueError((name, v, r, p.stdout[:120]))
-                    wall, cpu = map(int, p.stderr.split())
-                    w.writerow([name, r, pos, v, BATCH[name], expected, wall, cpu])
+            sample(w, paths, name, expected, rng)
             print(name, "V4.1 batches passed", flush=True)
 
 

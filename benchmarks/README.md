@@ -1,5 +1,9 @@
 # Compiler benchmarks and correctness checks
 
+## V4.1 stencil, gather and library profiles
+
+The [results and verification guide](reference/v41-linux-aarch64/README.md) cover 21 switches, 564 configurations, five additional stencil sizes, four index distributions, and separate training and evaluation of SQLite and fmt. The [scripts](v41/) use the same offline image as V4. The [earlier matrix](reference/v4-linux-aarch64/matrix.py.txt) remains available for verifying the old input hashes.
+
 ## V4 loop and reduction experiments
 
 Run `VEYK_REPEAT=3 ./docker/v4.sh all` for the current suite. See [V4 results](reference/v4-linux-aarch64/README.md) for measurement details, including code growth. Use `./docker/v3.sh all` for the earlier 17-pass group. The original V3 [matrix script](reference/v3-linux-aarch64/matrix.py.txt) is archived so the V3 manifest hashes remain verifiable.

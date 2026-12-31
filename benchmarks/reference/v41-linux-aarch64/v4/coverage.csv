@@ -1,0 +1,10 @@
+case,variant,scalar_elements,vector_elements,signature
+dot,clang,1048576,0,108d2eba
+dot,v3,1048576,0,108d2eba
+dot,all,8184,1040392,108d2eba
+weighted_diff,clang,1048576,0,8c1f9605
+weighted_diff,v3,1048576,0,8c1f9605
+weighted_diff,all,8192,1040384,8c1f9605
+stencil,clang,1048576,0,4ebbbc6b
+stencil,v3,1048576,0,4ebbbc6b
+stencil,all,10520,1038056,4ebbbc6b
