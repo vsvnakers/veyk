@@ -1,5 +1,6 @@
 #include "../CostModel/Growth.h"
 #include "Transforms.h"
+#include "llvm/ADT/SmallPtrSet.h"
 #include "llvm/Analysis/BlockFrequencyInfo.h"
 #include "llvm/Analysis/InlineCost.h"
 #include "llvm/Analysis/ProfileSummaryInfo.h"
@@ -31,6 +32,30 @@ void logResult(Function &f, StringRef pass, Result r, const Durations &times) {
         std::chrono::duration_cast<std::chrono::microseconds>(times.lookup(&f))
             .count());
 }
+// Estimate scalar pressure within each basic block. Seed the live set
+// with escaping definitions, then walk backwards to the call or peak.
+unsigned liveValues(BasicBlock &bb, Instruction *site = nullptr) {
+  SmallPtrSet<Value *, 32> live;
+  auto track = [&](Value *v) {
+    if (!isa<Constant>(v) && v->getType()->isIntOrPtrTy())
+      live.insert(v);
+  };
+  for (auto &i : bb)
+    if (i.isUsedOutsideOfBlock(&bb))
+      track(&i);
+  unsigned peak = live.size();
+  for (auto &i : reverse(bb)) {
+    live.erase(&i);
+    if (&i == site)
+      return live.size();
+    if (!isa<PHINode>(i))
+      for (Value *v : i.operands())
+        track(v);
+    peak = std::max<unsigned>(peak, live.size());
+  }
+  return peak;
+}
+
 bool eligible(Function &f) {
   auto count = f.getEntryCount();
   return count && !count->isSynthetic() && count->getCount() &&
@@ -51,6 +76,8 @@ bool hotInline(Module &m, ModuleAnalysisManager &am) {
     uint64_t hits;
     unsigned size;
   };
+  const auto policy = setting("VEYK_PIPELINE");
+  DenseMap<Function *, Result> results;
   SmallVector<Site> sites;
   SmallVector<Function *> functions;
   for (auto &f : m) {
@@ -83,6 +110,12 @@ bool hotInline(Module &m, ModuleAnalysisManager &am) {
           i.getParent());
       if (!hits || *hits < 1024 || *hits < cost * 8u)
         continue;
+      // Require at least one execution per four caller entries.
+      if (policy.contains("hot-path") &&
+          *hits < divideCeil(f.getEntryCount()->getCount(), 4u)) {
+        ++results[&f].coldSites;
+        continue;
+      }
       sites.push_back({call, *hits, cost});
     }
   }
@@ -91,7 +124,6 @@ bool hotInline(Module &m, ModuleAnalysisManager &am) {
     return a.hits / a.size > b.hits / b.size;
   });
   unsigned left = model.inlineBudget;
-  DenseMap<Function *, Result> results;
   for (auto &site : sites) {
     auto *c = dyn_cast_or_null<CallInst>(site.inst);
     if (!c || !c->getCalledFunction())
@@ -102,6 +134,19 @@ bool hotInline(Module &m, ModuleAnalysisManager &am) {
     auto &r = results[caller];
     if (cost > left || cost > model.maxSite || r.changed >= 6)
       continue;
+    if (policy.contains("pressure")) {
+      auto &tti = fam.getResult<TargetIRAnalysis>(*caller);
+      unsigned regs =
+          tti.getNumberOfRegisters(tti.getRegisterClassForType(false));
+      unsigned peak = 0;
+      for (auto &bb : *g)
+        peak = std::max(peak, liveValues(bb));
+      // Leave half the class for live-through blocks and lowering temporaries.
+      if (regs && liveValues(*c->getParent(), c) + peak > regs / 2) {
+        ++r.pressureSites;
+        continue;
+      }
+    }
     InlineFunctionInfo info;
     if (InlineFunction(*c, info).isSuccess()) {
       left -= cost;

@@ -1,6 +1,7 @@
 """Process adapters for the optional formal and hardware tools."""
 import argparse
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -13,8 +14,8 @@ OPS = {"add": "+", "mul": "*", "sub": "-", "and": "&", "or": "|", "xor": "^",
        "lshr": ">>", "shl": "<<"}
 
 
-def run(*cmd, cwd, log=None, timeout=60):
-    p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout)
+def run(*cmd, cwd, log=None, timeout=60, env=None):
+    p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout, env=env)
     if log:
         (cwd / log).write_text(p.stdout + p.stderr)
     if p.returncode:
@@ -53,7 +54,8 @@ def convert(term, src, dst):
     return f"((_ extract {dst-1} 0) {term})"
 
 
-def expressions(k, prefix, narrow):
+def expressions(k, prefix, narrow, operands=None):
+    source = operands or prefix
     lines = []
     nodes = k["nodes"]
     for i in live_nodes(k):
@@ -66,31 +68,105 @@ def expressions(k, prefix, narrow):
         elif op == "const":
             term = f"(_ bv{n['value']} {bits})"
         elif op == "cast":
-            term = convert(prefix + str(a), nodes[a]["bits"], bits)
+            term = convert(source + str(a), nodes[a]["bits"], bits)
         else:
-            l = convert(prefix + str(a), bits, w)
-            r = convert(prefix + str(b), bits, w)
+            l = convert(source + str(a), bits, w)
+            r = convert(source + str(b), bits, w)
             term = convert(f"(bv{op} {l} {r})", w, bits)
         lines.append(f"(define-fun {prefix}{i} () (_ BitVec {bits}) {term})")
     return lines
 
 
-def check_values(out, left, right, narrow=False):
+def check_values(out, left, right, narrow=False, stem="query"):
     if (left["name"] != right["name"] or inputs(left) != inputs(right) or
             left["nodes"][left["result"]]["bits"] != right["nodes"][right["result"]]["bits"]):
         raise ValueError("incompatible functions")
     lines = ["(set-logic QF_BV)"]
     lines += [f"(declare-const x{i} (_ BitVec {bits}))" for i, bits in enumerate(inputs(left))]
-    lines += expressions(left, "a", False) + expressions(right, "b", narrow)
-    lines += [f"(assert (distinct a{left['result']} b{right['result']}))", "(check-sat-using (then simplify bit-blast sat))"]
-    query = out / "query.smt2"
-    query.write_text("\n".join(lines) + "\n")
-    answer = run("z3", "-T:30", query, cwd=out, log="solver.txt").strip()
+    lines += expressions(left, "a", False)
+    if narrow:
+        # Induct over topological order. At each node the operands have
+        # already been shown equal, so both sides can use the original IDs.
+        if left != right:
+            raise ValueError("width proof requires identical topology")
+        lines += expressions(right, "b", True, operands="a")
+        bad = [f"(distinct a{i} b{i})" for i in live_nodes(left)]
+        lines.append("(assert (or " + " ".join(bad) + "))")
+    else:
+        lines += expressions(right, "b", False)
+        lines.append(f"(assert (distinct a{left['result']} b{right['result']}))")
+    return prove(out, lines, stem)
+
+
+def prove(out, lines, stem):
+    query = out / (stem + ".smt2")
+    check = "(check-sat)" if stem == "memory" else "(check-sat-using (then simplify bit-blast sat))"
+    query.write_text("\n".join([*lines, check, ""]))
+    log = "solver" if stem == "query" else stem
+    answer = run("z3", "-T:30", query, cwd=out, log=log + ".txt").strip()
     if answer == "sat":
         query.write_text(query.read_text() + "(get-model)\n")
         run("z3", "-T:30", query, cwd=out, log="counterexample.txt")
         return "FAILED"
     return "PROVED" if answer == "unsat" else "UNKNOWN"
+
+
+def ranges(out, k):
+    lines = ["(set-logic QF_BV)"]
+    lines += [f"(declare-const x{i} (_ BitVec {b}))" for i, b in enumerate(inputs(k))]
+    lines += expressions(k, "v", False)
+    bad = []
+    for i in live_nodes(k):
+        n = k["nodes"][i]
+        bound = min(int(n["upper"]), (1 << n["required"]) - 1)
+        if bound < (1 << n["bits"]) - 1:
+            bad.append(f"(bvugt v{i} (_ bv{bound} {n['bits']}))")
+    return prove(out, [*lines, "(assert (or false " + " ".join(bad) + "))"], "bounds")
+
+
+def prefix_proof(out, record, report):
+    # The matcher checks storage and absence of writes. Prove the arithmetic
+    # schema for arbitrary immutable projections, seeds and query offsets.
+    def bv(n):
+        return f"(_ bv{n} 64)"
+    width, length = bv(record["width"]), bv(record["factor"])
+    stack = bv(record["stack_bytes"] // 4)
+    lines = ["(set-logic QF_BV)"]
+    lines += [f"(declare-const {x} (_ BitVec 32))" for x in ("seed", "p", "q", "s", "x", "data", "state")]
+    lines += [f"(declare-const {x} (_ BitVec 64))" for x in ("j", "k")]
+    lines += [f"(define-fun lo () (_ BitVec 64) (bvand ((_ zero_extend 32) state) {bv(record['offset_mask'])}))",
+              f"(define-fun slot () (_ BitVec 64) (bvand ((_ zero_extend 32) data) {bv(record['slot_mask'])}))"]
+    obligations = {
+        "base": "(distinct seed (bvadd seed (bvsub p p)))",
+        "step": """(and (= s (bvadd seed (bvsub q p)))
+                     (distinct (bvadd s x) (bvadd seed (bvsub (bvadd q x) p))))""",
+        "bounds": f"""(or (bvuge lo {stack}) (bvuge (bvadd lo {width}) {stack})
+          (bvugt (bvadd lo {width}) {length})
+          (and (bvult j {width}) (bvuge (bvadd lo j) {length}))
+          (and (bvult k {length}) (or (bvuge k {bv(record['data_size'])})
+             (bvuge (bvadd k (_ bv1 64)) {stack})
+             (bvuge slot {bv(record['table_size'])}))))"""
+    }
+    report.update(scope="prefix schema under immutable, defined input memory",
+                  match=record, obligations={})
+    for name, expr in obligations.items():
+        status = prove(out, [*lines, f"(assert {expr})"], name)
+        report["obligations"][name] = status
+        if status != "PROVED":
+            return status
+    # Writing P[k+1] extends the initialized prefix without clobbering
+    # any P[j] already built, for arbitrary data and table contents.
+    memory = ["(set-logic QF_AUFBV)", *lines[1:]]
+    memory += [f"(declare-const {a} (Array (_ BitVec 64) (_ BitVec 32)))" for a in ("D", "T", "P")]
+    memory += [f"(assert (and (bvult k {length}) (bvule j k) (= data (select D k))))",
+               "(define-fun next () (_ BitVec 64) (bvadd k (_ bv1 64)))",
+               "(define-fun sum () (_ BitVec 32) (bvadd (select P k) (select T slot)))",
+               "(define-fun W () (Array (_ BitVec 64) (_ BitVec 32)) (store P next sum))",
+               """(assert (or (distinct (select W j) (select P j))
+                            (distinct (bvsub (select W next) (select W k)) (select T slot))))"""]
+    status = prove(out, memory, "memory")
+    report["obligations"]["memory"] = status
+    return "CONDITIONAL" if status == "PROVED" else status
 
 
 def verify(args, out, report):
@@ -104,7 +180,15 @@ def verify(args, out, report):
         if not plugin.is_file():
             plugin = BIN.parent / "lib/veyk/VeykPasses.so"
         run("opt-18", "-load-pass-plugin", plugin, "-verify-each",
-            "-passes=veyk-" + args.rule, "-S", "before.ll", "-o", "candidate.ll", cwd=out)
+            "-passes=veyk-" + args.rule, "-S", "before.ll", "-o", "candidate.ll", cwd=out,
+            log="pass.txt", env={**os.environ, "VEYK_REPORT": "1", "VEYK_PIPELINE": ""})
+        if args.rule == "prefix":
+            records = [json.loads(line[9:]) for line in (out / "pass.txt").read_text().splitlines()
+                       if line.startswith("veyk-opt ")]
+            matches = [r for r in records if r["pass"] == "prefix" and r["changed"]]
+            if len(matches) != 1:
+                raise ValueError("expected one matched prefix reduction")
+            return prefix_proof(out, matches[0], report)
     a, b = [json.loads(run(MODEL, "ir", p, cwd=out)) for p in (before, after)]
     report.update(function=a["name"], scope="one pure scalar function", rule=args.rule)
     report["bitvectors"] = check_values(out, a, b)
@@ -143,7 +227,93 @@ def dslx(k, narrow):
     return "\n".join([*lines, f"  v{result}", "}", ""])
 
 
-def xls(out):
+def pipeline(out, k, stages):
+    """Wrap the pinned XLS register banks in a single synchronous enable."""
+    top = k["name"]
+    rtl = run("codegen_main", "--generator=pipeline", f"--pipeline_stages={stages}",
+              "--delay_model=asap7", "--use_system_verilog=false", "--module_name=veyk_data",
+              "--output_signature_path=signature.textproto", "opt.ir", cwd=out)
+    (out / "pipeline.v").write_text(rtl)
+    sig = (out / "signature.textproto").read_text()
+    match = re.search(r"pipeline \{\s+latency: (\d+)\s+initiation_interval: 1\s+\}", sig)
+    if not match or top == "veyk_data":
+        raise ValueError("unsupported XLS pipeline signature or reserved top")
+    latency = int(match[1])
+    width = k["nodes"][k["result"]]["bits"]
+    ports = [f"  input wire [{b-1}:0] v{i}," for i, b in enumerate(inputs(k))]
+    expected = "\n".join(["module veyk_data(", "  input wire clk,", *ports,
+                          f"  output wire [{width-1}:0] out", ");"])
+    # Fail closed on new shapes, including conditional or asynchronous banks.
+    bank = r"  always @ \(posedge clk\) begin\n((?:    \w+ <= \w+;\n)+)  end"
+    banks = re.findall(bank, rtl)
+    if (not rtl.startswith(expected) or not 1 <= latency <= 7 or len(banks) != latency
+            or len(re.findall(r"\b(?:always\w*|initial)\b", rtl)) != latency):
+        raise ValueError("unexpected XLS port or register shape")
+    regs = re.findall(r"^    (\w+) <= (\w+);$", rtl, re.M)
+    rtl = rtl.replace("  input wire clk,", "  input wire clk, advance,", 1)
+    rtl = re.sub(bank, r"  always @ (posedge clk) if (advance) begin\n\1  end", rtl)
+    hold = "\n".join(f"      assert({r} == $past({r}));" for r, _ in regs)
+    load = "\n".join(f"      assert({r} == $past({v}));" for r, v in regs)
+    checks = f"""`ifdef FORMAL
+  reg seen = 0;
+  always @(posedge clk) begin
+    seen <= 1;
+    if (seen && !$past(advance)) begin
+{hold}
+    end else if (seen) begin
+{load}
+    end
+  end
+`endif
+"""
+    rtl = rtl.replace("endmodule", checks + "endmodule")
+    connections = ", ".join(f".v{i}(v{i})" for i in range(k["args"]))
+    header = "\n".join(ports)
+    rtl += f"""
+module {top}(
+  input wire clk, rst, in_valid, out_ready,
+{header}
+  output wire in_ready, out_valid,
+  output wire [{width-1}:0] out
+);
+  reg [{latency-1}:0] valid;
+  assign out_valid = !rst && valid[{latency-1}];
+  assign in_ready = !rst && (!out_valid || out_ready);
+  always @(posedge clk) begin
+    if (rst) valid <= 0;
+    else if (in_ready) valid <= (valid << 1) | in_valid;
+  end
+  veyk_data data(.clk(clk), .advance(in_ready), {connections}, .out(out));
+`ifdef FORMAL
+  reg seen = 0;
+  always @(posedge clk) begin
+    seen <= 1;
+    assert(out_valid == (!rst && valid[{latency-1}]));
+    assert(in_ready == (!rst && (!valid[{latency-1}] || out_ready)));
+    if (seen) begin
+      if ($past(rst)) assert(valid == 0);
+      else if ($past(out_valid && !out_ready)) begin
+        assert(valid == $past(valid));
+        assert(out == $past(out));
+      end else begin
+        assert(valid == (($past(valid) << 1) | $past(in_valid)));
+      end
+    end
+  end
+`endif
+endmodule
+"""
+    (out / "kernel.v").write_text(rtl)
+    write(out / "xls.json", dict(raw_to_optimized="PROVED", rtl="GENERATED", top=top,
+                                 stages=stages, latency=latency, ii=1, registers=len(regs)))
+
+
+def xls(out, stages=None):
+    if stages is None:
+        plan = json.loads((out / "report.json").read_text())
+        if plan["status"] != "GENERATED":
+            raise ValueError("source lab checks incomplete")
+        stages = plan.get("stages", 0)
     k = json.loads((out / "kernel.json").read_text())
     top = k["name"]
     if not re.fullmatch("[a-zA-Z_][a-zA-Z_0-9]*", top):
@@ -154,6 +324,9 @@ def xls(out):
     text = run("check_ir_equivalence_main", "raw.ir", "opt.ir", cwd=out, log="xls-check.txt")
     if text.strip() != "Verified equivalent":
         raise ValueError("XLS equivalence not established")
+    if stages:
+        pipeline(out, k, stages)
+        return
     rtl = run("codegen_main", "--generator=combinational", "--use_system_verilog=false",
               "--module_name=" + top, "--output_signature_path=signature.textproto", "opt.ir", cwd=out)
     if not rtl.strip():
@@ -164,15 +337,26 @@ def xls(out):
 
 def hls(args, out, report):
     k = json.loads(run(MODEL, "cpp", args.source.resolve(), args.top, cwd=out))
+    report.update(tree=args.tree, stages=args.stages)
+    if args.tree:
+        original = k
+        k = json.loads(run(MODEL, "cpp", args.source.resolve(), args.top, "tree", cwd=out))
+        write(out / "original.json", original)
+        report["tree_equivalence"] = check_values(out, original, k, stem="tree")
+        if report["tree_equivalence"] != "PROVED":
+            return report["tree_equivalence"]
     write(out / "kernel.json", k)
     report.update(top=k["name"], narrow=args.narrow, scope="kernel bit-vector output")
     if args.narrow:
+        report["ranges"] = ranges(out, k)
+        if report["ranges"] != "PROVED":
+            return report["ranges"]
         report["width_equivalence"] = check_values(out, k, k, True)
         if report["width_equivalence"] != "PROVED":
             return report["width_equivalence"]
     (out / "kernel.x").write_text(dslx(k, args.narrow))
     if args.emit == "verilog":
-        xls(out)
+        xls(out, args.stages)
     return "GENERATED"
 
 
@@ -182,10 +366,12 @@ def main():
     v = subs.add_parser("verify")
     group = v.add_mutually_exclusive_group(required=True)
     group.add_argument("--against", type=Path)
-    group.add_argument("--pass", dest="rule", choices=["algebra", "fold", "cse", "dce"])
+    group.add_argument("--pass", dest="rule", choices=["algebra", "fold", "cse", "dce", "prefix"])
     h = subs.add_parser("hls")
     h.add_argument("--top", required=True)
     h.add_argument("--emit", choices=["dslx", "verilog"], default="verilog")
+    h.add_argument("--tree", action="store_true")
+    h.add_argument("--stages", type=int, choices=range(7), default=0)
     h.add_argument("--narrow", action="store_true")
     for sub in (v, h):
         sub.add_argument("source", type=Path)
@@ -202,7 +388,7 @@ def main():
         print(str(exc), file=sys.stderr)
     write(out / "report.json", report)
     print(json.dumps(report))
-    return 0 if report["status"] in ("PROVED", "GENERATED") else 1
+    return 0 if report["status"] in ("PROVED", "GENERATED", "CONDITIONAL") else 1
 
 
 if __name__ == "__main__":

@@ -65,13 +65,13 @@ llvm::json::Object Kernel::json() const {
 int main(int argc, char **argv) {
   try {
     if (argc < 3 || argc > 5)
-      throw std::runtime_error("expected ir FILE or cpp FILE TOP [eval]");
+      throw std::runtime_error("expected ir FILE or cpp FILE TOP [eval|tree]");
     const bool ir = std::string(argv[1]) == "ir";
     if (ir ? argc != 3 : argc < 4 || std::string(argv[1]) != "cpp")
       throw std::runtime_error("invalid model command");
     auto kernel =
         ir ? veyk::parseIR(argv[2]) : veyk::parseCpp(argv[2], argv[3]);
-    if (argc == 5) {
+    if (argc == 5 && std::string(argv[4]) != "tree") {
       if (!kernel.args || std::string(argv[4]) != "eval")
         throw std::runtime_error("invalid evaluator invocation");
       std::vector<uint64_t> x(kernel.args);
@@ -84,6 +84,8 @@ int main(int argc, char **argv) {
       if (!std::cin.eof())
         throw std::runtime_error("bad input");
     } else {
+      if (argc == 5)
+        kernel.balance();
       kernel.analyze();
       llvm::outs() << llvm::json::Value(kernel.json()) << "\n";
     }

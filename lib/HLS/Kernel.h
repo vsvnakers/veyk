@@ -29,6 +29,7 @@ struct Kernel {
   }
   static uint64_t mask(unsigned bits) { return UINT64_MAX >> (64 - bits); }
   uint64_t evaluate(const std::vector<uint64_t> &inputs) const;
+  void balance();
   void analyze();
   llvm::json::Object json() const;
 };

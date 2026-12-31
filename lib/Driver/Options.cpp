@@ -132,6 +132,16 @@ Plan planCompilation(std::span<const std::string_view> args) {
         value = arg.substr(prefix.size());
         return true;
       };
+      if (option("--hot-path=", plan.hotPath)) {
+        if (!isOneOf(plan.hotPath, {"on", "off"}))
+          throw std::invalid_argument("expected --hot-path=on|off");
+        continue;
+      }
+      if (option("--pressure=", plan.pressure)) {
+        if (!isOneOf(plan.pressure, {"on", "off"}))
+          throw std::invalid_argument("expected --pressure=on|off");
+        continue;
+      }
       if (option("--gather=", plan.gather)) {
         if (!isOneOf(plan.gather, {"walk", "wide"}))
           throw std::invalid_argument("unknown gather policy: " + plan.gather);
@@ -317,6 +327,9 @@ Plan planCompilation(std::span<const std::string_view> args) {
       (!plan.thin || plan.cache.find(',') != std::string::npos))
     throw std::invalid_argument(
         "--thin-cache requires -flto=thin and a path without commas");
+  if ((plan.hotPath == "on" || plan.pressure == "on") &&
+      !plan.enabled.contains("hotinline") && hasSource)
+    throw std::invalid_argument("inlining policy requires --enable=hotinline");
   if (!plan.gather.empty() && !plan.enabled.contains("gather") && hasSource)
     throw std::invalid_argument("--gather requires --enable=gather");
   if (!plan.reduction.empty() && !plan.enabled.contains("reduce") && hasSource)

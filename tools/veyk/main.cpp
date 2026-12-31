@@ -34,6 +34,8 @@ Optional LLVM 18 optimizations (-O1 or higher)
   LIST: ssa,fold,algebra,cfg,cse,load,dce,licm,reduce,
         mem,loadlicm,unroll,fuse,interchange,tile,inline,specialize,ring,stencil,
         gather,coldsize,prefix,hotinline,hotlayout
+  --hot-path=on|off               Filter infrequent hotinline paths
+  --pressure=on|off               Limit estimated live values at hotinline sites
   --gather=walk|wide              Four or eight index reads per step
   --cost=balanced|speed|size      Growth budget for V4.2 passes
   --reduction=auto|keep|late|pair|full|legacy|report|compact  Policy for reduce

@@ -36,7 +36,7 @@ struct Plan {
   bool originalStencil = false;
   bool legacy = false, thin = false, generate = false, optionalProfile = false;
   std::string reduction, cache, profile;
-  std::string cost, gather;
+  std::string cost, gather, hotPath, pressure;
   std::vector<std::filesystem::path> inputs;
   std::vector<std::size_t> inputIndices;
   std::vector<std::filesystem::path> auxiliaryInputs;

@@ -36,6 +36,17 @@ void report(Function &f, StringRef name, Result r, int64_t micros) {
     record["trips"] = r.trips;
     record["factor"] = r.lanes;
   }
+  if (name == "prefix" && r.changed) {
+    record["width"] = r.width;
+    record["offset_mask"] = r.offsetMask;
+    record["slot_mask"] = r.slotMask;
+    record["data_size"] = r.dataSize;
+    record["table_size"] = r.tableSize;
+  }
+  if (name == "hotinline") {
+    record["cold_sites"] = r.coldSites;
+    record["pressure_sites"] = r.pressureSites;
+  }
   if (name == "prefix")
     record["stack_bytes"] = r.changed ? 4 * (r.lanes + 1) : 0;
   if (name == "hotinline" || name == "hotlayout")

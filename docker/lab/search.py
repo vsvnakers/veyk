@@ -1,0 +1,143 @@
+"""Reproducible dot8 search. Use separate containers for each toolchain."""
+from concurrent.futures import ThreadPoolExecutor
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import runpy
+import shutil
+import subprocess
+import sys
+
+ROOT = Path("/out") / os.environ.get("SEARCH", "search")
+SRC = Path("/src")
+LAB = SRC / "tools/lab/veyk-lab.py"
+FORMS = {"base": [], "tree": ["--tree"], "slim": ["--narrow"], "both": ["--tree", "--narrow"]}
+
+
+def read(p):
+    return json.loads(p.read_text())
+
+
+def write(p, data):
+    p.write_text(json.dumps(data, indent=2) + "\n")
+
+
+def digest(p):
+    return hashlib.sha256(p.read_bytes()).hexdigest()
+
+
+def prepare(forms, stages):
+    ROOT.mkdir()
+    for name in forms:
+        out = ROOT / name
+        subprocess.run(["/out/install/bin/veyk", "hls", SRC / "examples/hls/dot8.cpp",
+                        "--top=dot8", "--emit=dslx", *FORMS[name], "--out", out], check=True)
+        shutil.copyfile("/out/dot/vectors.txt", out / "vectors.txt")
+        for depth in stages:
+            (out / f"s{depth}").mkdir()
+    write(ROOT / "plan.json", dict(forms=forms, stages=stages))
+
+
+def check_form(out):
+    report = read(out / "report.json")
+    opts = FORMS[out.name]
+    if (report["status"] != "GENERATED" or report["tree"] != ("--tree" in opts)
+            or report["narrow"] != ("--narrow" in opts)
+            or (report["tree"] and report["tree_equivalence"] != "PROVED")
+            or (report["narrow"] and (report["ranges"], report["width_equivalence"]) != ("PROVED", "PROVED"))):
+        raise ValueError("missing arithmetic proof")
+
+
+def lower(plan):
+    api = runpy.run_path(str(LAB))
+
+    def generate(name):
+        out = ROOT / name
+        check_form(out)
+        subprocess.run(["python3", "-B", SRC / "tests/lab/xls.py", LAB], cwd=out, check=True)
+        for stage in plan["stages"]:
+            folder = out / f"s{stage}"
+            shutil.copyfile(out / "opt.ir", folder / "opt.ir")
+            api["pipeline"](folder, read(out / "kernel.json"), stage)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        list(pool.map(generate, plan["forms"]))
+
+
+def simulate(plan):
+    dot = runpy.run_path(str(SRC / "tests/lab/dot.py"))
+    for name in plan["forms"]:
+        out = ROOT / name
+        subprocess.run(["python3", "-B", SRC / "tests/lab/dot.py"], cwd=out, check=True)
+        for stage in plan["stages"]:
+            folder = out / f"s{stage}"
+            latency = read(folder / "xls.json")["latency"]
+            shutil.copyfile(out / "vectors.txt", folder / "vectors.txt")
+            shutil.copyfile(out / "opt.txt", folder / "expected.txt")
+            dot["run"]("iverilog", "-g2005-sv", "-s", "tb", f"-Ptb.L={latency}", "-o", "/tmp/tb",
+                       SRC / "tests/lab/stream.v", folder / "kernel.v")
+            result = subprocess.run(["vvp", "/tmp/tb"], cwd=folder, capture_output=True,
+                                    text=True, timeout=60, check=True).stdout
+            if not result.startswith("PASS count=10225 "):
+                raise ValueError(result)
+            print(folder, result.strip())
+            (folder / "simulation.txt").write_text(result)
+            (folder / "rtl.sha256").write_text(digest(folder / "kernel.v") + "\n")
+
+
+def metrics(folder, period, limit):
+    form = folder.parent
+    check_form(form)
+    info = read(folder / "xls.json")
+    formal = (folder / "formal.log").read_text()
+    timing = (folder / "timing.log").read_text()
+    synth = (folder / "synth.log").read_text()
+    if (info["raw_to_optimized"] != "PROVED" or info["ii"] != 1
+            or (form / "xls-check.txt").read_text().strip() != "Verified equivalent"
+            or not (folder / "simulation.txt").read_text().startswith("PASS count=10225 ")
+            or digest(folder / "kernel.v") != (folder / "rtl.sha256").read_text().strip()
+            or "Import proof for assert" not in formal or "no model found: SUCCESS" not in formal
+            or "Path Group: core" not in timing or "time 1ns" not in timing
+            or re.search("warning|unconstrained|error", timing, re.I)
+            or float((folder / "period.txt").read_text()) != period):
+        raise ValueError(f"incomplete evidence for {folder}")
+    area = float(re.search(r"Chip area for module .*?: ([0-9.]+)", synth)[1])
+    slack = float(re.search(r"worst slack max ([-0-9.]+)", timing)[1])
+    reason = "latency" if info["latency"] > limit else "setup" if slack < 0 else "eligible"
+    return dict(name=str(folder.relative_to(ROOT)), latency=info["latency"], area=area,
+                slack=slack, reason=reason, registers=int(re.search(r"(\d+) \S+\s+DFF_X1\n", synth)[1]))
+
+
+def select(rows, objective):
+    def key(row):
+        cost = (row["area"], -row["slack"])
+        return (*(cost if objective == "area" else reversed(cost)), row["latency"], row["name"])
+    feasible = [r for r in rows if r["reason"] == "eligible"]
+    return min(feasible, key=key)["name"] if feasible else None
+
+
+def rank(plan):
+    period = float(os.environ["PERIOD"])
+    limit = int(os.environ["LIMIT"])
+    objective = os.environ["OBJECTIVE"]
+    if not (0 < period < 1000 and 1 <= limit <= 7 and objective in ("area", "slack")):
+        raise ValueError("invalid constraints")
+    rows = [metrics(ROOT / n / f"s{s}", period, limit) for n in plan["forms"] for s in plan["stages"]]
+    winner = select(rows, objective)
+    write(ROOT / "results.json", dict(period=period, limit=limit, objective=objective,
+                                      candidates=rows, winner=winner))
+    if not winner:
+        raise ValueError("no feasible design")
+    (ROOT / "winner.txt").write_text(winner + "\n")
+    print("Selected", winner)
+
+
+if __name__ == "__main__":
+    action = sys.argv[1]
+    if action == "prepare":
+        smoke = "smoke" in sys.argv
+        prepare(["both"] if smoke else list(FORMS), [2] if smoke else [1, 2, 3])
+    else:
+        {"lower": lower, "simulate": simulate, "rank": rank}[action](read(ROOT / "plan.json"))

@@ -17,6 +17,7 @@ test -s /out/negative/counterexample.txt
 test ! -e /out/negative/verified.ll
 "$driver" hls examples/hls/dot8.cpp --top=dot8 --emit=dslx --narrow --out=/out/dot
 (cd /out/dot && python3 -B /src/tests/lab/dot.py /out/install/bin/veyk-model)
+"$driver" verify examples/formal/window.ll --pass=prefix --out=/out/window
 if [ "$(uname -m)" = aarch64 ]; then
   python3 -B benchmarks/v43/gather.py /out/gather --veyk "$driver"
 fi

@@ -23,3 +23,4 @@ run_lab "$native" sh /src/docker/lab/native.sh
 run_lab --platform linux/amd64 -w /out/dot "$xls" \
   python3 -B /src/tests/lab/xls.py /src/tools/lab/veyk-lab.py
 run_lab -w /out/dot "$native" python3 -B /src/tests/lab/dot.py
+./docker/lab/explore.sh "$out" smoke

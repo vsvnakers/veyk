@@ -16,53 +16,7 @@ def run(*args, ok=True, **kwargs):
 
 
 def prefix():
-    source = """target triple = "aarch64-unknown-linux-gnu"
-@data = internal global [128 x i32] zeroinitializer
-@tab = internal global [32 x i32] zeroinitializer
-define void @set(i64 %i, i32 %v) {
-  %d = getelementptr [128 x i32], ptr @data, i64 0, i64 %i
-  store i32 %v, ptr %d
-  %j = and i64 %i, 31
-  %t = getelementptr [32 x i32], ptr @tab, i64 0, i64 %j
-  store i32 %v, ptr %t
-  ret void
-}
-define internal i32 @fold(ptr %p, i32 %seed) {
-entry:
-  br label %body
-body:
-  %i = phi i64 [ 0, %entry ], [ %inc, %body ]
-  %s = phi i32 [ %seed, %entry ], [ %sum, %body ]
-  %a = getelementptr i32, ptr %p, i64 %i
-  %r = load i32, ptr %a
-  %m = and i32 %r, 31
-  %z = zext i32 %m to i64
-  %b = getelementptr [32 x i32], ptr @tab, i64 0, i64 %z
-  %v = load i32, ptr %b
-  %sum = add i32 %s, %v
-  %inc = add i64 %i, 1
-  %more = icmp ne i64 %inc, 64
-  br i1 %more, label %body, label %exit
-exit:
-  ret i32 %sum
-}
-define i32 @query(i32 %seed) {
-entry:
-  br label %loop
-loop:
-  %i = phi i32 [ 0, %entry ], [ %next, %loop ]
-  %state = phi i32 [ %seed, %entry ], [ %result, %loop ]
-  %k = and i32 %state, 63
-  %idx = zext i32 %k to i64
-  %ptr = getelementptr [128 x i32], ptr @data, i64 0, i64 %idx
-  %result = call i32 @fold(ptr %ptr, i32 %state)
-  %next = add i32 %i, 1
-  %more = icmp ne i32 %next, 513
-  br i1 %more, label %loop, label %exit
-exit:
-  ret i32 %result
-}
-"""
+    source = (Path(__file__).resolve().parents[2] / "examples/formal/window.ll").read_text()
 
     def transform(ir, accept, policy=""):
         p = run(tools / "opt", "-load-pass-plugin", plugin, "-verify-each", "-passes=veyk-prefix",
@@ -145,6 +99,39 @@ int main(int argc, char **argv) {
             result = build("v4.1", ["hotlayout"], profile, "--enable=hotlayout,hotinline", "--disable=hotinline")
             assert len({r["pass"] for r in result}) == 22
     run(driver, "-O2", "-fprofile-generate", profile, "hot.c", ok=False)
+    for option in ("--pressure", "--hot-path"):
+        run(driver, "-O2", option + "=on", "hot.c", ok=False)
+        run(driver, "-O2", "--passes=hotinline", option + "=bad", "hot.c", ok=False)
+
+    # One infrequent branch and one site with many live call operands.
+    args = ", ".join(f"unsigned a{i}" for i in range(24))
+    values = ", ".join(f"x+{i}" for i in range(24))
+    (work / "hot.c").write_text(f"""
+#include <stdio.h>
+unsigned mix(unsigned x) {{ return (x*33u)^(x>>7); }}
+__attribute__((noinline)) unsigned sink({args}, unsigned y) {{return a1+y;}}
+__attribute__((noinline)) unsigned work(unsigned x, unsigned i) {{
+  if ((i&15)==0) return mix(x);
+  return sink({values}, mix(x));
+}}
+int main(int argc, char **argv) {{
+  unsigned r=argc;
+  for(unsigned i=0;i<32000;++i) r=work(r,i);
+  printf("%u",r);
+}}
+""")
+    run(driver, "-O2", "-fprofile-instr-generate", "hot.c", "-o", "train")
+    run("./train", env={**os.environ, "LLVM_PROFILE_FILE": "sites.raw"})
+    run(tools / "llvm-profdata", "merge", "sites.raw", "-o", "use.profdata")
+    run(driver, "-O2", "hot.c", "-o", "ref")
+    expected = run("./ref", "test").stdout
+    for cold, pressure in [(0, 0), (1, 0), (0, 1), (1, 1)]:
+        opts = ["off", "on"]
+        records = build("hotinline", ["hotinline"] if cold+pressure < 2 else [], profile,
+                        "--hot-path=" + opts[cold], "--pressure=" + opts[pressure])
+        site = next(r for r in records if r["function"] == "work")
+        assert (site["cold_sites"], site["pressure_sites"], site["changed"]) == (
+            cold, pressure, 2 - cold - pressure), site
 
 
 with tempfile.TemporaryDirectory() as tmp:

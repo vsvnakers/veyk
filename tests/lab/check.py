@@ -15,7 +15,7 @@ scale = root / "examples/formal/scale.ll"
 def check(label, expected, *cmd, **kwargs):
     dest = tmp / label
     p = subprocess.run([driver, *cmd, "--out", dest], text=True, capture_output=True, timeout=80, **kwargs)
-    assert (p.returncode == 0) == (expected in ("PROVED", "GENERATED")), (cmd, p.stderr, p.stdout)
+    assert (p.returncode == 0) == (expected in ("PROVED", "GENERATED", "CONDITIONAL")), (cmd, p.stderr, p.stdout)
     assert json.loads((dest / "report.json").read_text())["status"] == expected, p.stdout
     assert (dest / "verified.ll").exists() == (expected == "PROVED")
     return dest
@@ -24,6 +24,17 @@ def check(label, expected, *cmd, **kwargs):
 with tempfile.TemporaryDirectory() as name:
     tmp = Path(name)
     if sys.argv[2] == "formal":
+        window = root / "examples/formal/window.ll"
+        result = check("window", "CONDITIONAL", "verify", window, "--pass=prefix")
+        report = json.loads((result / "report.json").read_text())
+        assert report["obligations"] == dict.fromkeys(["base", "step", "bounds", "memory"], "PROVED")
+        unsafe = tmp / "unsafe.ll"
+        unsafe.write_text(window.read_text().replace("i32 %state, 63", "i32 %state, 127"))
+        check("oob", "UNKNOWN", "verify", unsafe, "--pass=prefix")
+        import runpy
+        api = runpy.run_path(str(root / "tools/lab/veyk-lab.py"))
+        assert api["prefix_proof"](tmp, dict(report["match"], table_size=31), {}) == "FAILED"
+        assert (tmp / "counterexample.txt").exists()
         cmd = ["verify", scale, "--pass=algebra"]
         proof = check("proof", "PROVED", *cmd)
         assert "shl" in (proof / "verified.ll").read_text()
@@ -62,6 +73,10 @@ with tempfile.TemporaryDirectory() as name:
         k = json.loads((slim / "kernel.json").read_text())
         assert k["nodes"][k["result"]]["upper"] == "520200"
         assert (slim / "solver.txt").read_text().strip() == "unsat"
+        tree = check("tree", "GENERATED", *cmd, "--tree", "--stages=2")
+        assert (tree / "tree.txt").read_text().strip() == "unsat"
+        assert (tree / "kernel.x").read_text() != (plain / "kernel.x").read_text()
+        assert (slim / "bounds.txt").read_text().strip() == "unsat"
         other = tmp / "other.cpp"
         for i, expr in enumerate(("a >> b", "a / b", "a > b ? a : b", "*(&a)", "a++", "a << 33")):
             other.write_text('extern "C" unsigned test(unsigned a, unsigned b) { return ' + expr + '; }')

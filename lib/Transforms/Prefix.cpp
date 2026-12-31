@@ -265,7 +265,13 @@ Result transform(Function &f, FunctionAnalysisManager &am) {
     call->replaceAllUsesWith(b.CreateAdd(call->getArgOperand(1), delta));
     call->eraseFromParent();
     RecursivelyDeleteTriviallyDeadInstructions(gep);
-    return {1, "applied", trips, length};
+    Result result{1, "applied", trips, length};
+    result.width = r.width;
+    result.offsetMask = bound->getZExtValue();
+    result.slotMask = r.mask;
+    result.dataSize = data->getValueType()->getArrayNumElements();
+    result.tableSize = r.table->getValueType()->getArrayNumElements();
+    return result;
   }
   return {0, "no-repeated-reduction"};
 }
