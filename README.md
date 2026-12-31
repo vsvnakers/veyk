@@ -56,7 +56,7 @@ cmake --build build/consumer
 ./build/consumer/consumer
 ~~~
 
-The example links a C library into a C++ program and prints `42`.
+The example links a C library into a C++ program and prints `42`. The driver accepts both `-Wl,` and `-Xlinker` options. Repeat `-Xlinker` for each linker argument. On Linux, CMake can request a link dependency file with `-Xlinker --dependency-file=link.d`. Veyk records the final executable name in that file so incremental builds can track the correct target.
 
 ## Reproduce the full V1 suite with Docker
 

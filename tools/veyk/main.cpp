@@ -19,6 +19,7 @@ C/C++ driver (V3)
   -g                  Include debug information
   -I, -D, -U, -L, -l  Headers, macros, library paths and libraries
   -Wall -Wextra -Werror -Wpedantic -pedantic
+  -Xlinker <arg>      Pass one argument to the linker (repeat for each token)
   --cxx               Use the C++ driver when linking object files
   -MD -MMD -MP -MF -MT -MQ  Generate and name dependency files
   --trace             Label and print the requested action before executing it

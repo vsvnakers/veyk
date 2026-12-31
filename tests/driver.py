@@ -112,6 +112,26 @@ class DriverTests(unittest.TestCase):
         self.assertEqual(proc.stdout.splitlines(), args)
         self.assertFalse((self.root / "ran").exists())
 
+    def test_xlinker(self):
+        compiler = self.fake_tool('printf "%s\\n" "$@"')
+        args = ["-Xlinker", "-rpath", "-Xlinker", "a path,with commas.cpp",
+                "main.o", "-Xlinker", "--trace", "-Xlinker", "-O3", "-Wl,-s"]
+        dry = self.run_cli("-###", *args, VEYK_CC=compiler)
+        self.assertEqual(shlex.split(dry.stderr), [compiler, *args])
+        proc = self.run_cli(*args, "-o", "/dev/null", VEYK_CC=compiler)
+        self.assertEqual(proc.stdout.splitlines(), [*args, "-o", "/dev/null"])
+        self.assertEqual(proc.stderr, "")
+        for options, message in [
+            (["-Xlinker"], "missing value after -Xlinker"),
+            (["-Xlinker", ""], "missing value after -Xlinker"),
+            (["-Xlinker", "@args"], "response files"),
+            (["-Xlinker", "--dependency-file="], "empty"),
+            (["-Xlinker", "--dependency-file"], "missing value"),
+            (["-Wl,--dependency-file=l.d", "-Xlinker", "--dependency-file=r.d"], "duplicate"),
+        ]:
+            with self.subTest(options=options):
+                self.assertIn(message, self.run_cli("main.o", *options, code=2, PATH="").stderr)
+
     def test_child_status(self):
         compiler = self.fake_tool("echo compiler-failed >&2; exit 37")
         self.assertIn("compiler-failed", self.run_cli("a.c", code=37, VEYK_CC=compiler).stderr)
@@ -183,7 +203,9 @@ class DriverTests(unittest.TestCase):
             subprocess.run(["cmake", "--build", "out"], cwd=self.root, check=True, timeout=30)
             result = subprocess.check_output([self.root / "out/consumer"], text=True, timeout=5)
             self.assertEqual(result.strip(), expected)
-            return {p.name: p.stat().st_mtime_ns for p in (self.root / "out").rglob("*.o")}
+            out = self.root / "out"
+            files = [out / "consumer", *out.rglob("*.o")]
+            return {p.name: p.stat().st_mtime_ns for p in files}
 
         before = build("42")
         (source / "value.h").write_text("#define ANSWER 17\n")
@@ -191,6 +213,33 @@ class DriverTests(unittest.TestCase):
         self.assertEqual(before["main.cpp.o"], after["main.cpp.o"])
         self.assertNotEqual(before["value.c.o"], after["value.c.o"])
         self.assertEqual(after, build("17"))
+
+    def test_linker_depfile(self):
+        (self.root / "main.c").write_text("int main(void) { return 0; }\n")
+        self.run_cli("-c", "main.c", "-o", "main.o")
+        for flags, name in [
+            (["-Xlinker", "--dependency-file=link, file.d"], "link, file.d"),
+            (["-Xlinker", "--dependency-file", "-Xlinker", "split.d"], "split.d"),
+            (["-Wl,--dependency-file=old.d"], "old.d"),
+            (["-Wl,--as-needed,--dependency-file,other.d,--gc-sections"], "other.d"),
+        ]:
+            with self.subTest(flags=flags):
+                self.run_cli(*flags, "main.o", "-o", "app")
+                text = (self.root / name).read_text()
+                self.assertTrue(text.startswith("app:"), text)
+                self.assertIn("main.o", text)
+                self.assertNotIn(".veyk-", text)
+                subprocess.run(["./app"], cwd=self.root, check=True, timeout=5)
+
+        # Compile and link dependency files have different targets and lifetimes.
+        self.run_cli("-MMD", "-MF", "source.d", "main.c", "-Xlinker",
+                     "--dependency-file=linked.d", "-o", "app")
+        for name in ["source.d", "linked.d"]:
+            self.assertTrue((self.root / name).read_text().startswith("app:"))
+        for name in ["./app", "source.d", "main.c"]:
+            self.run_cli("-MMD", "-MF", "source.d", "main.c", "-Xlinker",
+                         "--dependency-file=" + name, "-o", "app", code=2)
+        self.assertFalse(list(self.root.glob(".veyk-*")))
 
     def test_depfile(self):
         (self.root / "header.h").write_text("#define RESULT 7\n")
@@ -219,6 +268,15 @@ class DriverTests(unittest.TestCase):
                 else:
                     self.assertFalse(path.exists())
             self.assertFalse(list(self.root.glob(".veyk-*")))
+
+        # A failing linker can leave a partially written depfile behind.
+        linker = self.fake_tool(
+            'for arg do case "$arg" in --dependency-file=*) echo broken > "${arg#*=}";; esac; done; exit 8'
+        )
+        (self.root / "link.d").write_text("prior")
+        self.run_cli("main.o", "-Xlinker", "--dependency-file=link.d", code=8, VEYK_CC=linker)
+        self.assertEqual((self.root / "link.d").read_text(), "prior")
+        self.assertFalse(list(self.root.glob(".veyk-*")))
 
     def test_multi_file(self):
         (self.root / "a.c").write_text("int a(void) {return 7;}\n")

@@ -13,12 +13,15 @@ function(veyk_case group name)
 endfunction()
 
 foreach(case help_version pass_controls invalid_options missing_compiler recursive_compiler
-             dry_run argv_boundaries child_status language_probe failed_outputs child_signal spawn_failure)
+             dry_run argv_boundaries xlinker child_status language_probe failed_outputs child_signal spawn_failure)
   veyk_case(driver ${case})
 endforeach()
 
 option(VEYK_TEST_HOST "Test compiling and running host programs" ON)
 if(VEYK_TEST_HOST)
+  if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    veyk_case(host linker_depfile)
+  endif()
   foreach(case doctor c17 cxx20 phases separate_link multi_file diagnostics
                cmake_consumer depfile failed_link debug_rebuild protect_source external_archive)
     veyk_case(host ${case})

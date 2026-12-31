@@ -22,6 +22,11 @@ struct Target {
   bool cross() const { return !triple.empty(); }
 };
 
+// A linker depfile path may occupy only part of an argument.
+struct LinkDepFile {
+  std::size_t index, offset, length;
+};
+
 struct Plan {
   Target target;
   Action action = Action::CompileAndLink;
@@ -35,6 +40,7 @@ struct Plan {
   std::vector<std::filesystem::path> auxiliaryInputs;
   std::optional<std::size_t> outputIndex;
   std::optional<std::size_t> depIndex;
+  std::optional<LinkDepFile> linkDep;
   bool dependencies = false;
   bool namedDependencyTarget = false;
   Language language = Language::C;

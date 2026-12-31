@@ -2,6 +2,7 @@
 
 #include <cerrno>
 #include <cstdlib>
+#include <fstream>
 #include <set>
 #include <stdexcept>
 #include <system_error>
@@ -80,6 +81,26 @@ struct Output {
   }
 };
 
+// GNU ld and LLD take the Make rule target from -o. Only replace that
+// leading target, leaving the prerequisites and any phony rules untouched.
+void fixLinkTarget(const Output &dep, const Output &primary) {
+  if (dep.staged.empty() || primary.staged.empty())
+    return;
+  std::ifstream in(dep.staged, std::ios::binary);
+  in.exceptions(std::ios::badbit | std::ios::failbit);
+  std::string text(fs::file_size(dep.staged), '\0');
+  in.read(text.data(), text.size());
+  in.close();
+  const auto staged = primary.staged.string();
+  if (!text.starts_with(staged + ":"))
+    return;
+  text.replace(0, staged.size(), primary.finalPath.string());
+  std::ofstream out(dep.staged, std::ios::binary);
+  out.exceptions(std::ios::badbit | std::ios::failbit);
+  out << text;
+  out.close();
+}
+
 const char *outputSuffix(const Plan &plan) {
   if (plan.emitIR)
     return plan.action == Action::Object ? ".bc" : ".ll";
@@ -137,7 +158,7 @@ int runJob(const Plan &plan, Command command) {
     }
   }
 
-  Output primary, dep;
+  Output primary, dep, linkDep;
   if (plan.dependencies) {
     const auto target =
         output ? fs::path(args[*output])
@@ -155,6 +176,19 @@ int runJob(const Plan &plan, Command command) {
     if (!plan.namedDependencyTarget)
       args.insert(args.end(), {"-MQ", target.string()});
   }
+  if (plan.linkDep &&
+      (plan.action == Action::Link || plan.action == Action::CompileAndLink)) {
+    const auto [index, offset, length] = *plan.linkDep;
+    auto path = args[index].substr(offset, length);
+    const auto absolute = fs::absolute(path).lexically_normal();
+    if (absolute == fs::absolute(args[*output]).lexically_normal() ||
+        (!dep.finalPath.empty() &&
+         absolute == fs::absolute(dep.finalPath).lexically_normal()))
+      throw std::invalid_argument(
+          "linker dependency file conflicts with another output");
+    linkDep.prepare(path, plan);
+    args[index].replace(offset, length, path);
+  }
   if (output)
     primary.prepare(args[*output], plan);
 
@@ -163,6 +197,9 @@ int runJob(const Plan &plan, Command command) {
     return status;
   primary.check();
   dep.check();
+  linkDep.check();
+  fixLinkTarget(linkDep, primary);
+  linkDep.publish();
   dep.publish();
   primary.publish();
   return 0;

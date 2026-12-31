@@ -41,6 +41,15 @@ jobs:
           cmake --build --preset "$PRESET"
       - name: Test
         run: ctest --preset "$PRESET" --no-tests=error --parallel 4
+      - name: Annotate failed CTest cases
+        if: failure()
+        run: |
+          failures="build/$PRESET/Testing/Temporary/LastTestsFailed.log"
+          if [ -f "$failures" ]; then
+            while IFS=: read -r number name; do
+              echo "::error title=CTest failure::$name"
+            done < "$failures"
+          fi
       - name: Smoke-test the installed driver
         run: |
           cmake --install "build/$PRESET" --prefix "$RUNNER_TEMP/veyk"

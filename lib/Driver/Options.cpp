@@ -79,6 +79,27 @@ Plan planCompilation(std::span<const std::string_view> args) {
   std::string_view mode;
   bool positional = false, hasSource = false;
 
+  // CMake requests a linker depfile independently of -MD/-MF. Keep the
+  // original spelling and remember just the filename for output staging.
+  bool expectLinkDep = false;
+  auto linkerArg = [&](std::string_view value, size_t offset) {
+    constexpr std::string_view prefix = "--dependency-file=";
+    if (!expectLinkDep) {
+      if (value == "--dependency-file") {
+        expectLinkDep = true;
+        return;
+      }
+      if (!value.starts_with(prefix))
+        return;
+      value.remove_prefix(prefix.size());
+      offset += prefix.size();
+    }
+    if (value.empty() || plan.linkDep)
+      throw std::invalid_argument("empty or duplicate linker dependency file");
+    plan.linkDep = LinkDepFile{plan.arguments.size(), offset, value.size()};
+    expectLinkDep = false;
+  };
+
   for (size_t i = 0; i < args.size(); ++i) {
     const auto arg = args[i];
     if (!positional && arg == "--") {
@@ -157,9 +178,11 @@ Plan planCompilation(std::span<const std::string_view> args) {
       }
       if (isOneOf(arg, {"-o", "-I", "-D", "-U", "-L", "-l", "-arch",
                         "-isysroot", "-isystem", "-include", "-MT", "-MQ",
-                        "-MF", "-framework", "-T"})) {
+                        "-MF", "-framework", "-T", "-Xlinker"})) {
+        // -Xlinker consumes exactly one opaque token, including leading dashes.
         if (i + 1 == args.size() || args[i + 1].empty() ||
-            (args[i + 1].starts_with('-') && args[i + 1] != "-"))
+            (arg != "-Xlinker" && args[i + 1].starts_with('-') &&
+             args[i + 1] != "-"))
           throw std::invalid_argument("missing value after " +
                                       std::string(arg));
         if (args[i + 1].starts_with('@'))
@@ -184,8 +207,19 @@ Plan planCompilation(std::span<const std::string_view> args) {
           plan.namedDependencyTarget = true;
         }
         plan.arguments.emplace_back(arg);
+        if (arg == "-Xlinker")
+          linkerArg(args[i + 1], 0);
         plan.arguments.emplace_back(args[++i]);
         continue;
+      }
+      if (arg.starts_with("-Wl,")) {
+        for (size_t start = 4; start < arg.size();) {
+          const auto end = arg.find(',', start);
+          linkerArg(arg.substr(start, end - start), start);
+          if (end == std::string_view::npos)
+            break;
+          start = end + 1;
+        }
       }
       if (arg == "-MD" || arg == "-MMD")
         plan.dependencies = true;
@@ -225,6 +259,8 @@ Plan planCompilation(std::span<const std::string_view> args) {
       plan.arguments.emplace_back(arg);
   }
 
+  if (expectLinkDep)
+    throw std::invalid_argument("missing value after --dependency-file");
   if (plan.inputs.empty())
     throw std::invalid_argument("no input files (see --help)");
   if (c && cxx)
