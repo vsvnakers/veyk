@@ -14,6 +14,7 @@ void setPasses(Plan &plan, std::string_view arg) {
     plan.enabled.clear();
     plan.observe = false;
     plan.legacy = false;
+    plan.originalStencil = false;
   }
   arg.remove_prefix(arg.find('=') + 1);
   if (reset && arg == "none")
@@ -29,6 +30,11 @@ void setPasses(Plan &plan, std::string_view arg) {
   }
   if (reset && arg == "v3") {
     plan.enabled.insert(passes.begin(), passes.begin() + v3Count);
+    return;
+  }
+  if (reset && arg == "v4") {
+    plan.enabled.insert(passes.begin(), passes.begin() + v4Count);
+    plan.originalStencil = true;
     return;
   }
   if (reset && arg == "all") {
@@ -114,6 +120,8 @@ void configurePipeline(const Plan &plan, Command &cmd, std::string_view self) {
   }
   if (cmd.pipeline.empty())
     cmd.pipeline = "observe";
+  if (plan.originalStencil && plan.enabled.contains("stencil"))
+    cmd.pipeline += ",original-stencil";
   cmd.reduction = !plan.reduction.empty() ? plan.reduction
                   : plan.legacy           ? "legacy"
                                           : "auto";

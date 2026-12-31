@@ -33,6 +33,7 @@ struct Plan {
   bool trace = false;
   bool observe = false, report = false, optimizing = false, emitIR = false;
   std::set<std::string_view> enabled;
+  bool originalStencil = false;
   bool legacy = false, thin = false, generate = false, optionalProfile = false;
   std::string reduction, cache, profile;
   std::vector<std::filesystem::path> inputs;

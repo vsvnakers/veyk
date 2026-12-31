@@ -60,6 +60,11 @@ if [ "$1" != test ]; then
       python3 -B benchmarks/v3/probes.py /tmp/bench
       python3 -B benchmarks/v3/feedback.py /tmp/bench
       python3 -B benchmarks/v3/verify.py /tmp/bench
+      if [ "$VEYK_STAGE" = v4 ]; then
+        python3 -B benchmarks/v41/library.py /tmp/veyk/veyk /tmp/bench/v41
+        python3 -B benchmarks/v41/paired.py /tmp/veyk/veyk /tmp/bench
+        python3 -B benchmarks/v41/verify.py /tmp/bench
+      fi
     fi
   fi
 fi

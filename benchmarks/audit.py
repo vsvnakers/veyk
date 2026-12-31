@@ -28,7 +28,7 @@ def key(row):
 def pass_names(variants):
     if "mem" in variants:
         base = PASSES + "mem loadlicm unroll fuse interchange tile inline specialize".split()
-        return base + ["ring", "stencil"] if "ring" in variants else base
+        return base + [p for p in ("ring", "stencil", "gather", "coldsize") if p in variants]
     return PASSES
 
 
@@ -38,6 +38,8 @@ def check(path):
         source = (ROOT / name).resolve()
         if name == "benchmarks/matrix.py" and expected == "1358a5ed69951a40c3b2d8a54116579b6196b1f8b816d87b23af9f3dcf630051":
             source = ROOT / "benchmarks/reference/v3-linux-aarch64/matrix.py.txt"
+        if name == "benchmarks/matrix.py" and expected == "ee388a03bdeebecc1f4dc65eea17f1b06962309d9dfbb3f2511a92ee9257edf3":
+            source = ROOT / "benchmarks/reference/v4-linux-aarch64/matrix.py.txt"
         require(ROOT in source.parents and hashlib.sha256(source.read_bytes()).hexdigest() == expected,
                 "checkout and measured input differ: " + name)
     with (path / "results.csv").open() as f:

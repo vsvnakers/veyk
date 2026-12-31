@@ -68,18 +68,26 @@ def reference(bits, mode):
     return f"{(7 + total * (2**22 // n)) % 2**32:08x}"
 
 
-def experiment(out, tools, rounds, log):
+def policies(manifest):
+    return POLICIES + (["walk"] if "gather" in manifest["variants"] else [])
+
+
+def experiment(out, tools, rounds, log, choices):
     rng = random.Random(3309)
     paths = {}
     run([tools["clang"], "-std=c17", "-O2", "-c", HERE / "worksets.c", "-o", "harness.o"], out, log)
     with (out / "decision.jsonl").open("w") as plans:
-        for policy in POLICIES:
+        for policy in choices:
             work = out / policy
             paths[policy] = work
             work.mkdir()
             stock = policy in ("gcc", "clang")
-            cc = [tools[policy]] if stock else [tools["veyk"], "--passes=reduce", "--reduction=" + policy,
-                                               "--opt-report"]
+            if stock:
+                cc = [tools[policy]]
+            elif policy == "walk":
+                cc = [tools["veyk"], "--passes=reduce,gather", "--opt-report"]
+            else:
+                cc = [tools["veyk"], "--passes=reduce", "--reduction=" + policy, "--opt-report"]
             result = run([*cc, "-O2", "-std=c17", "-c", HERE / "window.c", "-o", "kernel.o"], work, log)
             run([tools["clang"], "kernel.o", out / "harness.o", "-o", "app"], work, log)
             syms = symbols("nm", work, log)
@@ -89,7 +97,9 @@ def experiment(out, tools, rounds, log):
             if policy in ("pair", "late", "full") and not any(r["selected"] and r["choice"] == policy
                                                               for r in decisions):
                 raise ValueError(f"{policy}: did not apply requested policy")
-            plans.write(json.dumps(dict(policy=policy, decisions=decisions, window_bytes=syms["window"],
+            walked = [json.loads(l[9:]) for l in result["stderr"].splitlines() if l.startswith("veyk-opt ")]
+            hit = any(r["pass"] == "gather" and r["changed"] for r in walked)
+            plans.write(json.dumps(dict(policy=policy, decisions=decisions, walk=hit, window_bytes=syms["window"],
                                         elf_sha256=digest(work / "app"))) + "\n")
             (work / "app.asm").write_text(run(["objdump", "-d", "app"], work, log)["stdout"])
     with (out / "worksets.csv").open("w", newline="") as f:
@@ -99,7 +109,7 @@ def experiment(out, tools, rounds, log):
             for mode, name in enumerate(DISTRIBUTIONS):
                 expected = reference(bits, mode)
                 for step in range(rounds + 1):
-                    order = POLICIES.copy()
+                    order = choices.copy()
                     rng.shuffle(order)
                     for pos, policy in enumerate(order):
                         result = run(["./app", bits, mode], paths[policy], log)
@@ -118,4 +128,4 @@ if __name__ == "__main__":
     tools = {k: v["path"] for k, v in manifest["tools"].items()}
     with (out / "commands.jsonl").open("w") as log:
         isolate(bench, out, tools, manifest, log)
-        experiment(out, tools, manifest["repetitions"], log)
+        experiment(out, tools, manifest["repetitions"], log, policies(manifest))

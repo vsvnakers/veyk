@@ -39,6 +39,8 @@ with tempfile.TemporaryDirectory() as work:
     for ir, name in [(source, "ring"), (neighbors, "stencil")]:
         result = apply(ir, name, True)
         assert "and i32" not in result.split("body:")[1].split("veyk.wrap:")[0]
+        if name == "stencil":
+            assert "veyk.edge:" in result and "llvm.usub.sat.i32" in result
         apply(ir, "stencil" if name == "ring" else "ring", False)
         # Only the decision depends on the target. Run the transformed integer
         # operations even on CI machines without native AArch64 execution.
@@ -71,7 +73,13 @@ with tempfile.TemporaryDirectory() as work:
             apply(ir.replace(before, after), name, False)
     for k, name in [(1, "ring"), (2, "ring"), (3, "stencil")]:
         args = ["-O2", f"-DCASE={k}", here.parents[1] / "benchmarks/kernels.c"]
+        previous = subprocess.run([driver, *args, "--passes=v4", "--opt-report", "-o", "v4"],
+                                  cwd=work, capture_output=True, text=True, check=True)
+        passes = {json.loads(line[9:])["pass"] for line in previous.stderr.splitlines()
+                  if line.startswith("veyk-opt ")}
+        assert len(passes) == 19 and not passes.intersection({"gather", "coldsize"})
         run(driver, *args, "--passes=v3", "-o", "old")
+        assert run("./old") == run("./v4")
         run(driver, *args, "--passes=all", "--disable=ring,stencil", "-o", "off")
         assert Path(work, "old").read_bytes() == Path(work, "off").read_bytes()
         p = subprocess.run([driver, *args, "--passes=" + name, "--opt-report", "-o", "new"],

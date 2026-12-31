@@ -27,10 +27,11 @@ C/C++ driver (V4)
   --                  Treat remaining arguments as file names
 
 Optional LLVM 18 optimizations (-O1 or higher)
-  --passes=none|observe|v2|v3|all|LIST  Reset pipeline (default: none)
+  --passes=none|observe|v2|v3|v4|all|LIST  Reset pipeline (default: none)
   --enable=LIST --disable=LIST    Modify from left to right
   LIST: ssa,fold,algebra,cfg,cse,load,dce,licm,reduce,
-        mem,loadlicm,unroll,fuse,interchange,tile,inline,specialize,ring,stencil
+        mem,loadlicm,unroll,fuse,interchange,tile,inline,specialize,ring,stencil,
+        gather,coldsize
   --reduction=auto|keep|late|pair|full|legacy|report|compact  Policy for reduce
   -fprofile-instr-generate        Native instrumentation (set LLVM_PROFILE_FILE)
   -fprofile-instr-use=FILE        Require a merged Clang profile

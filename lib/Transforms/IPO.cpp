@@ -1,6 +1,7 @@
 #include "Transforms.h"
 #include "llvm/Analysis/BlockFrequencyInfo.h"
 #include "llvm/Analysis/InlineCost.h"
+#include "llvm/Analysis/ProfileSummaryInfo.h"
 #include "llvm/IR/Constants.h"
 #include "llvm/IR/InstIterator.h"
 #include "llvm/IR/Instructions.h"
@@ -32,6 +33,22 @@ bool eligible(CallInst &call, Function &caller) {
   return isInlineViable(*fn).isSuccess();
 }
 } // namespace
+// Use only actual instrumentation counts. A zero-count sample profile or
+// missing profile is insufficient evidence for changing the size policy.
+Result coldSize(Function &f, FunctionAnalysisManager &) {
+  auto count = f.getEntryCount();
+  if (!count || count->isSynthetic() || count->getCount() ||
+      !ProfileSummaryInfo(*f.getParent()).hasInstrumentationProfile())
+    return {0, "no-zero-profile"};
+  if (f.hasOptSize() || f.hasOptNone() || f.hasFnAttribute(Attribute::Hot) ||
+      f.hasFnAttribute(Attribute::AlwaysInline) ||
+      f.hasFnAttribute(Attribute::Naked) || f.getInstructionCount() < 16)
+    return {0, "size-or-explicit-policy"};
+  f.addFnAttr(Attribute::OptimizeForSize);
+  f.addFnAttr(Attribute::MinSize);
+  return {1, "profile-cold"};
+}
+
 bool interprocedural(Module &m, ModuleAnalysisManager &am, bool specialize) {
   using Clock = std::chrono::steady_clock;
   auto &fam = am.getResult<FunctionAnalysisManagerModuleProxy>(m).getManager();

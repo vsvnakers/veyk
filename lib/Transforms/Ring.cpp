@@ -3,6 +3,7 @@
 #include "llvm/Analysis/TargetTransformInfo.h"
 #include "llvm/IR/IRBuilder.h"
 #include "llvm/IR/PatternMatch.h"
+#include "llvm/Transforms/Utils/Cloning.h"
 #include "llvm/Transforms/Utils/Local.h"
 
 using namespace llvm;
@@ -135,6 +136,91 @@ struct Ring {
     return nullptr;
   }
 
+  // Use one masked scalar step at a boundary. Otherwise the three inputs
+  // are left, left+1 and left+2 for an entire multiple of eight iterations.
+  void splitStencil() {
+    auto &ctx = body->getContext();
+    auto *f = body->getParent();
+    auto *phase = BasicBlock::Create(ctx, "veyk.ring", f, body);
+    auto *edge = BasicBlock::Create(ctx, "veyk.edge", f, body);
+    auto *interior = BasicBlock::Create(ctx, "veyk.interior", f, body);
+    auto *latch = BasicBlock::Create(ctx, "veyk.wrap", f, exit);
+    IRBuilder<> b(pre->getTerminator());
+    auto *stable = b.CreateFreeze(offset);
+    auto *next = cast<Instruction>(sum->getIncomingValueForBlock(body));
+    pre->getTerminator()->setSuccessor(0, phase);
+    b.SetInsertPoint(phase);
+    auto *cursor = b.CreatePHI(iv->getType(), 2, "veyk.cursor");
+    auto *partial = b.CreatePHI(sum->getType(), 2, "veyk.partial");
+    cursor->addIncoming(b.getInt64(0), pre);
+    partial->addIncoming(sum->getIncomingValueForBlock(pre), pre);
+    auto *base = b.CreateAdd(b.CreateTrunc(cursor, b.getInt32Ty()), stable);
+    auto *left =
+        b.CreateAnd(b.CreateSub(base, b.getInt32(1)), b.getInt32(n - 1));
+    auto *avail =
+        b.CreateBinaryIntrinsic(Intrinsic::usub_sat, b.getInt32(n - 2), left);
+    auto *remain = b.CreateSub(b.getInt64(n), cursor);
+    auto *span = b.CreateBinaryIntrinsic(Intrinsic::umin, remain,
+                                         b.CreateZExt(avail, b.getInt64Ty()));
+    auto *wide = b.CreateAnd(span, b.getInt64(-8));
+    auto *end = b.CreateAdd(cursor, wide);
+    b.CreateCondBr(b.CreateICmpEQ(wide, b.getInt64(0)), edge, interior);
+    b.SetInsertPoint(edge);
+    ValueToValueMapTy map;
+    map[iv] = cursor;
+    map[sum] = partial;
+    map[offset] = stable;
+    for (auto &inst : *body) {
+      if (isa<PHINode>(inst) || inst.isTerminator() || &inst == done)
+        continue;
+      auto *copy = inst.clone();
+      RemapInstruction(copy, map,
+                       RF_IgnoreMissingLocals | RF_NoModuleLevelChanges);
+      b.Insert(copy);
+      map[&inst] = copy;
+    }
+    Value *one = map.lookup(iv->getIncomingValueForBlock(body));
+    Value *single = map.lookup(next);
+    b.CreateBr(latch);
+    b.SetInsertPoint(interior);
+    auto *origin = b.CreateZExt(left, b.getInt64Ty());
+    b.CreateBr(body);
+    IRBuilder<> at(&*body->getFirstInsertionPt());
+    auto *start = at.CreateAdd(at.CreateSub(iv, cursor), origin);
+    for (auto s : streams) {
+      auto *idx =
+          at.CreateAdd(start, at.getInt64((s.displacement + 1) & (n - 1)));
+      for (User *u : make_early_inc_range(s.mask->users()))
+        if (auto *ext = dyn_cast<ZExtInst>(u);
+            ext && ext->getType()->isIntegerTy(64)) {
+          ext->replaceAllUsesWith(idx);
+          ext->eraseFromParent();
+        }
+      s.mask->replaceAllUsesWith(at.CreateTrunc(idx, at.getInt32Ty()));
+    }
+    for (auto *p : {iv, sum}) {
+      int i = p->getBasicBlockIndex(pre);
+      p->setIncomingBlock(i, interior);
+      p->setIncomingValue(i, p == iv ? cursor : partial);
+    }
+    done->setOperand(1, end);
+    body->getTerminator()->replaceSuccessorWith(exit, latch);
+    b.SetInsertPoint(latch);
+    auto *result = b.CreatePHI(sum->getType(), 2, "veyk.segment.sum");
+    auto *resume = b.CreatePHI(iv->getType(), 2, "veyk.resume");
+    next->replaceUsesOutsideBlock(result, body);
+    result->addIncoming(next, body);
+    result->addIncoming(single, edge);
+    resume->addIncoming(end, body);
+    resume->addIncoming(one, edge);
+    cursor->addIncoming(resume, latch);
+    partial->addIncoming(result, latch);
+    b.CreateCondBr(b.CreateICmpEQ(resume, b.getInt64(n)), exit, phase);
+    exit->replacePhiUsesWith(body, latch);
+    for (auto s : streams)
+      RecursivelyDeleteTriviallyDeadInstructions(s.mask);
+  }
+
   void split() {
     auto &ctx = body->getContext();
     auto *f = body->getParent();
@@ -203,7 +289,10 @@ Result runRing(Function &f, FunctionAnalysisManager &am, bool neighbors) {
     reason = ring.recognize(*loop, neighbors);
     if (reason)
       continue;
-    ring.split();
+    if (neighbors && !setting("VEYK_PIPELINE").contains("original-stencil"))
+      ring.splitStencil();
+    else
+      ring.split();
     return {1, "applied", ring.n, unsigned(ring.streams.size())};
   }
   return {0, reason};

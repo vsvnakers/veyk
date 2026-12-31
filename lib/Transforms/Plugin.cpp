@@ -31,7 +31,7 @@ void report(Function &f, StringRef name, Result r, int64_t micros) {
     record["lanes"] = r.lanes;
     record["score"] = r.score;
   }
-  if (name == "unroll" || name == "tile") {
+  if (name == "unroll" || name == "tile" || name == "gather") {
     record["trips"] = r.trips;
     record["factor"] = r.lanes;
   }
@@ -40,13 +40,14 @@ void report(Function &f, StringRef name, Result r, int64_t micros) {
 } // namespace veyk
 
 namespace {
-enum class Stage { Start, Simplified, BeforeVectors };
+enum class Stage { Start, Simplified, BeforeVectors, Late };
 struct Entry {
   StringRef name;
   Stage stage;
   veyk::Transform run;
 };
 constexpr Entry transforms[] = {
+    {"coldsize", Stage::Start, veyk::coldSize},
     {"ssa", Stage::Start, veyk::promote},
     {"fold", Stage::Start, veyk::fold},
     {"algebra", Stage::Start, veyk::algebra},
@@ -63,7 +64,8 @@ constexpr Entry transforms[] = {
     {"interchange", Stage::BeforeVectors, veyk::interchange},
     {"tile", Stage::BeforeVectors, veyk::tile},
     {"unroll", Stage::BeforeVectors, veyk::unroll},
-    {"reduce", Stage::BeforeVectors, veyk::reduce}};
+    {"reduce", Stage::BeforeVectors, veyk::reduce},
+    {"gather", Stage::Late, veyk::gather}};
 static_assert(std::size(transforms) + 2 == veyk::passes.size());
 
 struct FunctionTransform : PassInfoMixin<FunctionTransform> {
@@ -126,6 +128,10 @@ void registerPlugin(PassBuilder &b) {
         if (enabled("inline"))
           m.addPass(IPO(false));
       });
+  b.registerOptimizerLastEPCallback(
+      [](ModulePassManager &m, OptimizationLevel) {
+        schedule(m, Stage::Late);
+      });
   b.registerVectorizerStartEPCallback(
       [](FunctionPassManager &fpm, OptimizationLevel) {
         schedule(fpm, Stage::BeforeVectors);
@@ -154,5 +160,5 @@ void registerPlugin(PassBuilder &b) {
 }
 } // namespace
 extern "C" LLVM_ATTRIBUTE_WEAK PassPluginLibraryInfo llvmGetPassPluginInfo() {
-  return {LLVM_PLUGIN_API_VERSION, "Veyk", "0.5.0", registerPlugin};
+  return {LLVM_PLUGIN_API_VERSION, "Veyk", "0.5.1", registerPlugin};
 }

@@ -76,7 +76,10 @@ def uart(path, manifest):
 def worksets(path, manifest):
     records = (path / "probes/decision.jsonl").read_text().splitlines()
     plans = {p["policy"]: p for p in map(json.loads, records)}
-    require(len(plans) == len(records) and set(plans) == set(probes.POLICIES), "decisions")
+    policies = probes.policies(manifest)
+    require(len(plans) == len(records) and set(plans) == set(policies), "decisions")
+    if "walk" in plans:
+        print("walk applied", plans["walk"]["walk"], plans["walk"]["window_bytes"], "bytes")
     choices = ["keep", "late", "pair", "full"]
     for policy in [*choices, "auto"]:
         d = next(r for r in plans[policy]["decisions"] if r["terms"] == 4)
@@ -90,7 +93,7 @@ def worksets(path, manifest):
     steps = range(manifest["repetitions"] + 1)
     require(len(data) == len(sizes) * len(probes.DISTRIBUTIONS) * len(steps) * len(plans), "worksets")
     ratios = []
-    print("KiB distribution", *probes.POLICIES, "(median ms) best-forced auto/best")
+    print("KiB distribution", *policies, "(median ms) best-forced auto/best")
     for bits, mode in product(sizes, range(len(probes.DISTRIBUTIONS))):
         size = str(1 << (bits - 8))
         dist = probes.DISTRIBUTIONS[mode]
@@ -108,7 +111,7 @@ def worksets(path, manifest):
         times = {p: median(x) for p, x in samples.items()}
         best = min(choices, key=times.get)
         ratios.append(times["auto"] / times[best])
-        print(size, dist, *(round(times[p] / 1e6, 3) for p in probes.POLICIES), best, round(ratios[-1], 3))
+        print(size, dist, *(round(times[p] / 1e6, 3) for p in policies), best, round(ratios[-1], 3))
     print(len(data), "runs with warmup. Geometric mean of auto/best", round(geometric_mean(ratios), 3))
 
 
