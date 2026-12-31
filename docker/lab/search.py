@@ -87,6 +87,25 @@ def simulate(plan):
             (folder / "rtl.sha256").write_text(digest(folder / "kernel.v") + "\n")
 
 
+def gate(plan):
+    def test(folder):
+        latency = read(folder / "xls.json")["latency"]
+        if digest(folder / "mapped.v") != (folder / "mapped.sha256").read_text().split()[0]:
+            raise ValueError("mapped netlist changed")
+        subprocess.run(["iverilog", "-g2005-sv", "-s", "tb", f"-Ptb.L={latency}", "-o", "sim",
+                        SRC / "tests/lab/stream.v", "mapped.v", ROOT / "cells.v"],
+                       cwd=folder, check=True, timeout=60)
+        result = subprocess.run(["vvp", "sim"], cwd=folder, capture_output=True,
+                                text=True, timeout=180, check=True).stdout
+        (folder / "sim").unlink()
+        if result != (folder / "simulation.txt").read_text():
+            raise ValueError(f"gate simulation mismatch for {folder}")
+        (folder / "gates.txt").write_text(result)
+        print(folder, "mapped", result.strip(), flush=True)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        list(pool.map(test, [ROOT / n / f"s{s}" for n in plan["forms"] for s in plan["stages"]]))
+
+
 def scalar(pattern, text):
     matches = re.findall(pattern, text, re.M)
     if len(matches) != 1:
@@ -111,6 +130,7 @@ def metrics(folder, period, limit):
             or digest(folder / "mapped.v") != (folder / "mapped.sha256").read_text().split()[0]
             or (form / "xls-check.txt").read_text().strip() != "Verified equivalent"
             or not (folder / "simulation.txt").read_text().startswith("PASS count=10225 ")
+            or (folder / "gates.txt").read_bytes() != (folder / "simulation.txt").read_bytes()
             or digest(folder / "kernel.v") != (folder / "rtl.sha256").read_text().strip()
             or "Import proof for assert" not in formal or "no model found: SUCCESS" not in formal
             or "Path Group: core" not in timing or "time 1ns" not in timing
@@ -156,4 +176,4 @@ if __name__ == "__main__":
         smoke = "smoke" in sys.argv
         prepare(["both"] if smoke else list(FORMS), [2] if smoke else [1, 2, 3])
     else:
-        {"lower": lower, "simulate": simulate, "rank": rank}[action](read(ROOT / "plan.json"))
+        {"lower": lower, "simulate": simulate, "gate": gate, "rank": rank}[action](read(ROOT / "plan.json"))

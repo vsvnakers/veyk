@@ -26,6 +26,9 @@ run_lab "$native" python3 -B "$script" simulate
 if [ "$mode" = smoke ]; then exit 0; fi
 printf 'orfs %s\nperiod %s\nbuffer %s\n' "$orfs" "$period" "$buffer" >"$out/search/config.txt"
 run_lab --platform linux/amd64 --entrypoint /bin/bash "$orfs" -ec \
-  'printf "%s\n" /out/search/*/s[123] | xargs -P2 -n1 bash /src/docker/lab/stream.sh' >"$out/search/eda.txt"
+  'base=/OpenROAD-flow-scripts
+   "$base/tools/install/yosys/bin/yosys" -q -p "read_liberty -ignore_miss_func -ignore_miss_dir -ignore_miss_data_latch $base/flow/platforms/nangate45/lib/NangateOpenCellLibrary_typical.lib; write_verilog -noattr /out/search/cells.v"
+   printf "%s\n" /out/search/*/s[123] | xargs -P2 -n1 bash /src/docker/lab/stream.sh' >"$out/search/eda.txt"
+run_lab "$native" python3 -B "$script" gate
 echo "elapsed_seconds $(($(date +%s) - start))" >>"$out/search/config.txt"
 run_lab "$native" python3 -B "$script" rank
