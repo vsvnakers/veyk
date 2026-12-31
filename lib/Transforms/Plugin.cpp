@@ -192,5 +192,5 @@ void registerPlugin(PassBuilder &b) {
 }
 } // namespace
 extern "C" LLVM_ATTRIBUTE_WEAK PassPluginLibraryInfo llvmGetPassPluginInfo() {
-  return {LLVM_PLUGIN_API_VERSION, "Veyk", "0.5.2", registerPlugin};
+  return {LLVM_PLUGIN_API_VERSION, "Veyk", "0.5.3", registerPlugin};
 }

@@ -128,6 +128,8 @@ void configurePipeline(const Plan &plan, Command &cmd, std::string_view self) {
     cmd.pipeline += ",original-stencil";
   if (!plan.cost.empty() && plan.cost != "balanced")
     cmd.pipeline += ",cost-" + plan.cost;
+  if (plan.gather == "wide")
+    cmd.pipeline += ",gather-wide";
   cmd.reduction = !plan.reduction.empty() ? plan.reduction
                   : plan.legacy           ? "legacy"
                                           : "auto";

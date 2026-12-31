@@ -132,6 +132,11 @@ Plan planCompilation(std::span<const std::string_view> args) {
         value = arg.substr(prefix.size());
         return true;
       };
+      if (option("--gather=", plan.gather)) {
+        if (!isOneOf(plan.gather, {"walk", "wide"}))
+          throw std::invalid_argument("unknown gather policy: " + plan.gather);
+        continue;
+      }
       if (option("--cost=", plan.cost)) {
         if (!isOneOf(plan.cost, {"balanced", "speed", "size"}))
           throw std::invalid_argument("unknown cost policy: " + plan.cost);
@@ -312,6 +317,8 @@ Plan planCompilation(std::span<const std::string_view> args) {
       (!plan.thin || plan.cache.find(',') != std::string::npos))
     throw std::invalid_argument(
         "--thin-cache requires -flto=thin and a path without commas");
+  if (!plan.gather.empty() && !plan.enabled.contains("gather") && hasSource)
+    throw std::invalid_argument("--gather requires --enable=gather");
   if (!plan.reduction.empty() && !plan.enabled.contains("reduce") && hasSource)
     throw std::invalid_argument("--reduction requires --enable=reduce");
   if (!plan.profile.empty())

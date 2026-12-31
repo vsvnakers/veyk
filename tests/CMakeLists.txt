@@ -91,3 +91,12 @@ if(VEYK_ENABLE_LLVM AND VEYK_TEST_HOST)
     set_tests_properties(v3.${pass} PROPERTIES LABELS v3 TIMEOUT 120)
   endforeach()
 endif()
+
+if(VEYK_ENABLE_LAB)
+  foreach(suite formal hls)
+    add_test(NAME lab.${suite}
+      COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/lab/check.py"
+              "$<TARGET_FILE:veyk>" "${suite}")
+    set_tests_properties(lab.${suite} PROPERTIES LABELS lab TIMEOUT 150)
+  endforeach()
+endif()

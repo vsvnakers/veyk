@@ -3,6 +3,7 @@
 #include "llvm/IR/IRBuilder.h"
 #include "llvm/IR/PatternMatch.h"
 #include "llvm/Transforms/Utils/Local.h"
+#include "llvm/Transforms/Utils/ValueMapper.h"
 
 using namespace llvm;
 using namespace llvm::PatternMatch;
@@ -91,6 +92,18 @@ struct Walk {
            iv->getIncomingValueForBlock(body)->hasOneUse();
   }
 
+  // Pair adjacent iterations only when the original exit can never be taken
+  // halfway through a pair. Keep the exact load and reduction order in IR.
+  bool canPair(Loop &loop) const {
+    if (count % 8 || loop.getHeader()->hasAddressTaken())
+      return false;
+    for (Instruction &i : *loop.getHeader())
+      if (!isa<PHINode, BinaryOperator, ICmpInst, GetElementPtrInst, CastInst,
+               LoadInst, BranchInst>(i))
+        return false;
+    return true;
+  }
+
   void apply(Loop &loop) {
     BasicBlock *body = loop.getHeader(), *pre = loop.getLoopPreheader();
     IRBuilder<> b(pre->getTerminator());
@@ -116,6 +129,46 @@ struct Walk {
     RecursivelyDeleteDeadPHINode(iv);
   }
 };
+
+// The walk now terminates on next == end. Map the second copy's PHIs
+// simultaneously to the first copy's backedge values. The only remaining
+// branch, all live-outs and every recurrence must observe the second step.
+void pairSteps(BasicBlock *body) {
+  auto *branch = cast<BranchInst>(body->getTerminator());
+  ValueToValueMapTy second;
+  SmallVector<Instruction *> originals;
+  for (auto &phi : body->phis())
+    second[&phi] = phi.getIncomingValueForBlock(body);
+  for (auto &i : *body)
+    if (!i.isTerminator() && !isa<PHINode>(i))
+      originals.push_back(&i);
+  for (auto *i : originals) {
+    auto *copy = i->clone();
+    copy->insertBefore(branch);
+    RemapInstruction(copy, second,
+                     RF_IgnoreMissingLocals | RF_NoModuleLevelChanges);
+    second[i] = copy;
+  }
+  auto *test = cast<Instruction>(branch->getCondition());
+  branch->setCondition(second.lookup(test));
+  for (auto &phi : body->phis()) {
+    auto *back = phi.getIncomingValueForBlock(body);
+    if (Value *next = second.lookup(back))
+      phi.setIncomingValueForBlock(body, next);
+  }
+  // Save the original external uses before redirecting PHIs, since the
+  // replacement may itself be a different PHI or first-step value.
+  SmallVector<std::pair<Use *, Value *>> updates;
+  for (auto &i : *body) {
+    if (Value *v = second.lookup(&i))
+      for (Use &u : i.uses())
+        if (cast<Instruction>(u.getUser())->getParent() != body)
+          updates.emplace_back(&u, v);
+  }
+  for (auto [use, value] : updates)
+    use->set(value);
+  RecursivelyDeleteTriviallyDeadInstructions(test);
+}
 } // namespace
 
 Result gather(Function &f, FunctionAnalysisManager &am) {
@@ -128,8 +181,13 @@ Result gather(Function &f, FunctionAnalysisManager &am) {
   for (Loop *loop : am.getResult<LoopAnalysis>(f).getLoopsInPreorder()) {
     Walk walk;
     if (walk.matchLoop(*loop)) {
+      const bool wide = setting("VEYK_PIPELINE").contains("gather-wide") &&
+                        !setting("VEYK_PIPELINE").contains("cost-size") &&
+                        walk.canPair(*loop);
       walk.apply(*loop);
-      return {1, "applied", walk.count / 4, 4};
+      if (wide)
+        pairSteps(loop->getHeader());
+      return {1, "applied", walk.count / 4, wide ? 8u : 4u};
     }
   }
   return {0, "no-index-walk"};

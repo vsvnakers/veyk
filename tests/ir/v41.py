@@ -1,5 +1,6 @@
 """Check both new switches independently, including on non-AArch64 CI hosts."""
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -42,9 +43,9 @@ exit:
 }
 """
 
-    def transform(src, accept):
+    def transform(src, accept, policy=""):
         out = run(tools / "opt", "-load-pass-plugin", plugin, "-verify-each", "-passes=veyk-gather",
-                  "-S", "-o", "-", input=src).stdout
+                  "-S", "-o", "-", input=src, env={**os.environ, "VEYK_PIPELINE": policy}).stdout
         assert ("veyk.ptr" in out) == accept, out
         return out
 
@@ -67,13 +68,18 @@ int main(void) {
   }
 }
 """)
-    for n in (64, 100, 1024):
-        out = transform(body.replace("1020", str(n-4)), True)
-        assert "icmp ne ptr" in out and "phi i64" not in out
-        (work / "out.ll").write_text(out)
-        for opt in ("-O0", "-O2"):
-            run(tools / "clang", opt, f"-DN={n}", "driver.c", "out.ll", "-o", "test")
-            run("./test")
+    for policy in ("", "gather-wide", "gather-wide,cost-size"):
+        for n in (64, 100, 1024):
+            out = transform(body.replace("1020", str(n-4)), True, policy)
+            assert "icmp ne ptr" in out and "phi i64" not in out
+            assert out.count("load i32") == (16 if policy == "gather-wide" and n % 8 == 0 else 8)
+            (work / "out.ll").write_text(out)
+            for opt in ("-O0", "-O2"):
+                run(tools / "clang", opt, f"-DN={n}", "driver.c", "out.ll", "-o", "test")
+                run("./test")
+    for opts in [("--passes=gather", "--gather=bogus"), ("--passes=reduce", "--gather=wide")]:
+        cmd = [driver, "-O2", *opts, "-DN=64", "-c", "driver.c"]
+        assert subprocess.run(cmd, cwd=work, capture_output=True).returncode != 0
 
 
 def coldsize():

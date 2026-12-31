@@ -7,6 +7,8 @@
 namespace {
 
 constexpr std::string_view help = R"(Usage: veyk [options] file...
+       veyk verify INPUT.ll --pass=algebra --out=DIR   (optional lab)
+       veyk hls INPUT.cpp --top=NAME --out=DIR        (optional lab)
        veyk doctor | --version | --help
 
 C/C++ driver (V4)
@@ -32,6 +34,7 @@ Optional LLVM 18 optimizations (-O1 or higher)
   LIST: ssa,fold,algebra,cfg,cse,load,dce,licm,reduce,
         mem,loadlicm,unroll,fuse,interchange,tile,inline,specialize,ring,stencil,
         gather,coldsize,prefix,hotinline,hotlayout
+  --gather=walk|wide              Four or eight index reads per step
   --cost=balanced|speed|size      Growth budget for V4.2 passes
   --reduction=auto|keep|late|pair|full|legacy|report|compact  Policy for reduce
   -fprofile-instr-generate        Native instrumentation (set LLVM_PROFILE_FILE)
@@ -95,6 +98,18 @@ int doctor(std::string_view self) {
 int main(int argc, char **argv) {
   try {
     std::vector<std::string_view> args(argv + 1, argv + argc);
+    if (!args.empty() && (args.front() == "verify" || args.front() == "hls")) {
+#ifdef VEYK_LAB
+      auto script = veyk::driverDirectory(argv[0]) / "veyk-lab.py";
+      veyk::Command cmd{veyk::resolveTool("VEYK_PYTHON", "python3", argv[0]),
+                        {"-B", script.string()}};
+      cmd.arguments.insert(cmd.arguments.end(), argv + 1, argv + argc);
+      return veyk::execute(cmd);
+#else
+      throw std::invalid_argument(
+          "configure with VEYK_ENABLE_LLVM and VEYK_ENABLE_LAB");
+#endif
+    }
     if (args.size() == 1) {
       if (args[0] == "--help" || args[0] == "-h") {
         std::cout << help;
