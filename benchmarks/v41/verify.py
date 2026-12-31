@@ -13,7 +13,10 @@ from library import OLD_PGO, IR_PGO, train_reference
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("base", type=Path)
 parser.add_argument("--replay", action="store_true")
+parser.add_argument("--cpu", action="store_true", help="use process CPU time in place of elapsed time")
 args = parser.parse_args()
+metric = "cpu_ns" if args.cpu else "wall_ns"
+print("Timing field", metric)
 base = args.base
 out = base / "v41"
 rng = random.Random(410)
@@ -105,7 +108,7 @@ for name, variants in VARIANTS.items():
         require({int(r["position"]) for r in group} == set(range(len(variants))), "positions")
         require(all(r["signature"] == refs[name] and int(r["calls"]) == BATCH[name] and
                     min(int(r["wall_ns"]), int(r["cpu_ns"])) > 0 for r in group), (name, i))
-    times = {v: [int(data[name, v, str(i)]["wall_ns"]) / BATCH[name] / 1e6
+    times = {v: [int(data[name, v, str(i)][metric]) / BATCH[name] / 1e6
                  for i in range(1, ROUNDS + 1)] for v in variants}
     print(name, "ms/call", {k: round(median(t), 5) for k, t in times.items()})
     print(name, "bytes", {v: int(sizes[name, v]["bytes"]) for v in variants})

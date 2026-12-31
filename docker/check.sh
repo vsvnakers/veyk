@@ -67,6 +67,8 @@ if [ "$1" != test ]; then
         python3 -B benchmarks/v41/scales.py /tmp/bench --veyk /tmp/veyk/veyk --gather
         python3 -B benchmarks/v41/symbols.py /tmp/bench
         python3 -B benchmarks/v41/verify.py /tmp/bench
+        python3 -B benchmarks/v42/holdout.py /tmp/bench --measure
+        python3 -B benchmarks/v42/windows.py /tmp/bench --measure
         if [ "$VEYK_REPEAT" -gt 1 ]; then
           python3 -B benchmarks/v41/replay.py /tmp/bench /tmp/bench/v41/replay.csv
           python3 -B benchmarks/v41/verify.py /tmp/bench --replay
