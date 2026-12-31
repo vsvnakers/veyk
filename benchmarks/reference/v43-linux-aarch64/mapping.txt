@@ -1,0 +1,8 @@
+Yosys 0.68
+26Q4-4490-g51b519df38
+plain
+   Chip area for module '\dot8': 3668.140000
+worst slack max 0.5145
+dot
+   Chip area for module '\dot8': 3668.140000
+worst slack max 0.5145

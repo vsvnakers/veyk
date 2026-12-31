@@ -1,8 +1,23 @@
 # Veyk
 
-Veyk is an independent C++20 compiler project for native C/C++ and bare-metal RV64IMC. **V4.2 provides 24 opt-in LLVM 18 transformations** covering scalar simplification, SSA, memory accesses, loop restructuring and interprocedural optimization. Native builds can use instrumentation PGO and ThinLTO. Clang handles the frontend and LLVM provides the standard pipeline and code generation. The default driver keeps all Veyk passes off.
+Veyk is an independent C++20 compiler project for native C/C++ and bare-metal RV64IMC. **V4.3 provides 24 opt-in LLVM 18 transformations** covering scalar simplification, SSA, memory accesses, loop restructuring and interprocedural optimization. Native builds can use instrumentation PGO and ThinLTO. Clang handles the frontend and LLVM provides the standard pipeline and code generation. The default driver keeps all Veyk passes off.
 
-## Try the V4.2 optimizer
+## Verify a rewrite or generate a hardware kernel
+
+The [optional lab](docs/v4.3.md) adds two commands. `veyk verify` runs an individual LLVM transformation, checks bit-vector results with Z3 and checks LLVM refinement with Alive2. `veyk hls` extracts a restricted unsigned C++ function into a typed dataflow graph and emits DSLX or combinational Verilog through XLS. Neither dependency is required for ordinary C/C++ builds.
+
+~~~sh
+./docker/lab/run.sh
+# In a lab-enabled installation with the matching tools on PATH
+veyk verify examples/formal/scale.ll --pass=algebra --out=proof
+veyk hls examples/hls/dot8.cpp --top=dot8 --narrow --emit=dslx --out=dot
+~~~
+
+The [reference run](benchmarks/reference/v43-linux-aarch64/README.md) includes a rejected rewrite, a width proof, generated RTL and tests across five representations. Each check has a specific scope. The project does not claim a verified compiler or end-to-end proof.
+
+## Try the V4.3 optimizer
+
+For independent AArch64 gathers, compare `--passes=reduce,gather --gather=wide` with the default `--gather=walk`. Wide pairs two steps when the trip count and loop structure allow it. It increases code size, so it remains opt-in. The [V4.2 guide](docs/v4.2.md) describes the rest of the pipeline.
 
 On 64-bit Linux, `--passes=prefix` can replace repeated sums over overlapping indirect reads with a bounded prefix table. The compiler checks the reduction, data bounds and reuse before allocating the table. Independent calls still use the regular reduction pipeline. For profiled builds, `hotinline` prioritizes frequent direct calls and `hotlayout` groups or aligns hot functions. Each pass is independently selectable. Use `--passes=v4.1` to reproduce the previous 21-pass group.
 
@@ -69,6 +84,7 @@ From the checkout, run `./docker/run.sh all`. This builds an Ubuntu image and ru
 
 ## Documentation
 
+- [V4.3 independent gather, verification and hardware synthesis](docs/v4.3.md)
 - [V4.2 repeated gathers, hot calls and growth limits](docs/v4.2.md)
 - [V4.1 stencil, gather and profile-based code size](docs/v4.1.md)
 - [V4 circular loops and reduction policies](docs/v4.md)

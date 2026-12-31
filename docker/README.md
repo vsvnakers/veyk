@@ -1,4 +1,4 @@
-# Reproducible Docker builds for Veyk V4.2, V3, V2 and V1
+# Reproducible Docker builds for Veyk V4.3, V3, V2 and V1
 
 [Home](../README.md) | [V4.2 guide](../docs/v4.2.md) | [V4.1 guide](../docs/v4.1.md) | [V3 guide](../docs/v3.md) | [V2 guide](../docs/v2.md) | [V1 guide](../docs/v1.md) | [Benchmark methods](../benchmarks/README.md)
 
@@ -9,6 +9,39 @@ git clone --branch dev https://github.com/vsvnakers/veyk.git
 cd veyk
 ./docker/v4.sh build
 VEYK_OFFLINE=1 VEYK_REPEAT=3 ./docker/v4.sh all
+~~~
+
+## Optional V4.3 lab
+
+The [lab](../docs/v4.3.md) uses a native Linux LLVM 18 image for compilation and a separate Linux x86-64 image for the pinned upstream XLS release. ARM64 hosts need Docker x86-64 emulation for XLS. The build script requires curl. It downloads the two archives into `build/lab/download` and the Dockerfiles check both SHA-256 digests. If the matching V3 image is already available, set `VEYK_REUSE_BASE=1` when building. APT dependencies can change, so keep the images to reproduce the same installation.
+
+~~~sh
+./docker/lab/build.sh
+VEYK_OFFLINE=1 ./docker/lab/run.sh
+~~~
+
+The runner prints its fresh output directory under `build/lab`. It builds and installs the optional commands, checks a successful rewrite and a counterexample, and compares C++, the kernel interpreter, both XLS IR stages and Verilog on the same 10,225 inputs. The native gather measurement runs only on AArch64. The `veyk-lab:llvm18` image builds standalone alive-tv from revision `2547695358b01758a01f4bdab2ced70178189074`. The build recipe sets the tool's revision explicitly and enables exceptions for its executable against Ubuntu's prebuilt LLVM. It does not build the in-process translation validation plugin. The `veyk-xls:193fab4` image retains the license and notices from the official release.
+
+To run the optional pre-layout mapping experiment, pull the ORFS image once, then pass the successful run directory to the mapping script. The script writes a new `plain` directory next to `dot` and compares their mapped designs. Each run directory is intended for a single comparison.
+
+~~~sh
+docker pull --platform linux/amd64 openroad/orfs@sha256:4910de467a12326a2d78e0d8b8960fd75ffe5515f94bb51903cbeabf6c30da1b
+./docker/lab/map.sh build/lab/run-XXXXXXXX
+~~~
+
+To transfer the lab offline, save and restore the two images separately. The ORFS image is needed only for the extra mapping step. The [reference archive](../benchmarks/reference/v43-linux-aarch64/README.md) contains checksums for the local image exports. They identify those particular archives, not arbitrary rebuilds.
+
+~~~sh
+mkdir -p build/docker
+for tag in veyk-lab:llvm18 veyk-xls:193fab4; do
+  file="${tag%:*}-linux-$(docker image inspect "$tag" --format '{{.Architecture}}').tar.gz"
+  docker image save "$tag" | gzip -1 > "build/docker/$file"
+  (cd build/docker && shasum -a 256 "$file" > "$file.sha256")
+done
+# On the matching host, from the directory containing those four files
+for file in veyk-lab-linux-*.tar.gz veyk-xls-linux-amd64.tar.gz; do
+  shasum -a 256 -c "$file.sha256" && docker image load -i "$file"
+done
 ~~~
 
 ## V4.2 kernels and library profiles

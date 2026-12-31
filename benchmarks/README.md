@@ -1,5 +1,9 @@
 # Compiler benchmarks and correctness checks
 
+## V4.3 independent gather and optional lab
+
+The [V4.3 archive](reference/v43-linux-aarch64/README.md) includes two paired AArch64 sweeps, proof inputs and outcomes, and the first C++ to Verilog example. Run `./docker/lab/run.sh` for this experiment. Use `./docker/v4.sh all` for the existing 24-pass matrix.
+
 ## V4.2 repeated gathers and hot library code
 
 Run `VEYK_REPEAT=3 ./docker/v4.sh all` for the [V4.2 measurements and verification steps](reference/v42-linux-aarch64/README.md). The [paired runner](v41/) distinguishes standalone windows from repeated sums. The [additional clients](v42/) run grouped SQL and aligned text formatting against the same library objects. Each optimization is optional. Use `--passes=v4.1` for the previous pipeline. The [V4.1 matrix](reference/v41-linux-aarch64/matrix.py.txt) remains available for the archived hash checks.

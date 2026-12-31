@@ -1,0 +1,9 @@
+{
+  "action": "verify",
+  "status": "PROVED",
+  "function": "scale",
+  "scope": "one pure scalar function",
+  "rule": "algebra",
+  "bitvectors": "PROVED",
+  "refinement": "PROVED"
+}

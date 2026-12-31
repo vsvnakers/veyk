@@ -1,0 +1,21 @@
+{
+  "gcc": {
+    "size": 72,
+    "sha256": "742878fef1d432ac52414ad0f66d2d4e8094ec526ad0e657dfda3aa2a8b44b0c"
+  },
+  "clang": {
+    "size": 68,
+    "sha256": "d898fc9f9b8087d4c5a154740c3ddfe1413c63653b0cde318047b8b129f2ff73"
+  },
+  "walk": {
+    "size": 84,
+    "sha256": "753b4c2e0e0a102134498f68851d4709f5178842bdf533f9e9b70f0b5caea4ff"
+  },
+  "wide": {
+    "size": 124,
+    "sha256": "7c9d8fa8bfdfee352b12daf65dc62b08221fd01508ee94ed06686bcceb363ffc"
+  },
+  "harness": "204a24542348d0d66804ad78daf3066297807ae5781ac61cdeacc42d2781bac3",
+  "source": "d633473fadb347c0d543db0c2ae45c17b65ea6b964113795144544c65194d277",
+  "elf": "68922e680413c0eb9340a28c8d590ba375993252cee1d582ea2d48e9eb93e955"
+}

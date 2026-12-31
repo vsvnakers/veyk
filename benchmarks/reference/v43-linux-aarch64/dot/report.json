@@ -1,0 +1,8 @@
+{
+  "action": "hls",
+  "status": "GENERATED",
+  "top": "dot8",
+  "narrow": true,
+  "scope": "kernel bit-vector output",
+  "width_equivalence": "PROVED"
+}

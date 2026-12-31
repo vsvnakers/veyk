@@ -16,7 +16,7 @@ C / C++ 源码、编译选项、目标描述
  └─ 可选扩展    显式选择函数 → 内核 IR → 实现方案 → XLS → RTL → 物理评估
 ~~~
 
-**当前实现边界（V3.9 实验版）** 已交付[驱动与 RV64 验证](v1.md)、[V2 首批优化](v2.md)、[V3 逐项开关、PGO 与 ThinLTO](v3.md)。Clang 前端、LLVM 通用分析和标准后端由外部工具链提供。默认不加载插件。`lib/Driver/Pipeline.cpp` 决定插件、反馈和链接参数。`lib/Transforms/Plugin.cpp` 在三个扩展点调度 15 个函数级变换和 2 个模块级变换。`lib/CostModel/Reduction.cpp` 比较已识别的合法结构，`lib/Transforms/Loops.cpp` 执行对应改写。跨函数变换在编译阶段执行，ThinLTO 的导入和链接仍交给 LLVM 与 LLD。以下架构还包含未来的自研前后端、MLIR、XLS 和设备运行时。
+**当前实现边界（V4.3 实验版）** 已交付[驱动与 RV64 验证](v1.md)、[V2 首批优化](v2.md)、[V3 逐项开关、PGO 与 ThinLTO](v3.md)。Clang 前端、LLVM 通用分析和标准后端由外部工具链提供。默认不加载插件。`lib/Driver/Pipeline.cpp` 决定插件、反馈和链接参数。`lib/Transforms/Plugin.cpp` 调度 24 项可选变换。[实验工具](v4.3.md) 通过独立进程连接 Z3、Alive2 和 XLS，复用定宽有向无环图。`lib/CostModel/Reduction.cpp` 比较已识别的合法结构，`lib/Transforms/Loops.cpp` 执行对应改写。跨函数变换在编译阶段执行，ThinLTO 的导入和链接仍交给 LLVM 与 LLD。以下架构还包含未来的自研前后端、MLIR 和设备运行时。
 
 ## 1. 三个边界
 
@@ -36,6 +36,7 @@ C / C++ 源码、编译选项、目标描述
 | `lib/IR`、`lib/Analysis` | 控制流、支配关系、数据流、别名和循环分析 | 初期复用 LLVM 分析。独立的 SSA 路径用于算法对照 |
 | `lib/Transforms` | 标量、循环和跨过程优化，记录每次变换的原因 | 先基于 LLVM 实现，支持逐项禁用 |
 | `lib/CodeGen` | LLVM 路径、专用 CPU 优化和实验性自研 RV64 后端 | 让后端可单独对照 |
+| `lib/Formal`、`lib/HLS`、`tools/lab` | 受限 LLVM IR 与 Clang AST 输入、内核解释器、验证和 DSLX 导出 | 首版直接使用 C++ 定宽计算图 |
 | `lib/HLS/Planner` | 提取计算内核、检查可综合性、生成和比较候选实现 | 仅硬件扩展需要 MLIR 方言 |
 | `lib/HLS`、`lib/RTL` | 生成 DSLX、调用 XLS、读取端口与调度、产生硬件外壳 | XLS 通过版本化文件和进程隔离 |
 | `lib/Physical` | 输出约束和设计配置，收集 Yosys、OpenSTA、OpenROAD 数据 | 工艺相关参数留在独立平台包 |

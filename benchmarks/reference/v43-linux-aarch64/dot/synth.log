@@ -1,0 +1,648 @@
+
+ /----------------------------------------------------------------------------\
+ |  yosys -- Yosys Open SYnthesis Suite                                       |
+ |  Copyright (C) 2012 - 2026  Claire Xenia Wolf <claire@yosyshq.com>         |
+ |  Distributed under an ISC-like license, type "license" to see terms        |
+ \----------------------------------------------------------------------------/
+ Yosys 0.68
+
+-- Running command `read_verilog -sv kernel.v; synth -top dot8 -noabc; abc -liberty /OpenROAD-flow-scripts/flow/platforms/nangate45/lib/NangateOpenCellLibrary_typical.lib; clean; stat -liberty /OpenROAD-flow-scripts/flow/platforms/nangate45/lib/NangateOpenCellLibrary_typical.lib; write_verilog -noattr -noexpr -nodec mapped.v' --
+
+1. Executing Verilog-2005 frontend: kernel.v
+Parsing SystemVerilog input from `kernel.v' to AST representation.
+Generating RTLIL representation for module `\dot8'.
+Successfully finished Verilog frontend.
+
+2. Executing SYNTH pass.
+
+2.1. Executing HIERARCHY pass (managing design hierarchy).
+
+2.1.1. Analyzing design hierarchy..
+Top module:  \dot8
+
+2.1.2. Analyzing design hierarchy..
+Top module:  \dot8
+Removed 0 unused modules.
+
+2.2. Executing PROC pass (convert processes to netlists).
+
+2.2.1. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Cleaned up 0 empty switches.
+
+2.2.2. Executing PROC_RMDEAD pass (remove dead branches from decision trees).
+Removed a total of 0 dead cases.
+
+2.2.3. Executing PROC_PRUNE pass (remove redundant assignments in processes).
+Removed 0 redundant assignments.
+Promoted 32 assignments to connections.
+
+2.2.4. Executing PROC_INIT pass (extract init attributes).
+
+2.2.5. Executing PROC_ARST pass (detect async resets in processes).
+
+2.2.6. Executing PROC_ROM pass (convert switches to ROMs).
+Converted 0 switches.
+
+2.2.7. Executing PROC_MUX pass (convert decision trees to multiplexers).
+Creating decoders for process `\dot8.$proc$kernel.v:89$66'.
+Creating decoders for process `\dot8.$proc$kernel.v:86$60'.
+Creating decoders for process `\dot8.$proc$kernel.v:77$54'.
+Creating decoders for process `\dot8.$proc$kernel.v:74$48'.
+Creating decoders for process `\dot8.$proc$kernel.v:73$42'.
+Creating decoders for process `\dot8.$proc$kernel.v:70$36'.
+Creating decoders for process `\dot8.$proc$kernel.v:60$30'.
+Creating decoders for process `\dot8.$proc$kernel.v:59$24'.
+
+2.2.8. Executing PROC_DLATCH pass (convert process syncs to latches).
+No latch inferred for signal `\dot8.\umul16b_8b_x_8b$func$kernel.v:89$8.$result' from process `\dot8.$proc$kernel.v:89$66'.
+No latch inferred for signal `\dot8.\umul16b_8b_x_8b$func$kernel.v:86$7.$result' from process `\dot8.$proc$kernel.v:86$60'.
+No latch inferred for signal `\dot8.\umul16b_8b_x_8b$func$kernel.v:77$6.$result' from process `\dot8.$proc$kernel.v:77$54'.
+No latch inferred for signal `\dot8.\umul16b_8b_x_8b$func$kernel.v:74$5.$result' from process `\dot8.$proc$kernel.v:74$48'.
+No latch inferred for signal `\dot8.\umul16b_8b_x_8b$func$kernel.v:73$4.$result' from process `\dot8.$proc$kernel.v:73$42'.
+No latch inferred for signal `\dot8.\umul16b_8b_x_8b$func$kernel.v:70$3.$result' from process `\dot8.$proc$kernel.v:70$36'.
+No latch inferred for signal `\dot8.\umul16b_8b_x_8b$func$kernel.v:60$2.$result' from process `\dot8.$proc$kernel.v:60$30'.
+No latch inferred for signal `\dot8.\umul16b_8b_x_8b$func$kernel.v:59$1.$result' from process `\dot8.$proc$kernel.v:59$24'.
+
+2.2.9. Executing PROC_DFF pass (convert process syncs to FFs).
+
+2.2.10. Executing PROC_MEMWR pass (convert process memory writes to cells).
+
+2.2.11. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Removing empty process `dot8.$proc$kernel.v:89$66'.
+Removing empty process `dot8.$proc$kernel.v:86$60'.
+Removing empty process `dot8.$proc$kernel.v:77$54'.
+Removing empty process `dot8.$proc$kernel.v:74$48'.
+Removing empty process `dot8.$proc$kernel.v:73$42'.
+Removing empty process `dot8.$proc$kernel.v:70$36'.
+Removing empty process `dot8.$proc$kernel.v:60$30'.
+Removing empty process `dot8.$proc$kernel.v:59$24'.
+Cleaned up 0 empty switches.
+
+2.2.12. Executing OPT_EXPR pass (perform const folding).
+Optimizing module dot8.
+
+2.3. Executing OPT_EXPR pass (perform const folding).
+Optimizing module dot8.
+
+2.4. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \dot8..
+Removed 0 unused cells and 55 unused wires.
+
+2.5. Executing CHECK pass (checking for obvious problems).
+Checking module dot8...
+Found and reported 0 problems.
+
+2.6. Executing OPT pass (performing simple optimizations).
+
+2.6.1. Executing OPT_EXPR pass (perform const folding).
+Optimizing module dot8.
+
+2.6.2. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\dot8'.
+Computing hashes of 15 cells of `\dot8'.
+Finding duplicate cells in `\dot8'.
+Removed a total of 0 cells.
+
+2.6.3. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \dot8..
+  Creating internal representation of mux trees.
+  No muxes found in this module.
+Removed 0 multiplexer ports.
+
+2.6.4. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \dot8.
+Performed a total of 0 changes.
+
+2.6.5. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\dot8'.
+Computing hashes of 15 cells of `\dot8'.
+Finding duplicate cells in `\dot8'.
+Removed a total of 0 cells.
+
+2.6.6. Executing OPT_DFF pass (perform DFF optimizations).
+
+2.6.7. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \dot8..
+
+2.6.8. Executing OPT_EXPR pass (perform const folding).
+Optimizing module dot8.
+
+2.6.9. Finished fast OPT passes. (There is nothing left to do.)
+
+2.7. Executing FSM pass (extract and optimize FSM).
+
+2.7.1. Executing FSM_DETECT pass (finding FSMs in design).
+
+2.7.2. Executing FSM_EXTRACT pass (extracting FSM from design).
+
+2.7.3. Executing FSM_OPT pass (simple optimizations of FSMs).
+
+2.7.4. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \dot8..
+
+2.7.5. Executing FSM_OPT pass (simple optimizations of FSMs).
+
+2.7.6. Executing FSM_RECODE pass (re-assigning FSM state encoding).
+
+2.7.7. Executing FSM_INFO pass (dumping all available information on FSM cells).
+
+2.7.8. Executing FSM_MAP pass (mapping FSMs to basic logic).
+
+2.8. Executing OPT pass (performing simple optimizations).
+
+2.8.1. Executing OPT_EXPR pass (perform const folding).
+Optimizing module dot8.
+
+2.8.2. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\dot8'.
+Computing hashes of 15 cells of `\dot8'.
+Finding duplicate cells in `\dot8'.
+Removed a total of 0 cells.
+
+2.8.3. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \dot8..
+  Creating internal representation of mux trees.
+  No muxes found in this module.
+Removed 0 multiplexer ports.
+
+2.8.4. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \dot8.
+Performed a total of 0 changes.
+
+2.8.5. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\dot8'.
+Computing hashes of 15 cells of `\dot8'.
+Finding duplicate cells in `\dot8'.
+Removed a total of 0 cells.
+
+2.8.6. Executing OPT_DFF pass (perform DFF optimizations).
+
+2.8.7. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \dot8..
+
+2.8.8. Executing OPT_EXPR pass (perform const folding).
+Optimizing module dot8.
+
+2.8.9. Finished fast OPT passes. (There is nothing left to do.)
+
+2.9. Executing WREDUCE pass (reducing word size of cells).
+Removed top 1 bits (of 17) from port A of cell dot8.$add$kernel.v:69$17 ($add).
+Removed top 1 bits (of 17) from port B of cell dot8.$add$kernel.v:69$17 ($add).
+Removed top 1 bits (of 18) from port A of cell dot8.$add$kernel.v:82$18 ($add).
+Removed top 2 bits (of 18) from port B of cell dot8.$add$kernel.v:82$18 ($add).
+Removed top 1 bits (of 17) from port A of cell dot8.$add$kernel.v:87$19 ($add).
+Removed top 1 bits (of 17) from port B of cell dot8.$add$kernel.v:87$19 ($add).
+Removed top 2 bits (of 18) from port B of cell dot8.$add$kernel.v:88$20 ($add).
+Removed top 2 bits (of 18) from port A of cell dot8.$add$kernel.v:93$21 ($add).
+Removed top 1 bits (of 18) from port B of cell dot8.$add$kernel.v:93$21 ($add).
+Removed top 1 bits (of 19) from port A of cell dot8.$add$kernel.v:94$22 ($add).
+Removed top 3 bits (of 19) from port B of cell dot8.$add$kernel.v:94$22 ($add).
+Removed top 1 bits (of 19) from port B of cell dot8.$add$kernel.v:95$23 ($add).
+
+2.10. Executing PEEPOPT pass (run peephole optimizers).
+
+2.11. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \dot8..
+
+2.12. Executing ALUMACC pass (create $alu and $macc cells).
+Extracting $alu and $macc cells in module dot8:
+  creating $macc model for $mul$kernel.v:9$71 ($mul).
+  creating $macc model for $mul$kernel.v:9$65 ($mul).
+  creating $macc model for $mul$kernel.v:9$59 ($mul).
+  creating $macc model for $mul$kernel.v:9$53 ($mul).
+  creating $macc model for $mul$kernel.v:9$47 ($mul).
+  creating $macc model for $mul$kernel.v:9$41 ($mul).
+  creating $macc model for $mul$kernel.v:9$35 ($mul).
+  creating $macc model for $mul$kernel.v:9$29 ($mul).
+  creating $macc model for $add$kernel.v:95$23 ($add).
+  creating $macc model for $add$kernel.v:94$22 ($add).
+  creating $macc model for $add$kernel.v:93$21 ($add).
+  creating $macc model for $add$kernel.v:88$20 ($add).
+  creating $macc model for $add$kernel.v:87$19 ($add).
+  creating $macc model for $add$kernel.v:82$18 ($add).
+  creating $macc model for $add$kernel.v:69$17 ($add).
+  merging $macc model for $mul$kernel.v:9$29 into $add$kernel.v:69$17.
+  merging $macc model for $mul$kernel.v:9$35 into $add$kernel.v:69$17.
+  merging $macc model for $add$kernel.v:69$17 into $add$kernel.v:82$18.
+  merging $macc model for $mul$kernel.v:9$41 into $add$kernel.v:82$18.
+  merging $macc model for $mul$kernel.v:9$47 into $add$kernel.v:87$19.
+  merging $macc model for $mul$kernel.v:9$53 into $add$kernel.v:87$19.
+  merging $macc model for $add$kernel.v:82$18 into $add$kernel.v:88$20.
+  merging $macc model for $mul$kernel.v:9$59 into $add$kernel.v:88$20.
+  merging $macc model for $mul$kernel.v:9$65 into $add$kernel.v:93$21.
+  merging $macc model for $add$kernel.v:87$19 into $add$kernel.v:93$21.
+  merging $macc model for $add$kernel.v:88$20 into $add$kernel.v:94$22.
+  merging $macc model for $mul$kernel.v:9$71 into $add$kernel.v:94$22.
+  merging $macc model for $add$kernel.v:94$22 into $add$kernel.v:95$23.
+  merging $macc model for $add$kernel.v:93$21 into $add$kernel.v:95$23.
+  creating $macc cell for $add$kernel.v:95$23: $auto$alumacc.cc:399:replace_macc$72
+  created 0 $alu and 1 $macc cells.
+
+2.13. Executing SHARE pass (SAT-based resource sharing).
+Found 8 cells in module dot8 that may be considered for resource sharing.
+  Analyzing resource sharing options for $mul$kernel.v:9$29 ($mul):
+    Found cell that is never activated: $add$kernel.v:94$22
+    Found cell that is never activated: $add$kernel.v:88$20
+    Found cell that is never activated: $add$kernel.v:82$18
+    Found cell that is never activated: $add$kernel.v:69$17
+    Found cell that is never activated: $mul$kernel.v:9$29
+    Cell is never active. Sharing is pointless, we simply remove it.
+  Analyzing resource sharing options for $mul$kernel.v:9$35 ($mul):
+    Found cell that is never activated: $mul$kernel.v:9$35
+    Cell is never active. Sharing is pointless, we simply remove it.
+  Analyzing resource sharing options for $mul$kernel.v:9$41 ($mul):
+    Found cell that is never activated: $mul$kernel.v:9$41
+    Cell is never active. Sharing is pointless, we simply remove it.
+  Analyzing resource sharing options for $mul$kernel.v:9$47 ($mul):
+    Found cell that is never activated: $add$kernel.v:93$21
+    Found cell that is never activated: $add$kernel.v:87$19
+    Found cell that is never activated: $mul$kernel.v:9$47
+    Cell is never active. Sharing is pointless, we simply remove it.
+  Analyzing resource sharing options for $mul$kernel.v:9$53 ($mul):
+    Found cell that is never activated: $mul$kernel.v:9$53
+    Cell is never active. Sharing is pointless, we simply remove it.
+  Analyzing resource sharing options for $mul$kernel.v:9$59 ($mul):
+    Found cell that is never activated: $mul$kernel.v:9$59
+    Cell is never active. Sharing is pointless, we simply remove it.
+  Analyzing resource sharing options for $mul$kernel.v:9$65 ($mul):
+    Found cell that is never activated: $mul$kernel.v:9$65
+    Cell is never active. Sharing is pointless, we simply remove it.
+  Analyzing resource sharing options for $mul$kernel.v:9$71 ($mul):
+    Found cell that is never activated: $mul$kernel.v:9$71
+    Cell is never active. Sharing is pointless, we simply remove it.
+Removing 14 cells in module dot8:
+  Removing cell $mul$kernel.v:9$71 ($mul).
+  Removing cell $mul$kernel.v:9$65 ($mul).
+  Removing cell $mul$kernel.v:9$59 ($mul).
+  Removing cell $mul$kernel.v:9$53 ($mul).
+  Removing cell $mul$kernel.v:9$47 ($mul).
+  Removing cell $add$kernel.v:87$19 ($add).
+  Removing cell $add$kernel.v:93$21 ($add).
+  Removing cell $mul$kernel.v:9$41 ($mul).
+  Removing cell $mul$kernel.v:9$35 ($mul).
+  Removing cell $mul$kernel.v:9$29 ($mul).
+  Removing cell $add$kernel.v:69$17 ($add).
+  Removing cell $add$kernel.v:82$18 ($add).
+  Removing cell $add$kernel.v:88$20 ($add).
+  Removing cell $add$kernel.v:94$22 ($add).
+
+2.14. Executing OPT pass (performing simple optimizations).
+
+2.14.1. Executing OPT_EXPR pass (perform const folding).
+Optimizing module dot8.
+
+2.14.2. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\dot8'.
+Computing hashes of 1 cells of `\dot8'.
+Finding duplicate cells in `\dot8'.
+Removed a total of 0 cells.
+
+2.14.3. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \dot8..
+  Creating internal representation of mux trees.
+  No muxes found in this module.
+Removed 0 multiplexer ports.
+
+2.14.4. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \dot8.
+Performed a total of 0 changes.
+
+2.14.5. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\dot8'.
+Computing hashes of 1 cells of `\dot8'.
+Finding duplicate cells in `\dot8'.
+Removed a total of 0 cells.
+
+2.14.6. Executing OPT_DFF pass (perform DFF optimizations).
+
+2.14.7. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \dot8..
+Removed 0 unused cells and 8 unused wires.
+
+2.14.8. Executing OPT_EXPR pass (perform const folding).
+Optimizing module dot8.
+
+2.14.9. Rerunning OPT passes. (Maybe there is more to do..)
+
+2.14.10. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \dot8..
+  Creating internal representation of mux trees.
+  No muxes found in this module.
+Removed 0 multiplexer ports.
+
+2.14.11. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \dot8.
+Performed a total of 0 changes.
+
+2.14.12. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\dot8'.
+Computing hashes of 1 cells of `\dot8'.
+Finding duplicate cells in `\dot8'.
+Removed a total of 0 cells.
+
+2.14.13. Executing OPT_DFF pass (perform DFF optimizations).
+
+2.14.14. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \dot8..
+
+2.14.15. Executing OPT_EXPR pass (perform const folding).
+Optimizing module dot8.
+
+2.14.16. Finished fast OPT passes. (There is nothing left to do.)
+
+2.15. Executing MEMORY pass.
+
+2.15.1. Executing OPT_MEM pass (optimize memories).
+Performed a total of 0 transformations.
+
+2.15.2. Executing OPT_MEM_PRIORITY pass (removing unnecessary memory write priority relations).
+Performed a total of 0 transformations.
+
+2.15.3. Executing OPT_MEM_FEEDBACK pass (finding memory read-to-write feedback paths).
+
+2.15.4. Executing MEMORY_BMUX2ROM pass (converting muxes to ROMs).
+
+2.15.5. Executing MEMORY_DFF pass (merging $dff cells to $memrd).
+
+2.15.6. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \dot8..
+
+2.15.7. Executing MEMORY_SHARE pass (consolidating $memrd/$memwr cells).
+
+2.15.8. Executing OPT_MEM_WIDEN pass (optimize memories where all ports are wide).
+Performed a total of 0 transformations.
+
+2.15.9. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \dot8..
+
+2.15.10. Executing MEMORY_COLLECT pass (generating $mem cells).
+
+2.16. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \dot8..
+
+2.17. Executing OPT pass (performing simple optimizations).
+
+2.17.1. Executing OPT_EXPR pass (perform const folding).
+Optimizing module dot8.
+
+2.17.2. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\dot8'.
+Computing hashes of 1 cells of `\dot8'.
+Finding duplicate cells in `\dot8'.
+Removed a total of 0 cells.
+
+2.17.3. Executing OPT_DFF pass (perform DFF optimizations).
+
+2.17.4. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \dot8..
+
+2.17.5. Finished fast OPT passes.
+
+2.18. Executing MEMORY_MAP pass (converting memories to logic and flip-flops).
+
+2.19. Executing OPT pass (performing simple optimizations).
+
+2.19.1. Executing OPT_EXPR pass (perform const folding).
+Optimizing module dot8.
+
+2.19.2. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\dot8'.
+Computing hashes of 1 cells of `\dot8'.
+Finding duplicate cells in `\dot8'.
+Removed a total of 0 cells.
+
+2.19.3. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \dot8..
+  Creating internal representation of mux trees.
+  No muxes found in this module.
+Removed 0 multiplexer ports.
+
+2.19.4. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \dot8.
+Performed a total of 0 changes.
+
+2.19.5. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\dot8'.
+Computing hashes of 1 cells of `\dot8'.
+Finding duplicate cells in `\dot8'.
+Removed a total of 0 cells.
+
+2.19.6. Executing OPT_SHARE pass.
+
+2.19.7. Executing OPT_DFF pass (perform DFF optimizations).
+
+2.19.8. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \dot8..
+
+2.19.9. Executing OPT_EXPR pass (perform const folding).
+Optimizing module dot8.
+
+2.19.10. Finished fast OPT passes. (There is nothing left to do.)
+
+2.20. Executing TECHMAP pass (map to technology primitives).
+
+2.20.1. Executing Verilog-2005 frontend: /OpenROAD-flow-scripts/tools/install/yosys/bin/../share/yosys/techmap.v
+Parsing Verilog input from `/OpenROAD-flow-scripts/tools/install/yosys/bin/../share/yosys/techmap.v' to AST representation.
+Generating RTLIL representation for module `\_90_simplemap_bool_ops'.
+Generating RTLIL representation for module `\_90_simplemap_reduce_ops'.
+Generating RTLIL representation for module `\_90_simplemap_logic_ops'.
+Generating RTLIL representation for module `\_90_simplemap_compare_ops'.
+Generating RTLIL representation for module `\_90_simplemap_various'.
+Generating RTLIL representation for module `\_90_simplemap_registers'.
+Generating RTLIL representation for module `\_90_shift_ops_shr_shl_sshl_sshr'.
+Generating RTLIL representation for module `\_90_shift_shiftx'.
+Generating RTLIL representation for module `\_90_fa'.
+Generating RTLIL representation for module `\_90_lcu_brent_kung'.
+Generating RTLIL representation for module `\_90_alu'.
+Generating RTLIL representation for module `\_90_macc'.
+Generating RTLIL representation for module `\_90_alumacc'.
+Generating RTLIL representation for module `$__div_mod_u'.
+Generating RTLIL representation for module `$__div_mod_trunc'.
+Generating RTLIL representation for module `\_90_div'.
+Generating RTLIL representation for module `\_90_mod'.
+Generating RTLIL representation for module `$__div_mod_floor'.
+Generating RTLIL representation for module `\_90_divfloor'.
+Generating RTLIL representation for module `\_90_modfloor'.
+Generating RTLIL representation for module `\_90_pow'.
+Generating RTLIL representation for module `\_90_demux'.
+Generating RTLIL representation for module `\_90_lut'.
+Generating RTLIL representation for module `$connect'.
+Generating RTLIL representation for module `$input_port'.
+Successfully finished Verilog frontend.
+
+2.20.2. Continuing TECHMAP pass.
+Using extmapper maccmap for cells of type $macc_v2.
+  add \v0 [7:0] * \v1 [7:0] (8x8 bits, unsigned)
+  add \v0 [63:56] * \v1 [63:56] (8x8 bits, unsigned)
+  add \v0 [39:32] * \v1 [39:32] (8x8 bits, unsigned)
+  add \v0 [31:24] * \v1 [31:24] (8x8 bits, unsigned)
+  add \v0 [23:16] * \v1 [23:16] (8x8 bits, unsigned)
+  add \v0 [15:8] * \v1 [15:8] (8x8 bits, unsigned)
+  add \v0 [47:40] * \v1 [47:40] (8x8 bits, unsigned)
+  add \v0 [55:48] * \v1 [55:48] (8x8 bits, unsigned)
+Using template $paramod\_90_fa\WIDTH=32'00000000000000000000000000010011 for cells of type $fa.
+Using template $paramod$4e6ee5eb737cf7428f8e246e911ae1dac9ae2979\_90_alu for cells of type $alu.
+Using extmapper simplemap for cells of type $and.
+Using extmapper simplemap for cells of type $or.
+Using extmapper simplemap for cells of type $xor.
+Using template $paramod\_90_lcu_brent_kung\WIDTH=32'00000000000000000000000000010011 for cells of type $lcu.
+Using extmapper simplemap for cells of type $pos.
+Using extmapper simplemap for cells of type $mux.
+Using extmapper simplemap for cells of type $not.
+No more expansions possible.
+
+2.21. Executing OPT pass (performing simple optimizations).
+
+2.21.1. Executing OPT_EXPR pass (perform const folding).
+Optimizing module dot8.
+
+2.21.2. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\dot8'.
+Computing hashes of 3452 cells of `\dot8'.
+Finding duplicate cells in `\dot8'.
+Removed a total of 0 cells.
+
+2.21.3. Executing OPT_DFF pass (perform DFF optimizations).
+
+2.21.4. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \dot8..
+Removed 23 unused cells and 662 unused wires.
+
+2.21.5. Finished fast OPT passes.
+
+2.22. Executing HIERARCHY pass (managing design hierarchy).
+Attribute `top' found on module `dot8'. Setting top module to dot8.
+
+2.22.1. Analyzing design hierarchy..
+Top module:  \dot8
+
+2.22.2. Analyzing design hierarchy..
+Top module:  \dot8
+Removed 0 unused modules.
+
+2.23. Printing statistics.
+
+=== dot8 ===
+
+        +----------Local Count, excluding submodules.
+        |
+      490 wires
+     8095 wire bits
+       61 public wires
+      880 public wire bits
+        3 ports
+      160 port bits
+     3429 cells
+     1730   $_AND_
+      501   $_OR_
+     1198   $_XOR_
+
+2.24. Executing CHECK pass (checking for obvious problems).
+Checking module dot8...
+Found and reported 0 problems.
+
+3. Executing ABC pass (technology mapping using ABC).
+
+3.1. Extracting gate netlist of module `\dot8' to `<abc-temp-dir>/input.blif'..
+ABC: using cached merged SCL: /tmp/yosys-liberty-scl-cache/yosys_merged_a7837c99.scl (1 files)
+
+3.1.1. Executed ABC.
+Extracted 3429 gates and 3557 wires to a netlist network with 128 inputs and 19 outputs.
+Running ABC script: <abc-temp-dir>/abc.script
+ABC: ======== ABC command line "source <abc-temp-dir>/abc.script"
+ABC: + read_blif <abc-temp-dir>/input.blif
+ABC: + read_scl /tmp/yosys-liberty-scl-cache/yosys_merged_a7837c99.scl
+ABC: Warning: Detected 2 multi-output cells (for example, "FA_X1").
+ABC: + strash
+ABC: + &get -n
+ABC: + &fraig -x
+ABC: + &put
+ABC: + scorr
+ABC: Warning: The network is combinational (run "fraig" or "fraig_sweep").
+ABC: + dc2
+ABC: + dretime
+ABC: + strash
+ABC: + &get -n
+ABC: + &dch -f
+ABC: + &nf
+ABC: + &put
+ABC: + write_blif <abc-temp-dir>/output.blif
+
+3.1.2. Re-integrating ABC results.
+ABC RESULTS:           AND2_X1 cells:      144
+ABC RESULTS:           AND3_X1 cells:      108
+ABC RESULTS:           AND4_X1 cells:       36
+ABC RESULTS:         AOI211_X1 cells:        4
+ABC RESULTS:          AOI21_X1 cells:      275
+ABC RESULTS:          AOI22_X1 cells:       78
+ABC RESULTS:            INV_X1 cells:      190
+ABC RESULTS:          NAND2_X1 cells:      514
+ABC RESULTS:          NAND3_X1 cells:       61
+ABC RESULTS:          NAND4_X1 cells:        8
+ABC RESULTS:           NOR2_X1 cells:      421
+ABC RESULTS:           NOR3_X1 cells:       51
+ABC RESULTS:           NOR4_X1 cells:        2
+ABC RESULTS:         OAI211_X1 cells:        8
+ABC RESULTS:          OAI21_X1 cells:      224
+ABC RESULTS:         OAI221_X1 cells:        1
+ABC RESULTS:          OAI22_X1 cells:       16
+ABC RESULTS:          OAI33_X1 cells:        1
+ABC RESULTS:            OR2_X1 cells:      109
+ABC RESULTS:            OR3_X1 cells:       92
+ABC RESULTS:            OR4_X1 cells:        6
+ABC RESULTS:          XNOR2_X1 cells:      467
+ABC RESULTS:           XOR2_X1 cells:      417
+ABC RESULTS:        internal signals:     3410
+ABC RESULTS:           input signals:      128
+ABC RESULTS:          output signals:       19
+Removing temp directory.
+Removing global temp directory.
+Removed 0 unused cells and 576 unused wires.
+
+4. Printing statistics.
+
+=== dot8 ===
+
+        +----------Local Count, excluding submodules.
+        |        +-Local Area, excluding submodules.
+        |        |
+     3275        - wires
+     4094        - wire bits
+       61        - public wires
+      880        - public wire bits
+        3        - ports
+      160        - port bits
+     3233  3668.14 cells
+      144  153.216   AND2_X1
+      108   143.64   AND3_X1
+       36   57.456   AND4_X1
+        4     5.32   AOI211_X1
+      275    292.6   AOI21_X1
+       78   103.74   AOI22_X1
+      190   101.08   INV_X1
+      514  410.172   NAND2_X1
+       61   64.904   NAND3_X1
+        8    10.64   NAND4_X1
+      421  335.958   NOR2_X1
+       51   54.264   NOR3_X1
+        2     2.66   NOR4_X1
+        8    10.64   OAI211_X1
+      224  238.336   OAI21_X1
+        1    1.596   OAI221_X1
+       16    21.28   OAI22_X1
+        1    1.862   OAI33_X1
+      109  115.976   OR2_X1
+       92   122.36   OR3_X1
+        6    9.576   OR4_X1
+      467  745.332   XNOR2_X1
+      417  665.532   XOR2_X1
+
+   Chip area for module '\dot8': 3668.140000
+     of which used for sequential elements: 0.000000 (0.00%)
+
+5. Executing Verilog backend.
+Dumping module `\dot8'.
+
+End of script. Logfile hash: a2225bd80b, time: 5.88s, user: 1.86s, system: 0.05s, MEM: 65.50 MB peak
+Yosys 0.68
+Time spent: 72% 1x abc (4 sec), 4% 2x stat (0 sec), ...

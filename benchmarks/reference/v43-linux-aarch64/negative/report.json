@@ -1,0 +1,8 @@
+{
+  "action": "verify",
+  "status": "FAILED",
+  "function": "scale",
+  "scope": "one pure scalar function",
+  "rule": null,
+  "bitvectors": "FAILED"
+}
