@@ -11,7 +11,7 @@ if [ "${VEYK_STAGE:-v1}" != v1 ]; then
   export CC=clang-18
   benchmark=benchmarks/matrix.py
   extra=--stage=$VEYK_STAGE
-  if [ "$VEYK_STAGE" = v3 ]; then
+  if [ "$VEYK_STAGE" = v3 ] || [ "$VEYK_STAGE" = v4 ]; then
     profile=ON
   fi
 fi
@@ -23,7 +23,7 @@ driver=/out/install/bin/veyk
 cat /out/doctor.txt
 if [ "$llvm" = ON ]; then
   passes=all
-  if [ "$VEYK_STAGE" = v2 ]; then passes=v2; fi
+  if [ "$VEYK_STAGE" != v4 ]; then passes=$VEYK_STAGE; fi
   "$driver" -O2 --passes="$passes" --opt-report -S -emit-llvm benchmarks/branches.c \
     -o /out/branches.ll 2> /out/branches.log
   grep -q '^veyk-opt ' /out/branches.log
@@ -52,8 +52,11 @@ if [ "$1" != test ]; then
       python3 -B benchmarks/batch.py /tmp/bench /tmp/bench/batch.csv
     fi
     python3 -B benchmarks/audit.py /tmp/bench
+    if [ "$VEYK_STAGE" = v4 ]; then
+      sh benchmarks/v4/check.sh /tmp/veyk/veyk /tmp/bench
+    fi
     if [ "$profile" = ON ]; then
-      python3 -B benchmarks/v3/projects.py /tmp/veyk/veyk /tmp/bench/projects
+      python3 -B benchmarks/v3/projects.py /tmp/veyk/veyk /tmp/bench/projects "$VEYK_STAGE"
       python3 -B benchmarks/v3/probes.py /tmp/bench
       python3 -B benchmarks/v3/feedback.py /tmp/bench
       python3 -B benchmarks/v3/verify.py /tmp/bench

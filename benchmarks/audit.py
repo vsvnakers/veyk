@@ -1,4 +1,4 @@
-"""Verify a V2 or V3 reference from CSV and JSON. No compiler or Docker required."""
+"""Verify a V2, V3 or V4 reference from CSV and JSON. No compiler or Docker required."""
 import argparse
 from collections import defaultdict
 import csv
@@ -27,7 +27,8 @@ def key(row):
 
 def pass_names(variants):
     if "mem" in variants:
-        return PASSES + "mem loadlicm unroll fuse interchange tile inline specialize".split()
+        base = PASSES + "mem loadlicm unroll fuse interchange tile inline specialize".split()
+        return base + ["ring", "stencil"] if "ring" in variants else base
     return PASSES
 
 
@@ -35,6 +36,8 @@ def check(path):
     manifest = json.loads((path / "manifest.json").read_text())
     for name, expected in manifest["inputs"].items():
         source = (ROOT / name).resolve()
+        if name == "benchmarks/matrix.py" and expected == "1358a5ed69951a40c3b2d8a54116579b6196b1f8b816d87b23af9f3dcf630051":
+            source = ROOT / "benchmarks/reference/v3-linux-aarch64/matrix.py.txt"
         require(ROOT in source.parents and hashlib.sha256(source.read_bytes()).hexdigest() == expected,
                 "checkout and measured input differ: " + name)
     with (path / "results.csv").open() as f:

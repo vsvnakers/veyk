@@ -23,6 +23,14 @@ Decision choose(const LoopFacts &f, llvm::StringRef policy) {
   d.costs = {cost(1, f.depth, exposed),
              cost(1, 1, delay + (f.terms > 2 ? 1 : 0)),
              cost(2, 1, f.terms > 2 ? delay : 0), cost(f.terms, 1, 0)};
+  // The compact policy budgets one accumulator. On AArch64 with
+  // independent indirect terms the local tree can overlap the running sum.
+  // Charge its inputs to the load floor instead of serializing the full
+  // load delay after that floor. Do not grow a second live recurrence.
+  const bool compact = policy == "compact";
+  if (compact && f.aarch64 && f.indirect && f.depth >= 3 &&
+      f.loads >= 2 * f.terms)
+    d.costs[1] = cost(1, 1, 0);
   if (!f.trips || f.trips < 8) {
     d.reason = !f.trips ? "unknown-trip-count" : "short-loop";
     return d;
@@ -45,7 +53,8 @@ Decision choose(const LoopFacts &f, llvm::StringRef policy) {
   } else {
     // Require a margin over the unmodified pipeline. A small advantage
     // over two lanes does not justify growing a hot loop to four lanes.
-    for (unsigned i = 1; i != 4; ++i)
+    const unsigned count = compact ? 2 : 4;
+    for (unsigned i = 1; i != count; ++i)
       if (d.costs[i] * 100 < d.costs[best] * (best ? 92 : 95))
         best = i;
   }

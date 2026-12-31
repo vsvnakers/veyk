@@ -27,6 +27,10 @@ void setPasses(Plan &plan, std::string_view arg) {
     plan.enabled.insert(passes.begin(), passes.begin() + v2Count);
     return;
   }
+  if (reset && arg == "v3") {
+    plan.enabled.insert(passes.begin(), passes.begin() + v3Count);
+    return;
+  }
   if (reset && arg == "all") {
     plan.enabled.insert(passes.begin(), passes.end());
     return;

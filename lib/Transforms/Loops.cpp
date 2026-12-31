@@ -278,16 +278,18 @@ Result reduce(Function &f, FunctionAnalysisManager &am) {
             ++loads;
             gather |= indirect(l->getPointerOperand());
           }
-        LoopFacts facts{se.getSmallConstantTripCount(loop),
-                        unsigned(chain.terms.size()),
-                        chain.depthToSum,
-                        unsigned(body->size()),
-                        regs,
-                        peakLive(body),
-                        loads,
-                        gather,
-                        chain.preferVector(loop, se, tti),
-                        rv};
+        LoopFacts facts{
+            se.getSmallConstantTripCount(loop),
+            unsigned(chain.terms.size()),
+            chain.depthToSum,
+            unsigned(body->size()),
+            regs,
+            peakLive(body),
+            loads,
+            gather,
+            chain.preferVector(loop, se, tti),
+            rv,
+            StringRef(f.getParent()->getTargetTriple()).starts_with("aarch64")};
         plans.push_back(
             {index, ++count, &sum, pre, exit, facts, choose(facts, policy)});
         if (count >= 8)

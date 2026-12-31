@@ -36,7 +36,7 @@ def reference(name):
     return f"{code:08x}"
 
 
-def measure(driver, out):
+def measure(driver, out, stage="v3"):
     rng = random.Random(305)
     out.mkdir(parents=True)
     with (out / "projects.csv").open("w", newline="") as f, (out / "commands.jsonl").open("w") as log:
@@ -61,8 +61,12 @@ def measure(driver, out):
             veyk = driver.with_name("veyk++") if cpp else driver
             expected = reference(name)
             phases = {}
-            for variant, compiler in {"gcc": ["g++-13" if cpp else "gcc-13"], "clang": [clang],
-                                      "none": [veyk, "--passes=none"], "all": [veyk, "--passes=all"]}.items():
+            compilers = {"gcc": ["g++-13" if cpp else "gcc-13"], "clang": [clang],
+                         "none": [veyk, "--passes=none"]}
+            if stage == "v4":
+                compilers["v3"] = [veyk, "--passes=v3"]
+            compilers["all"] = [veyk, "--passes=all" if stage == "v4" else "--passes=v3"]
+            for variant, compiler in compilers.items():
                 work = base / variant
                 work.mkdir()
                 cmd = [*compiler, "-O2", *flags, "-c"]
@@ -97,4 +101,4 @@ def measure(driver, out):
 
 
 if __name__ == "__main__":
-    measure(Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve())
+    measure(Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve(), *sys.argv[3:])

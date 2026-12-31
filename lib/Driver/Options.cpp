@@ -134,7 +134,7 @@ Plan planCompilation(std::span<const std::string_view> args) {
       };
       if (option("--reduction=", plan.reduction)) {
         if (!isOneOf(plan.reduction, {"auto", "keep", "late", "pair", "full",
-                                      "legacy", "report"}))
+                                      "legacy", "report", "compact"}))
           throw std::invalid_argument("unknown reduction policy: " +
                                       plan.reduction);
         continue;

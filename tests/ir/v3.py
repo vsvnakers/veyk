@@ -74,13 +74,17 @@ def advanced():
 def reduction():
     source = here.parents[1] / "benchmarks/reduction.c"
     flags = ["-O2", "-DGATHER", "--passes=reduce", "--opt-report", source]
-    for choice in ["keep", "report", "auto", "pair", "full", "late", "legacy"]:
+    for choice in ["keep", "report", "auto", "pair", "full", "late", "legacy", "compact"]:
         p = run(driver, *flags, "--reduction=" + choice, "-o", choice)
         assert run("./" + choice).stdout.strip() == "a3100011"
         plan = next(r for r in records(p, "veyk-plan ") if r["function"] == "window")
         assert set(plan["costs"]) == {"keep", "pair", "full", "late"}
         if choice in ("pair", "full", "late"):
             assert plan["selected"] and plan["choice"] == choice
+        if choice == "compact":
+            assert plan["choice"] in ("keep", "late")
+            if os.uname().machine == "aarch64":
+                assert plan["selected"] and plan["choice"] == "late"
         if choice in ("keep", "report"):
             assert not plan["selected"]
     assert (work / "keep").read_bytes() == (work / "report").read_bytes()

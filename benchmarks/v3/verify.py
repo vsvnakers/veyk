@@ -28,13 +28,14 @@ def positive(values, count):
     return len(values) == count and all(0 < x < float("inf") for x in values)
 
 
-def libraries(path):
+def libraries(path, stage):
     data = rows(path, "projects/projects.csv", "project compiler")
-    require(set(data) == set(product(projects.SOURCES, ["gcc", "clang", "none", "all"])), "libraries")
+    compilers = ["gcc", "clang", "none", "all"] + (["v3"] if stage == "v4" else [])
+    require(set(data) == set(product(projects.SOURCES, compilers)), "libraries")
     for name in projects.SOURCES:
         expected = projects.reference(name)
         require(data[name, "none"]["elf_sha256"] == data[name, "clang"]["elf_sha256"], name)
-        for cc in ["gcc", "clang", "none", "all"]:
+        for cc in compilers:
             r = data[name, cc]
             require(r["signature"] == expected and positive(r["run_ms"], 7), (name, cc))
             clean = sum(float(r[k]) for k in ("library_ms", "client_ms", "link_ms"))
@@ -165,7 +166,7 @@ if __name__ == "__main__":
     parser.add_argument("directory", type=Path)
     root = parser.parse_args().directory
     metadata = json.loads((root / "manifest.json").read_text())
-    libraries(root)
+    libraries(root, metadata.get("stage"))
     profiles(root)
     uart(root, metadata)
     worksets(root, metadata)

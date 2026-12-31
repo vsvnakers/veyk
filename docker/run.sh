@@ -11,11 +11,13 @@ stage=${VEYK_STAGE:-v1}
 case "$stage" in
   v1) image=${VEYK_IMAGE:-veyk-v1:ubuntu24} ;;
   v2) image=${VEYK_IMAGE:-veyk-v2:llvm18} ;;
-  v3) image=${VEYK_IMAGE:-veyk-v3:llvm18} ;;
-  *) echo 'VEYK_STAGE must be v1, v2 or v3' >&2; exit 2 ;;
+  v3|v4) image=${VEYK_IMAGE:-veyk-v3:llvm18} ;;
+  *) echo 'VEYK_STAGE must be v1, v2, v3 or v4' >&2; exit 2 ;;
 esac
 if [ "${VEYK_OFFLINE:-0}" != 1 ]; then
-  docker build --target "$stage" -t "$image" -f docker/Dockerfile docker
+  image_stage=$stage
+  if [ "$stage" = v4 ]; then image_stage=v3; fi
+  docker build --target "${image_stage}" -t "$image" -f docker/Dockerfile docker
 fi
 id=$(docker image inspect --format '{{.Id}}' "$image")
 [ "$mode" != build ] || exit 0

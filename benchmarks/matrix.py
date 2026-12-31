@@ -8,7 +8,7 @@ import v2
 from compare import digest
 
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("--stage", choices=["v2", "v3"], required=True)
+parser.add_argument("--stage", choices=["v2", "v3", "v4"], required=True)
 parser.add_argument("--veyk", required=True)
 parser.add_argument("--out", type=Path, required=True)
 parser.add_argument("--repeat", type=int, default=5)
@@ -21,10 +21,18 @@ if args.stage == "v2":
         v2.VARIANTS["without-" + name][0] = "--passes=v2"
     v2.VARIANTS["reduce"].append("--reduction=legacy")
 else:
-    for name in "mem loadlicm unroll fuse interchange tile inline specialize".split():
+    extra = "mem loadlicm unroll fuse interchange tile inline specialize".split()
+    if args.stage == "v4":
+        extra += ["ring", "stencil"]
+    for name in extra:
         v2.PASSES.append(name)
         v2.VARIANTS[name] = ["--passes=" + name]
         v2.VARIANTS["without-" + name] = ["--passes=all", "--disable=" + name]
+
+    if args.stage == "v3":
+        for flags in v2.VARIANTS.values():
+            if flags and flags[0] == "--passes=all":
+                flags[0] = "--passes=v3"
 
 out = args.out.resolve()
 out.mkdir(parents=True)

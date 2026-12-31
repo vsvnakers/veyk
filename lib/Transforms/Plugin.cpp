@@ -22,6 +22,10 @@ void report(Function &f, StringRef name, Result r, int64_t micros) {
       {"changed", r.changed},
       {"reason", r.changed ? "applied" : r.reason},
       {"us", micros}};
+  if (name == "ring" || name == "stencil") {
+    record["trips"] = r.trips;
+    record["streams"] = r.lanes;
+  }
   if (name == "reduce") {
     record["trips"] = r.trips;
     record["lanes"] = r.lanes;
@@ -53,6 +57,8 @@ constexpr Entry transforms[] = {
     {"mem", Stage::Simplified, veyk::memory},
     {"loadlicm", Stage::Simplified, veyk::loadHoist},
     {"licm", Stage::Simplified, veyk::hoist},
+    {"ring", Stage::BeforeVectors, veyk::ring},
+    {"stencil", Stage::BeforeVectors, veyk::stencil},
     {"fuse", Stage::BeforeVectors, veyk::fuse},
     {"interchange", Stage::BeforeVectors, veyk::interchange},
     {"tile", Stage::BeforeVectors, veyk::tile},
@@ -76,7 +82,8 @@ struct FunctionTransform : PassInfoMixin<FunctionTransform> {
     if (!r.changed && !r.invalidate)
       return PreservedAnalyses::all();
     PreservedAnalyses preserved;
-    if (entry.name != "cfg" && entry.name != "fuse" &&
+    if (entry.name != "ring" && entry.name != "stencil" &&
+        entry.name != "cfg" && entry.name != "fuse" &&
         entry.name != "interchange" && entry.name != "unroll")
       preserved.preserveSet<CFGAnalyses>();
     return preserved;
@@ -147,5 +154,5 @@ void registerPlugin(PassBuilder &b) {
 }
 } // namespace
 extern "C" LLVM_ATTRIBUTE_WEAK PassPluginLibraryInfo llvmGetPassPluginInfo() {
-  return {LLVM_PLUGIN_API_VERSION, "Veyk", "0.4.0", registerPlugin};
+  return {LLVM_PLUGIN_API_VERSION, "Veyk", "0.5.0", registerPlugin};
 }

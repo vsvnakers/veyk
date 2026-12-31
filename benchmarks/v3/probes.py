@@ -35,6 +35,8 @@ def isolate(bench, out, tools, manifest, log):
                 work = out / case / variant
                 work.mkdir(parents=True)
                 compile_cmd, link, execute = commands(tools, bench, True, case, variant)
+                if variant == "all" and manifest.get("stage") == "v3":
+                    compile_cmd[compile_cmd.index("--passes=all")] = "--passes=v3"
                 compile_cmd[compile_cmd.index(BOARD)] = out
                 link.insert(link.index("-o"), out / "uart.o")
                 run(compile_cmd, work, log)

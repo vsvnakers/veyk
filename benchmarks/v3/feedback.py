@@ -40,7 +40,7 @@ def measure(bench, out, log, writer):
             for variant in ("clang", "all"):
                 work = out / f"{variant}-{pgo}-{thin}"
                 work.mkdir()
-                cc = [clang] if variant == "clang" else [driver, "--passes=all"]
+                cc = [clang] if variant == "clang" else [driver, "--passes=all" if manifest.get("stage") == "v4" else "--passes=v3"]
                 flags = ["-O2", "-std=c17"]
                 link = []
                 if pgo:

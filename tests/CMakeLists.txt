@@ -55,6 +55,10 @@ endif()
 
 option(VEYK_TEST_PROFILE "Require native Clang PGO runtime and LLD ThinLTO" OFF)
 if(VEYK_ENABLE_LLVM AND VEYK_TEST_HOST)
+  add_test(NAME v4.ring
+    COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/ir/ring.py"
+            "$<TARGET_FILE:veyk>" "$<TARGET_FILE:VeykPasses>" "${LLVM_TOOLS_BINARY_DIR}")
+  set_tests_properties(v4.ring PROPERTIES LABELS v4 TIMEOUT 120)
   set(advanced mem loadlicm inline specialize unroll fuse interchange tile reduction)
   if(VEYK_TEST_PROFILE)
     list(APPEND advanced profile)

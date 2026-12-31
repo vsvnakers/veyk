@@ -25,6 +25,8 @@ Result memory(llvm::Function &, llvm::FunctionAnalysisManager &);
 Result unroll(llvm::Function &, llvm::FunctionAnalysisManager &);
 Result fuse(llvm::Function &, llvm::FunctionAnalysisManager &);
 Result interchange(llvm::Function &, llvm::FunctionAnalysisManager &);
+Result ring(llvm::Function &, llvm::FunctionAnalysisManager &);
+Result stencil(llvm::Function &, llvm::FunctionAnalysisManager &);
 Result tile(llvm::Function &, llvm::FunctionAnalysisManager &);
 bool interprocedural(llvm::Module &, llvm::ModuleAnalysisManager &,
                      bool specialize);

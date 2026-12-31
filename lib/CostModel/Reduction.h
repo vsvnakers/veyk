@@ -5,7 +5,7 @@
 namespace veyk {
 struct LoopFacts {
   unsigned trips, terms, depth, body, registers, live, loads;
-  bool indirect, vector, scalarRV;
+  bool indirect, vector, scalarRV, aarch64;
 };
 struct Decision {
   llvm::StringRef choice = "keep";
