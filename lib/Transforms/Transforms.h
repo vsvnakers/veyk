@@ -30,6 +30,9 @@ Result stencil(llvm::Function &, llvm::FunctionAnalysisManager &);
 Result gather(llvm::Function &, llvm::FunctionAnalysisManager &);
 Result coldSize(llvm::Function &, llvm::FunctionAnalysisManager &);
 Result tile(llvm::Function &, llvm::FunctionAnalysisManager &);
+bool prefix(llvm::Module &, llvm::ModuleAnalysisManager &);
+bool hotInline(llvm::Module &, llvm::ModuleAnalysisManager &);
+bool hotLayout(llvm::Module &, llvm::ModuleAnalysisManager &);
 bool interprocedural(llvm::Module &, llvm::ModuleAnalysisManager &,
                      bool specialize);
 llvm::StringRef setting(const char *key);

@@ -59,6 +59,16 @@ if(VEYK_ENABLE_LLVM AND VEYK_TEST_HOST)
     COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/ir/ring.py"
             "$<TARGET_FILE:veyk>" "$<TARGET_FILE:VeykPasses>" "${LLVM_TOOLS_BINARY_DIR}")
   set_tests_properties(v4.ring PROPERTIES LABELS v4 TIMEOUT 120)
+  set(v42_checks prefix)
+  if(VEYK_TEST_PROFILE)
+    list(APPEND v42_checks hot)
+  endif()
+  foreach(pass IN LISTS v42_checks)
+    add_test(NAME v4.${pass}
+      COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/ir/v42.py"
+              "$<TARGET_FILE:veyk>" "$<TARGET_FILE:VeykPasses>" "${LLVM_TOOLS_BINARY_DIR}" "${pass}")
+    set_tests_properties(v4.${pass} PROPERTIES LABELS v4 TIMEOUT 120)
+  endforeach()
   set(v41_checks gather)
   if(VEYK_TEST_PROFILE)
     list(APPEND v41_checks coldsize)

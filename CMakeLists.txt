@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(Veyk VERSION 0.5.1 LANGUAGES CXX)
+project(Veyk VERSION 0.5.2 LANGUAGES CXX)
 
 if(NOT UNIX)
   message(FATAL_ERROR "Veyk requires a POSIX host (tested on macOS and Linux)")
@@ -58,6 +58,8 @@ if(VEYK_ENABLE_LLVM)
     lib/Transforms/Nests.cpp
     lib/Transforms/Ring.cpp
     lib/Transforms/Gather.cpp
+    lib/Transforms/Prefix.cpp
+    lib/Transforms/Hot.cpp
     lib/Transforms/IPO.cpp
   )
   target_compile_options(VeykPasses PRIVATE -Wall -Wextra -Wpedantic)

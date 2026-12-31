@@ -132,6 +132,11 @@ Plan planCompilation(std::span<const std::string_view> args) {
         value = arg.substr(prefix.size());
         return true;
       };
+      if (option("--cost=", plan.cost)) {
+        if (!isOneOf(plan.cost, {"balanced", "speed", "size"}))
+          throw std::invalid_argument("unknown cost policy: " + plan.cost);
+        continue;
+      }
       if (option("--reduction=", plan.reduction)) {
         if (!isOneOf(plan.reduction, {"auto", "keep", "late", "pair", "full",
                                       "legacy", "report", "compact"}))
@@ -144,7 +149,9 @@ Plan planCompilation(std::span<const std::string_view> args) {
         plan.arguments.emplace_back(arg);
         continue;
       }
-      if (arg == "-fprofile-instr-generate") {
+      if (arg == "-fprofile-instr-generate" || arg == "-fprofile-generate") {
+        if (plan.generate)
+          throw std::invalid_argument("multiple profile generation modes");
         plan.generate = true;
         plan.arguments.emplace_back(arg);
         continue;

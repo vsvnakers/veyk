@@ -31,10 +31,15 @@ void report(Function &f, StringRef name, Result r, int64_t micros) {
     record["lanes"] = r.lanes;
     record["score"] = r.score;
   }
-  if (name == "unroll" || name == "tile" || name == "gather") {
+  if (name == "unroll" || name == "tile" || name == "gather" ||
+      name == "prefix") {
     record["trips"] = r.trips;
     record["factor"] = r.lanes;
   }
+  if (name == "prefix")
+    record["stack_bytes"] = r.changed ? 4 * (r.lanes + 1) : 0;
+  if (name == "hotinline" || name == "hotlayout")
+    record["budget_used"] = r.score;
   errs() << "veyk-opt " << json::Value(std::move(record)) << "\n";
 }
 } // namespace veyk
@@ -66,7 +71,7 @@ constexpr Entry transforms[] = {
     {"unroll", Stage::BeforeVectors, veyk::unroll},
     {"reduce", Stage::BeforeVectors, veyk::reduce},
     {"gather", Stage::Late, veyk::gather}};
-static_assert(std::size(transforms) + 2 == veyk::passes.size());
+static_assert(std::size(transforms) + 5 == veyk::passes.size());
 
 struct FunctionTransform : PassInfoMixin<FunctionTransform> {
   Entry entry;
@@ -89,6 +94,15 @@ struct FunctionTransform : PassInfoMixin<FunctionTransform> {
         entry.name != "interchange" && entry.name != "unroll")
       preserved.preserveSet<CFGAnalyses>();
     return preserved;
+  }
+};
+struct ModuleTransform : PassInfoMixin<ModuleTransform> {
+  using Run = bool (*)(Module &, ModuleAnalysisManager &);
+  Run transform;
+  explicit ModuleTransform(Run run) : transform(run) {}
+  PreservedAnalyses run(Module &m, ModuleAnalysisManager &am) {
+    return transform(m, am) ? PreservedAnalyses::none()
+                            : PreservedAnalyses::all();
   }
 };
 struct IPO : PassInfoMixin<IPO> {
@@ -123,14 +137,23 @@ void registerPlugin(PassBuilder &b) {
   b.registerPipelineEarlySimplificationEPCallback(
       [](ModulePassManager &m, OptimizationLevel) {
         schedule(m, Stage::Simplified);
+        if (enabled("hotinline"))
+          m.addPass(ModuleTransform(veyk::hotInline));
         if (enabled("specialize"))
           m.addPass(IPO(true));
         if (enabled("inline"))
           m.addPass(IPO(false));
       });
+  b.registerOptimizerEarlyEPCallback(
+      [](ModulePassManager &m, OptimizationLevel) {
+        if (enabled("prefix"))
+          m.addPass(ModuleTransform(veyk::prefix));
+      });
   b.registerOptimizerLastEPCallback(
       [](ModulePassManager &m, OptimizationLevel) {
         schedule(m, Stage::Late);
+        if (enabled("hotlayout"))
+          m.addPass(ModuleTransform(veyk::hotLayout));
       });
   b.registerVectorizerStartEPCallback(
       [](FunctionPassManager &fpm, OptimizationLevel) {
@@ -151,6 +174,15 @@ void registerPlugin(PassBuilder &b) {
   b.registerPipelineParsingCallback(
       [](StringRef name, ModulePassManager &mpm,
          ArrayRef<PassBuilder::PipelineElement> inner) {
+        if (inner.empty() &&
+            (name == "veyk-prefix" || name == "veyk-hotinline" ||
+             name == "veyk-hotlayout")) {
+          mpm.addPass(ModuleTransform(name == "veyk-prefix" ? veyk::prefix
+                                      : name == "veyk-hotinline"
+                                          ? veyk::hotInline
+                                          : veyk::hotLayout));
+          return true;
+        }
         if (!inner.empty() ||
             (name != "veyk-specialize" && name != "veyk-inline"))
           return false;
@@ -160,5 +192,5 @@ void registerPlugin(PassBuilder &b) {
 }
 } // namespace
 extern "C" LLVM_ATTRIBUTE_WEAK PassPluginLibraryInfo llvmGetPassPluginInfo() {
-  return {LLVM_PLUGIN_API_VERSION, "Veyk", "0.5.1", registerPlugin};
+  return {LLVM_PLUGIN_API_VERSION, "Veyk", "0.5.2", registerPlugin};
 }

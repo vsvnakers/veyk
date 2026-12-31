@@ -11,7 +11,10 @@ sys.path.insert(0, str(HERE.parent / "v3"))
 import projects
 from compare import digest, run
 
-PGO = ["clang-pgo", "cold-pgo", "all-pgo", "without-cold-pgo"]
+OLD_PGO = ["clang-pgo", "cold-pgo", "all-pgo", "without-cold-pgo"]
+
+IR_PGO = ["clang-ir", "layout-ir"]
+PGO = [*OLD_PGO, "v41-pgo", "without-inline-pgo", "without-layout-pgo", *IR_PGO]
 
 
 def train_reference(name):
@@ -29,7 +32,7 @@ def train_reference(name):
     return f"{code:08x}"
 
 
-def build(driver, root, name, log, results, cold):
+def build(driver, root, name, log, results, cold, hot):
     directory, source, client, pin = projects.SOURCES[name]
     pkg = Path("/opt/veyk") / (name + ".zip")
     if digest(pkg) != pin:
@@ -71,20 +74,43 @@ def build(driver, root, name, log, results, cold):
         w = csv.writer(f, lineterminator="\n")
         w.writerow(["function", "entries"])
         w.writerows((fn, n) for n, fn in counts)
-    for variant, cc in zip(PGO, [[clang], [veyk, "--passes=coldsize", "--opt-report"],
-                                 [veyk, "--passes=all"], [veyk, "--passes=all", "--disable=coldsize"]]):
+    # Train the IR pipeline separately. Never reuse front-end counters as
+    # edge counts. The library source path and optimization level must match.
+    run([veyk, *flags, "-fprofile-generate", lib / source, "training.o", "-lm", "-o", "ir-train"], out, log)
+    if run(["env", "LLVM_PROFILE_FILE=ir.raw", "./ir-train"], out, log)["stdout"].strip() != sig:
+        raise ValueError("IR training mismatch")
+    ir = out / "ir.profdata"
+    run(["llvm-profdata-18", "merge", "ir.raw", "-o", ir], out, log)
+    opts = {
+        "clang-pgo": [clang],
+        "cold-pgo": [veyk, "--passes=coldsize", "--opt-report"],
+        "all-pgo": [veyk, "--passes=all", "--opt-report"],
+        "without-cold-pgo": [veyk, "--passes=all", "--disable=coldsize"],
+        "v41-pgo": [veyk, "--passes=v4.1"],
+        "without-inline-pgo": [veyk, "--passes=all", "--disable=hotinline"],
+        "without-layout-pgo": [veyk, "--passes=all", "--disable=hotlayout"],
+        "clang-ir": [clang],
+        "layout-ir": [veyk, "--passes=hotlayout", "--opt-report"],
+    }
+    for variant in PGO:
+        cc = opts[variant]
+        used = ir if variant in IR_PGO else profile
         work = out / variant
         work.mkdir()
-        rec = run([*cc, *flags, "-fprofile-instr-use=" + str(profile), "-c", lib / source, "-o", "lib.o"], work, log)
+        rec = run([*cc, *flags, "-fprofile-instr-use=" + str(used), "-c", lib / source, "-o", "lib.o"], work, log)
         if "warning:" in rec["stderr"]:
             raise ValueError(rec["stderr"][-500:])
-        if variant == "cold-pgo":
+        if "--opt-report" in cc:
             changes = [json.loads(x[9:]) for x in rec["stderr"].splitlines() if x.startswith("veyk-opt ")]
+            for r in changes:
+                if r["pass"] in ("hotinline", "hotlayout") and r["changed"]:
+                    hot.writerow([name, variant, r["pass"], r["function"], r["changed"], r["budget_used"]])
+        if variant == "cold-pgo":
             selected = [r["function"] for r in changes if r["pass"] == "coldsize" and r["changed"]]
             if not selected:
                 raise ValueError("no cold functions selected")
             cold.writerows([name, fn] for fn in selected)
-        results.writerow([name, variant, sig, digest(profile), digest(work / "lib.o"), round(rec["ms"], 4)])
+        results.writerow([name, variant, sig, digest(used), digest(work / "lib.o"), round(rec["ms"], 4)])
         print(name, variant, "built", flush=True)
     import shutil
     shutil.rmtree(lib)
@@ -93,13 +119,16 @@ def build(driver, root, name, log, results, cold):
 def measure(driver, root):
     root.mkdir()
     with (root / "commands.jsonl").open("w") as log, (root / "profile.csv").open("w", newline="") as f, \
-         (root / "cold.csv").open("w", newline="") as names:
+         (root / "cold.csv").open("w", newline="") as names, \
+         (root / "hot.csv").open("w", newline="") as applied:
+        hot = csv.writer(applied, lineterminator="\n")
+        hot.writerow(["project", "variant", "pass", "function", "changes", "budget_used"])
         results = csv.writer(f, lineterminator="\n")
         results.writerow(["project", "variant", "training_signature", "profile_sha256", "library_sha256", "compile_ms"])
         cold = csv.writer(names, lineterminator="\n")
         cold.writerow(["project", "function"])
         for name in projects.SOURCES:
-            build(driver, root, name, log, results, cold)
+            build(driver, root, name, log, results, cold, hot)
 
 
 if __name__ == "__main__":

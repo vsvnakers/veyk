@@ -23,7 +23,7 @@ if args.stage == "v2":
 else:
     extra = "mem loadlicm unroll fuse interchange tile inline specialize".split()
     if args.stage == "v4":
-        extra += ["ring", "stencil", "gather", "coldsize"]
+        extra += ["ring", "stencil", "gather", "coldsize", "prefix", "hotinline", "hotlayout"]
     for name in extra:
         v2.PASSES.append(name)
         v2.VARIANTS[name] = ["--passes=" + name]

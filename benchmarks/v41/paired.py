@@ -7,12 +7,17 @@ import random
 import subprocess
 import sys
 
-from library import PGO, projects, digest
+from library import OLD_PGO, PGO, projects, digest
 
 ROOT = Path(__file__).resolve().parents[1]
-VARIANTS = {
+OLD_VARIANTS = {
     "stencil": ["gcc", "clang", "v4", "all", "stencil"],
     "gather": ["gcc", "clang", "v4", "all", "gather", "compact", "v4compact"],
+    **{name: ["gcc", "clang", "all", *OLD_PGO] for name in projects.SOURCES},
+}
+VARIANTS = {
+    **OLD_VARIANTS,
+    "gather": [*OLD_VARIANTS["gather"], "v41", "prefix", "without-prefix"],
     **{name: ["gcc", "clang", "all", *PGO] for name in projects.SOURCES},
 }
 BATCH = {"stencil": 128, "gather": 16, "sqlite": 6, "fmt": 12}
@@ -41,7 +46,10 @@ def measure(driver, base):
     refs = json.loads((base / "manifest.json").read_text())["reference"]
     out = base / "v41"
     native = base / (platform.machine() + "-native")
-    with (out / "paired.csv").open("w", newline="") as log, (out / "sizes.csv").open("w", newline="") as sizes:
+    with (out / "paired.csv").open("w", newline="") as log, (out / "sizes.csv").open("w", newline="") as sizes, \
+         (out / "gather-size.csv").open("w", newline="") as extra:
+        gw = csv.writer(extra, lineterminator="\n")
+        gw.writerow(["variant", "main_bytes", "window_bytes", "text_bytes"])
         w = csv.writer(log, lineterminator="\n")
         sw = csv.writer(sizes, lineterminator="\n")
         w.writerow("case,round,position,variant,calls,signature,wall_ns,cpu_ns".split(","))
@@ -68,9 +76,11 @@ def measure(driver, base):
                                     if s.startswith(".text ")))
                 else:
                     obj = native / name / v / "kernel.o"
-                    if v in ("v4", "v4compact", "compact"):
+                    if v in ("v4", "v41", "v4compact", "compact"):
                         obj = work / (v + ".o")
                         args = ["--passes=v4" if v.startswith("v4") else "--passes=all"]
+                        if v == "v41":
+                            args = ["--passes=v4.1"]
                         if v.endswith("compact"):
                             args.append("--reduction=compact")
                         src = ["-DGATHER", ROOT / "reduction.c"] if name == "gather" else ["-DCASE=3", ROOT / "kernels.c"]
@@ -80,9 +90,16 @@ def measure(driver, base):
                     size = int(next(s.split()[1] for s in run("nm", "-S", obj).stdout.splitlines()
                                     if s.endswith(" " + symbol)), 16)
                     (work / (v + ".asm")).write_text(run("objdump", "-d", "--disassemble=" + symbol, app).stdout)
+                    if name == "gather":
+                        main = int(next(s.split()[1] for s in run("nm", "-S", obj).stdout.splitlines()
+                                        if s.endswith(" main")), 16)
+                        text = int(next(s.split()[1] for s in run("size", "-A", app).stdout.splitlines()
+                                        if s.startswith(".text ")))
+                        gw.writerow([v, main, size, text])
+                        (work / (v + "-main.asm")).write_text(run("objdump", "-d", "--disassemble=main", app).stdout)
                 sw.writerow([name, v, symbol, size, digest(obj), digest(app)])
             sample(w, paths, name, expected, rng)
-            print(name, "V4.1 batches passed", flush=True)
+            print(name, "V4.2 batches passed", flush=True)
 
 
 if __name__ == "__main__":

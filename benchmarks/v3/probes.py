@@ -69,7 +69,8 @@ def reference(bits, mode):
 
 
 def policies(manifest):
-    return POLICIES + (["walk"] if "gather" in manifest["variants"] else [])
+    variants = manifest["variants"]
+    return POLICIES + (["walk"] if "gather" in variants else []) + (["v42"] if "prefix" in variants else [])
 
 
 def experiment(out, tools, rounds, log, choices):
@@ -84,6 +85,8 @@ def experiment(out, tools, rounds, log, choices):
             stock = policy in ("gcc", "clang")
             if stock:
                 cc = [tools[policy]]
+            elif policy == "v42":
+                cc = [tools["veyk"], "--passes=all", "--opt-report"]
             elif policy == "walk":
                 cc = [tools["veyk"], "--passes=reduce,gather", "--opt-report"]
             else:

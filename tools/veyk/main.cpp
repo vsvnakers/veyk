@@ -27,13 +27,15 @@ C/C++ driver (V4)
   --                  Treat remaining arguments as file names
 
 Optional LLVM 18 optimizations (-O1 or higher)
-  --passes=none|observe|v2|v3|v4|all|LIST  Reset pipeline (default: none)
+  --passes=none|observe|v2|v3|v4|v4.1|all|LIST  Reset pipeline (default: none)
   --enable=LIST --disable=LIST    Modify from left to right
   LIST: ssa,fold,algebra,cfg,cse,load,dce,licm,reduce,
         mem,loadlicm,unroll,fuse,interchange,tile,inline,specialize,ring,stencil,
-        gather,coldsize
+        gather,coldsize,prefix,hotinline,hotlayout
+  --cost=balanced|speed|size      Growth budget for V4.2 passes
   --reduction=auto|keep|late|pair|full|legacy|report|compact  Policy for reduce
   -fprofile-instr-generate        Native instrumentation (set LLVM_PROFILE_FILE)
+  -fprofile-generate              Native IR instrumentation for PGO
   -fprofile-instr-use=FILE        Require a merged Clang profile
   --pgo-optional=FILE             Warn and skip if the profile is missing
   -flto=thin [--thin-cache=DIR]   Native ThinLTO with LLD

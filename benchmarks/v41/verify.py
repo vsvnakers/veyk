@@ -1,4 +1,4 @@
-"""Recompute V4.1 paired speedups and validate every sample offline."""
+"""Recompute V4.1/V4.2 paired speedups and validate every sample offline."""
 import argparse
 import csv
 from hashlib import sha256
@@ -7,8 +7,8 @@ from pathlib import Path
 import random
 from statistics import median
 
-from paired import BATCH, PGO, ROUNDS, VARIANTS, projects
-from library import train_reference
+from paired import OLD_VARIANTS, BATCH, PGO, ROUNDS, VARIANTS, projects
+from library import OLD_PGO, IR_PGO, train_reference
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("base", type=Path)
@@ -37,6 +37,9 @@ def table(path, keys):
 
 
 meta = json.loads((base / "manifest.json").read_text())
+v42 = "prefix" in meta["variants"]
+if not v42:
+    VARIANTS, PGO = OLD_VARIANTS, OLD_PGO
 refs = meta["reference"]
 matrix = table(base / "results.csv", "target case variant")
 target, = {t for t, _, _ in matrix if t.endswith("-native")}
@@ -65,17 +68,33 @@ for name, variants in VARIANTS.items():
                     "profile/symbol mismatch")
             require(all(any(r[v] and int(r[v]) > 0 for r in names.values()) for v in variants),
                     "missing symbol sizes")
-        hashes = set()
+        hashes = {}
         for v in PGO:
             r = profiles[name, v]
-            hashes.add(r["profile_sha256"])
+            kind = "ir" if v in IR_PGO else "train"
+            hashes.setdefault(kind, set()).add(r["profile_sha256"])
             require(r["training_signature"] == train and float(r["compile_ms"]) > 0 and
                     r["library_sha256"] == sizes[name, v]["object_sha256"], (name, v))
-        require(len(hashes) == 1 and len(next(iter(hashes))) == 64, "unpaired profiles")
-        profile = out / name / "train.profdata"
-        if profile.exists():
-            require(sha256(profile.read_bytes()).hexdigest() in hashes, "profile hash")
+        for kind, group in hashes.items():
+            require(len(group) == 1 and len(next(iter(group))) == 64, "unpaired profiles")
+            profile = out / name / (kind + ".profdata")
+            if v42 or profile.exists():
+                require(sha256(profile.read_bytes()).hexdigest() in group, "profile hash")
+        if v42:
+            require(hashes["ir"] != hashes["train"], "mixed profiles")
+            hot = table(out / "hot.csv", "project variant pass function")
+            for variant, rule, budget in [("all-pgo", "hotinline", 1800), ("all-pgo", "hotlayout", 512),
+                                          ("layout-ir", "hotlayout", 512)]:
+                selected = [r for (p, v, k, _), r in hot.items() if (p, v, k) == (name, variant, rule)]
+                require(selected and sum(int(r["budget_used"]) for r in selected) <= budget,
+                        (name, variant, rule))
         print(name, hits, "cold functions,", len(counts), "instrumented entries")
+    if name == "gather" and v42:
+        report = table(out / "gather-size.csv", "variant")
+        for v in variants:
+            row = report[v,]
+            require(row["window_bytes"] == sizes[name, v]["bytes"] and
+                    0 < int(row["main_bytes"]) < int(row["text_bytes"]), v)
     for v in variants:
         size = sizes[name, v]
         require(int(size["bytes"]) > 0 and len(size["object_sha256"]) == len(size["elf_sha256"]) == 64, size)
@@ -98,6 +117,11 @@ for name, variants in VARIANTS.items():
         comparisons.append(("all", "v4"))
         if name == "gather":
             comparisons += [("compact", "v4compact"), ("compact", "gcc"), ("gather", "gcc")]
+    if v42 and name in projects.SOURCES:
+        comparisons += [("all-pgo", v) for v in ("v41-pgo", "without-inline-pgo", "without-layout-pgo")]
+        comparisons += [("layout-ir", v) for v in ("v41-pgo", "all", "clang-ir", "gcc", "clang")]
+    if v42 and name == "gather":
+        comparisons += [("all", "v41"), ("all", "without-prefix"), ("prefix", "gcc")]
     for new, old in comparisons:
         ratios = [a / b for a, b in zip(times[old], times[new])]
         boot = sorted(median(rng.choices(ratios, k=ROUNDS)) for _ in range(10000))
