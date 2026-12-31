@@ -186,7 +186,11 @@ class DriverTests(unittest.TestCase):
         )
         self.run_cli("-c", "lib.c", "-o", "lib.o")
         self.run_cli("-c", "main.cpp", "-o", "main.o")
-        self.run_cli("--cxx", "lib.o", "main.o", "-o", "app")
+        # Both Darwin and ELF linkers must receive the entire search path.
+        rpath = str(self.root / "libs, with spaces")
+        self.run_cli("--cxx", "lib.o", "main.o", "-Xlinker", "-rpath",
+                     "-Xlinker", rpath, "-o", "app")
+        self.assertIn(os.fsencode(rpath) + b"\0", (self.root / "app").read_bytes())
         subprocess.run([self.root / "app"], check=True, timeout=5)
 
     def test_cmake_consumer(self):
