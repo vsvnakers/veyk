@@ -1,6 +1,6 @@
-# Reproducible Docker builds for Veyk V4.1, V3, V2 and V1
+# Reproducible Docker builds for Veyk V4.2, V3, V2 and V1
 
-[Home](../README.md) | [V4.1 guide](../docs/v4.1.md) | [V3 guide](../docs/v3.md) | [V2 guide](../docs/v2.md) | [V1 guide](../docs/v1.md) | [Benchmark methods](../benchmarks/README.md)
+[Home](../README.md) | [V4.2 guide](../docs/v4.2.md) | [V4.1 guide](../docs/v4.1.md) | [V3 guide](../docs/v3.md) | [V2 guide](../docs/v2.md) | [V1 guide](../docs/v1.md) | [Benchmark methods](../benchmarks/README.md)
 
 Run the commands from the repository root. The host needs Git, Docker and a POSIX shell. The first build downloads Ubuntu and the toolchain. Veyk source stays in your checkout. At runtime the container has no network access, runs with your UID and GID, mounts the checkout read-only, builds in a temporary directory and saves reports in a separate output directory.
 
@@ -11,11 +11,13 @@ cd veyk
 VEYK_OFFLINE=1 VEYK_REPEAT=3 ./docker/v4.sh all
 ~~~
 
-## V4.1 kernels and library profiles
+## V4.2 kernels and library profiles
 
-Run `./docker/v4.sh test` for the plugin and regression suite. Run `./docker/v4.sh all` for the full 21-pass matrix and [V4.1 measurements](../benchmarks/reference/v41-linux-aarch64/README.md). The 564 configurations include separate runs with each pass enabled or disabled. The V4.1 probes add a second set of paired timings for the kernels and libraries, plus five stencil lengths. The library study uses a common Clang client, separate training inputs, four PGO configurations per library, and a check of zero-entry selections. When `VEYK_REPEAT` exceeds 1, the runner also verifies each linked ELF hash and repeats the paired study with a second shuffle seed. The generated profiles, counts, symbol tables, code sizes and samples are under `bench/v41/`. Generate and merge raw profiles inside the container's temporary filesystem before exporting them. Large raw files can be truncated on a shared mount.
+Run `./docker/v4.sh test` for the plugin and regression suite. Use `./docker/v4.sh all` for the [full comparison](../benchmarks/reference/v42-linux-aarch64/README.md). The matrix tests all 24 switches separately and removes each one from the full pipeline in turn. Two targets and six kernels give 636 configurations. The native studies add five stencil lengths, three gather widths, 16 independent index workloads and two consumers each for SQLite and fmt.
 
-The image is the existing `veyk-v3:llvm18` image. The export and restore commands below work for V4.1 too. Run `VEYK_OFFLINE=1 ./docker/v4.sh test` after restoring it.
+The runtime keeps profiles on the container filesystem during training and merging to avoid short writes on shared mounts. The `bench/v41/` directory contains both front-end and IR profiles, nine profiled configurations per library, function counts, pass decisions, code sizes and paired timings. Each study uses a shared Clang client across library variants. The second pair of clients is linked to the same library objects after training. The shared-process window test checks that symbol renaming preserves the kernel code and writes its samples to `bench/probes/windows.csv`. With `VEYK_REPEAT` above 1, the primary paired study also runs a second time after checking executable hashes and reshuffling the order.
+
+The archive instructions below apply to the same `veyk-v3:llvm18` image. Run `VEYK_OFFLINE=1 ./docker/v4.sh test` after restoring it. For the earlier V4.1 suite see [the frozen reference](../benchmarks/reference/v41-linux-aarch64/README.md).
 
 ## V4 circular loops
 

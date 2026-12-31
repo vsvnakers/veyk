@@ -1,5 +1,9 @@
 # Compiler benchmarks and correctness checks
 
+## V4.2 repeated gathers and hot library code
+
+Run `VEYK_REPEAT=3 ./docker/v4.sh all` for the [V4.2 measurements and verification steps](reference/v42-linux-aarch64/README.md). The [paired runner](v41/) distinguishes standalone windows from repeated sums. The [additional clients](v42/) run grouped SQL and aligned text formatting against the same library objects. Each optimization is optional. Use `--passes=v4.1` for the previous pipeline. The [V4.1 matrix](reference/v41-linux-aarch64/matrix.py.txt) remains available for the archived hash checks.
+
 ## V4.1 stencil, gather and library profiles
 
 The [results and verification guide](reference/v41-linux-aarch64/README.md) cover 21 switches, 564 configurations, five additional stencil sizes, four index distributions, and separate training and evaluation of SQLite and fmt. The [scripts](v41/) use the same offline image as V4. The [earlier matrix](reference/v4-linux-aarch64/matrix.py.txt) remains available for verifying the old input hashes.

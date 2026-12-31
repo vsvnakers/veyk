@@ -1,0 +1,11 @@
+variant,main_bytes,window_bytes,text_bytes
+gcc,216,96,972
+clang,228,92,932
+v4,228,112,952
+all,304,108,1024
+gather,228,88,928
+compact,304,88,1004
+v4compact,228,92,932
+v41,228,108,948
+prefix,304,92,1008
+without-prefix,228,108,948
