@@ -17,6 +17,8 @@ jobs:
     timeout-minutes: 15
     strategy:
       fail-fast: false
+      # Request only one macOS runner at a time. The RV64 job runs independently.
+      max-parallel: 1
       matrix:
         os: [ubuntu-24.04, macos-15]
         preset: [dev, release]
