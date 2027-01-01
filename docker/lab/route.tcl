@@ -18,7 +18,11 @@ clock_tree_synthesis -buf_list {BUF_X2 BUF_X4 BUF_X8} -root_buf BUF_X8
 set_propagated_clock [all_clocks]
 detailed_placement
 estimate_parasitics -placement
-repair_timing
+if {[info exists ::env(VEYK_GRAPH)] && [info exists ::env(REPAIR_PASSES)]} {
+  repair_timing -max_passes $::env(REPAIR_PASSES) -max_iterations $::env(REPAIR_PASSES) -skip_last_gasp
+} else {
+  repair_timing
+}
 detailed_placement
 check_placement
 global_route

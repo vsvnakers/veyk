@@ -83,7 +83,10 @@ jobs:
         with:
           persist-credentials: false
       - name: Run the optional verification and hardware suite
-        run: ./docker/lab/run.sh
+        run: |
+          set -o pipefail
+          ./docker/lab/run.sh | tee "$RUNNER_TEMP/lab.log"
+          echo "LAB=$(sed -n 's/^Veyk output: //p' "$RUNNER_TEMP/lab.log" | tail -1)" >> "$GITHUB_ENV"
       - name: Replay the V4.4 proof queries and audit the saved hardware results
         run: |
           docker run --rm --network none --user "$(id -u):$(id -g)" \
@@ -94,3 +97,12 @@ jobs:
           ./docker/lab/lean.sh
           docker run --rm --network none --user "$(id -u):$(id -g)" \
             -v "$PWD:/src:ro" veyk-f5:4.19.0 python3 -B /src/tests/feedback/check.py
+      - name: Prove fresh multistage RTL and reject invalid pipelines
+        run: |
+          set -o pipefail
+          docker build -t veyk-graph:46 -f docker/lab/graph.Dockerfile docker/lab
+          ./docker/lab/graph.sh "$LAB" | tee "$RUNNER_TEMP/graph.log"
+          out=$(sed -n '1s/^Veyk output: //p' "$RUNNER_TEMP/graph.log")
+          docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/tmp \
+            -v "$PWD:/src:ro" -v "$out:/out" veyk-graph:46 \
+            python3 -B /src/tests/graph/check.py /out

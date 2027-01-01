@@ -3,7 +3,11 @@ read_lef $lef/NangateOpenCellLibrary.tech.lef
 read_lef $lef/NangateOpenCellLibrary.macro.mod.lef
 read_liberty $::env(LIB)
 read_verilog mapped.v
-link_design dot8
+if {[info exists ::env(VEYK_GRAPH)]} {
+  link_design veyk_pipe
+} else {
+  link_design dot8
+}
 create_clock -name core -period $::env(PERIOD) [get_ports clk]
 set_input_delay -clock core 0.8 [all_inputs -no_clock]
 set_output_delay -clock core 0.8 [all_outputs]
