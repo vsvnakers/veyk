@@ -132,6 +132,15 @@ Plan planCompilation(std::span<const std::string_view> args) {
         value = arg.substr(prefix.size());
         return true;
       };
+      if (option("--dispatch-inline=", plan.dispatchInline) ||
+          option("--scratch-inline=", plan.scratchInline)) {
+        if ((!plan.dispatchInline.empty() &&
+             !isOneOf(plan.dispatchInline, {"on", "off"})) ||
+            (!plan.scratchInline.empty() &&
+             !isOneOf(plan.scratchInline, {"on", "off"})))
+          throw std::invalid_argument("expected on or off for helper policy");
+        continue;
+      }
       if (option("--loop-dispatch=", plan.loopDispatch) ||
           option("--case-chain=", plan.caseChain)) {
         if ((!plan.loopDispatch.empty() &&
@@ -353,6 +362,9 @@ Plan planCompilation(std::span<const std::string_view> args) {
       (!plan.thin || plan.cache.find(',') != std::string::npos))
     throw std::invalid_argument(
         "--thin-cache requires -flto=thin and a path without commas");
+  if ((plan.dispatchInline == "on" || plan.scratchInline == "on") &&
+      !plan.enabled.contains("hotinline") && hasSource)
+    throw std::invalid_argument("helper policy requires --enable=hotinline");
   if ((plan.loopDispatch == "on" || plan.caseChain == "on") &&
       !plan.enabled.contains("hotlayout") && hasSource)
     throw std::invalid_argument("dispatch policy requires --enable=hotlayout");

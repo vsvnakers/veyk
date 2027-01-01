@@ -19,6 +19,8 @@ def summarize(directory, runs=("primary", "repeat")):
         extra = {"revisit", "peel"} if "revisited" in builds[0] else {"affinity", "chain"}
         if "loop_cases" in builds[0]:
             extra = {"loop", "cases"}
+        if "dispatch_sites" in builds[0]:
+            extra = {"dispatch", "scratch"}
         if set(hashes) != {"clang", "base", "both", *extra}:
             raise ValueError("missing build")
         results = summary[project] = {}

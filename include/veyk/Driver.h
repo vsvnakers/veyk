@@ -37,7 +37,7 @@ struct Plan {
   bool legacy = false, thin = false, generate = false, optionalProfile = false;
   std::string reduction, cache, profile;
   std::string cost, gather, hotPath, pressure, affinity, chains, revisit, peel;
-  std::string loopDispatch, caseChain;
+  std::string loopDispatch, caseChain, dispatchInline, scratchInline;
   std::vector<std::filesystem::path> inputs;
   std::vector<std::size_t> inputIndices;
   std::vector<std::filesystem::path> auxiliaryInputs;

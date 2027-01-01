@@ -13,6 +13,7 @@ from library import projects, digest
 
 run = paired.run
 driver, output = map(Path, sys.argv[1:3])
+v48 = sys.argv[-1] == "--v48"
 v47 = sys.argv[-1] == "--v47"
 new = sys.argv[-1] == "--v46"
 variants = ["clang", "base", "revisit" if new else "affinity", "peel" if new else "chain", "both"]
@@ -24,6 +25,12 @@ if v47:
     variants = ["clang", "base", "loop", "cases", "both"]
     policies = ("--loop-dispatch=", "--case-chain=")
     metrics = [("loop-dispatch", "changed"), ("case-chain", "changed")]
+
+
+if v48:
+    variants = ["clang", "base", "dispatch", "scratch", "both"]
+    policies = ("--dispatch-inline=", "--scratch-inline=")
+    metrics = [("dispatch-inline", "changed"), ("scratch-inline", "changed")]
 
 
 def build():
@@ -52,12 +59,18 @@ def build():
             cc = [clang] if v == "clang" else [veyk, "--passes=hotinline,hotlayout", "--opt-report",
                   policies[0] + ("on" if v in (variants[2], "both") else "off"),
                   policies[1] + ("on" if v in (variants[3], "both") else "off")]
-            if v47 and v != "clang":
+            if (v47 or v48) and v != "clang":
                 cc.append("--inline-revisit=on")
             p = run(*cc, *flags, "-fprofile-instr-use=" + str(profile), "-c", lib / source, "-o", work / "lib.o")
             if "warning:" in p.stderr:
                 raise ValueError(p.stderr[-500:])
             records = [json.loads(x[9:]) for x in p.stderr.splitlines() if x.startswith("veyk-opt ")]
+            if v48:
+                with (output / "sites.jsonl").open("a") as log:
+                    for r in records:
+                        if r["changed"] and r["pass"] in ("dispatch-inline", "scratch-inline"):
+                            print(json.dumps(dict(case=name, variant=v, function=r["function"],
+                                                  policy=r["pass"], sites=r["changed"])), file=log)
             counts = [sum(r[k] for r in records if r["pass"] == rule)
                       for rule, k in [("hotinline", "changed"), *metrics]]
             app = target / v
@@ -70,6 +83,8 @@ def build():
         extra = "revisited,peeled" if new else "dominant,followers"
         if v47:
             extra = "loop_cases,chain_cases"
+        if v48:
+            extra = "dispatch_sites,scratch_sites"
         writer.writerow(f"case,variant,profile_sha256,inlined,{extra},text,elf_sha256".split(","))
         writer.writerows(rows)
 

@@ -161,6 +161,10 @@ void registerPlugin(PassBuilder &b) {
       [](ModulePassManager &m, OptimizationLevel) {
         if (enabled("hotinline") && enabled("inline-revisit"))
           m.addPass(ModuleTransform(veyk::revisitInline));
+        if (enabled("hotinline") && enabled("dispatch-inline"))
+          m.addPass(ModuleTransform(veyk::dispatchInline));
+        if (enabled("hotinline") && enabled("scratch-inline"))
+          m.addPass(ModuleTransform(veyk::scratchInline));
         if (enabled("prefix"))
           m.addPass(ModuleTransform(veyk::prefix));
       });
@@ -189,6 +193,13 @@ void registerPlugin(PassBuilder &b) {
   b.registerPipelineParsingCallback(
       [](StringRef name, ModulePassManager &mpm,
          ArrayRef<PassBuilder::PipelineElement> inner) {
+        if (inner.empty() && (name == "veyk-dispatch-inline" ||
+                              name == "veyk-scratch-inline")) {
+          mpm.addPass(ModuleTransform(name == "veyk-dispatch-inline"
+                                          ? veyk::dispatchInline
+                                          : veyk::scratchInline));
+          return true;
+        }
         if (inner.empty() &&
             (name == "veyk-prefix" || name == "veyk-hotinline" ||
              name == "veyk-hotlayout")) {

@@ -128,6 +128,10 @@ void configurePipeline(const Plan &plan, Command &cmd, std::string_view self) {
     cmd.pipeline += ",original-stencil";
   if (!plan.cost.empty() && plan.cost != "balanced")
     cmd.pipeline += ",cost-" + plan.cost;
+  if (plan.dispatchInline == "on")
+    cmd.pipeline += ",dispatch-inline";
+  if (plan.scratchInline == "on")
+    cmd.pipeline += ",scratch-inline";
   if (plan.loopDispatch == "on")
     cmd.pipeline += ",loop-dispatch";
   if (plan.caseChain == "on")

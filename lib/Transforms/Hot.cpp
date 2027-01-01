@@ -5,6 +5,7 @@
 #include "llvm/Analysis/InlineCost.h"
 #include "llvm/Analysis/LoopInfo.h"
 #include "llvm/Analysis/ProfileSummaryInfo.h"
+#include "llvm/Analysis/ValueTracking.h"
 #include "llvm/Analysis/TargetTransformInfo.h"
 #include "llvm/IR/IRBuilder.h"
 #include "llvm/IR/InstIterator.h"
@@ -69,13 +70,20 @@ bool eligible(Function &f) {
 }
 } // namespace
 
-static bool inlineRound(Module &m, ModuleAnalysisManager &am, bool revisit) {
+static bool inlineRound(Module &m, ModuleAnalysisManager &am, StringRef name) {
+  const bool revisit = name == "inline-revisit";
+  const bool dispatch = name == "dispatch-inline";
+  const bool scratch = name == "scratch-inline";
   auto &fam = am.getResult<FunctionAnalysisManagerModuleProxy>(m).getManager();
   auto model = growth();
   if (revisit) {
     // Post-IPO sites see simplified callees and newly exposed direct calls.
     // Use a separate budget and prefer calls repeated in a hot context.
     model.inlineBudget /= 2;
+  }
+  if (dispatch || scratch) {
+    model.inlineBudget /= 3;
+    model.maxSite = std::min(model.maxSite, scratch ? 128u : 96u);
   }
   Durations times;
   bool timing = setting("VEYK_REPORT") == "1";
@@ -97,6 +105,17 @@ static bool inlineRound(Module &m, ModuleAnalysisManager &am, bool revisit) {
     functions.push_back(&f);
     if (!profile || !model.inlineBudget || !eligible(f))
       continue;
+    // Focus on interpreter loops, including calls nested inside a case.
+    SmallPtrSet<Loop *, 4> switches;
+    auto *li = dispatch ? &fam.getResult<LoopAnalysis>(f) : nullptr;
+    if (li) {
+      for (auto &bb : f)
+        if (auto *sw = dyn_cast<SwitchInst>(bb.getTerminator()))
+          if (sw->getNumCases() >= 4 && li->getLoopFor(&bb))
+            switches.insert(li->getLoopFor(&bb));
+      if (switches.empty())
+        continue;
+    }
     for (auto &i : instructions(f)) {
       auto *call = dyn_cast<CallInst>(&i);
       if (!call || call->isMustTailCall() || call->isNoInline() ||
@@ -113,11 +132,37 @@ static bool inlineRound(Module &m, ModuleAnalysisManager &am, bool revisit) {
           !AttributeFuncs::areInlineCompatible(f, *g) ||
           !fam.getResult<TargetIRAnalysis>(f).areInlineCompatible(&f, g))
         continue;
+      if (dispatch) {
+        auto *loop = li->getLoopFor(i.getParent());
+        while (loop && !switches.contains(loop))
+          loop = loop->getParentLoop();
+        if (!loop)
+          continue;
+      }
+      // A pointer into a static stack object lets later SROA see through
+      // the call. Never assume the pointer is unique or non-escaping.
+      if (scratch && !llvm::any_of(call->args(), [](Value *v) {
+            if (!v->getType()->isPointerTy())
+              return false;
+            auto *a = dyn_cast<AllocaInst>(getUnderlyingObject(v));
+            return a && a->isStaticAlloca();
+          }))
+        continue;
       auto cost = g->getInstructionCount();
       if (cost > model.maxSite || !cost || !isInlineViable(*g).isSuccess())
         continue;
       auto hits = fam.getResult<BlockFrequencyAnalysis>(f).getBlockProfileCount(
           i.getParent());
+      if (dispatch || scratch) {
+        // Interprocedural simplification can reduce block estimates to
+        // one in large dispatch loops. Require a live site and use the
+        // callee's measured popularity for ranking, not as a site count.
+        auto entries = g->getEntryCount()->getCount();
+        if (!hits || !*hits || entries < 4096)
+          continue;
+        sites.push_back({call, entries, cost, false});
+        continue;
+      }
       if (!hits || *hits < 1024 || *hits < cost * 8u)
         continue;
       if (revisit && *hits < divideCeil(g->getEntryCount()->getCount(), 8u))
@@ -180,16 +225,22 @@ static bool inlineRound(Module &m, ModuleAnalysisManager &am, bool revisit) {
     r.reason = !profile              ? "no-profile"
                : !model.inlineBudget ? "growth-budget"
                                      : "no-hot-site";
-    logResult(*f, revisit ? "inline-revisit" : "hotinline", r, times);
+    logResult(*f, name, r, times);
   }
   return left != model.inlineBudget;
 }
 
 bool hotInline(Module &m, ModuleAnalysisManager &am) {
-  return inlineRound(m, am, false);
+  return inlineRound(m, am, "hotinline");
 }
 bool revisitInline(Module &m, ModuleAnalysisManager &am) {
-  return inlineRound(m, am, true);
+  return inlineRound(m, am, "inline-revisit");
+}
+bool dispatchInline(Module &m, ModuleAnalysisManager &am) {
+  return inlineRound(m, am, "dispatch-inline");
+}
+bool scratchInline(Module &m, ModuleAnalysisManager &am) {
+  return inlineRound(m, am, "scratch-inline");
 }
 
 namespace {

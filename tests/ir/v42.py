@@ -103,7 +103,8 @@ int main(int argc, char **argv) {
             assert len({r["pass"] for r in result}) == 22
     run(driver, "-O2", "-fprofile-generate", profile, "hot.c", ok=False)
     for option in ("--pressure", "--hot-path", "--inline-affinity", "--call-chain",
-                   "--inline-revisit", "--switch-peel", "--loop-dispatch", "--case-chain"):
+                   "--inline-revisit", "--switch-peel", "--loop-dispatch", "--case-chain",
+                   "--dispatch-inline", "--scratch-inline"):
         run(driver, "-O2", option + "=on", "hot.c", ok=False)
         run(driver, "-O2", "--passes=hotinline", option + "=bad", "hot.c", ok=False)
 
@@ -202,6 +203,45 @@ int main(int argc, char **argv) {
             rows = build("hotlayout", [], profile, "--" + policy + "=" + enabled)
             assert sum(r["changed"] for r in rows if r["pass"] == policy) == (
                 edges if enabled == "on" else 0), rows
+
+    # Keep calls until opt receives the trained IR. Test the isolated
+    # policies with and without the noinline constraint.
+    (work / "helpers.c").write_text("""
+#include <stdio.h>
+__attribute__((noinline)) unsigned local(unsigned *p) { return *p * 17u; }
+__attribute__((noinline)) unsigned arm(unsigned x) { return x ^ (x >> 7); }
+int main(int argc, char **argv) {
+  unsigned x = argc;
+  for (unsigned i = 0; i < 60000; ++i) x = local(&x) + i;
+  for (unsigned i = 0; i < 60000; ++i) {
+    volatile unsigned k = i % 6;
+    switch (k) {
+      case 0: x = arm(x); break;
+      case 1: x += 7; break;
+      case 2: x /= 5; break;
+      case 3: x ^= i; break;
+      default: x *= 3; break;
+    }
+  }
+  printf("%u", x);
+}
+""")
+    clang = tools / "clang"
+    run(clang, "-O1", "-fprofile-instr-generate", "helpers.c", "-o", "train")
+    expected = run("./train", env={**os.environ, "LLVM_PROFILE_FILE": "helpers.raw"}).stdout
+    run(tools / "llvm-profdata", "merge", "helpers.raw", "-o", "helpers.profdata")
+    ir = run(clang, "-O1", "-fprofile-instr-use=helpers.profdata", "-S", "-emit-llvm",
+             "helpers.c", "-o", "-").stdout
+    for policy, callee, other in [("dispatch", "arm", "local"), ("scratch", "local", "arm")]:
+        for keep in (True, False):
+            out = run(tools / "opt", "-load-pass-plugin", plugin, "-verify-each",
+                      "-passes=veyk-" + policy + "-inline", "-S", "-o", "-",
+                      input=ir if keep else ir.replace("noinline", "")).stdout
+            body = out.split("@main(", 1)[1].split("}", 1)[0]
+            assert ("@" + callee + "(" in body) == keep and "@" + other + "(" in body, policy
+            (work / "helpers.ll").write_text(out)
+            run(clang, "helpers.ll", "-o", "verify")
+            assert run("./verify").stdout == expected
 
 
 with tempfile.TemporaryDirectory() as tmp:
