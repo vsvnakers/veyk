@@ -70,7 +70,12 @@ def physical(root):
     assert len(saved["candidates"]) == 8
     assert all(len(r["corners"]) == 9 for r in saved["candidates"])
     assert digest(root / "selected.v") == digest(root / saved["selected"] / "pipe.v")
+    assert saved["selected"] == "ref/s1i1"
     assert search(root, search=0)["selected"] == "ref/s1i0"
+    assert search(root, min_mhz=175)["selected"] == "compact/s2i0"
+    assert search(root, area=0, power=0)["selected"] == "compact/s2i1"
+    assert search(root, area=0, speed=0)["selected"] == "compact/s1i1"
+    reject(lambda: search(root, max_mw=1.1, min_mhz=175), "no feasible")
     assert search(root, depth="2", isolate="0")["selected"].endswith("/s2i0")
     reject(lambda: search(root, max_area=1), "no feasible")
     assert not (root / "selected.v").exists() and not (root / "selected-routed.v").exists()
