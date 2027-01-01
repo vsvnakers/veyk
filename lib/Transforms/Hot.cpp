@@ -5,7 +5,10 @@
 #include "llvm/Analysis/InlineCost.h"
 #include "llvm/Analysis/ProfileSummaryInfo.h"
 #include "llvm/Analysis/TargetTransformInfo.h"
+#include "llvm/IR/IRBuilder.h"
 #include "llvm/IR/InstIterator.h"
+#include "llvm/IR/MDBuilder.h"
+#include "llvm/IR/ProfDataUtils.h"
 #include "llvm/Transforms/Utils/Cloning.h"
 #include <chrono>
 using namespace llvm;
@@ -65,9 +68,14 @@ bool eligible(Function &f) {
 }
 } // namespace
 
-bool hotInline(Module &m, ModuleAnalysisManager &am) {
+static bool inlineRound(Module &m, ModuleAnalysisManager &am, bool revisit) {
   auto &fam = am.getResult<FunctionAnalysisManagerModuleProxy>(m).getManager();
-  const auto model = growth();
+  auto model = growth();
+  if (revisit) {
+    // Post-IPO sites see simplified callees and newly exposed direct calls.
+    // Use a separate budget and prefer calls repeated in a hot context.
+    model.inlineBudget /= 2;
+  }
   Durations times;
   bool timing = setting("VEYK_REPORT") == "1";
   const bool profile = ProfileSummaryInfo(m).hasInstrumentationProfile();
@@ -110,6 +118,8 @@ bool hotInline(Module &m, ModuleAnalysisManager &am) {
       auto hits = fam.getResult<BlockFrequencyAnalysis>(f).getBlockProfileCount(
           i.getParent());
       if (!hits || *hits < 1024 || *hits < cost * 8u)
+        continue;
+      if (revisit && *hits < divideCeil(g->getEntryCount()->getCount(), 8u))
         continue;
       // Require at least one execution per four caller entries.
       if (policy.contains("hot-path") &&
@@ -169,12 +179,68 @@ bool hotInline(Module &m, ModuleAnalysisManager &am) {
     r.reason = !profile              ? "no-profile"
                : !model.inlineBudget ? "growth-budget"
                                      : "no-hot-site";
-    logResult(*f, "hotinline", r, times);
+    logResult(*f, revisit ? "inline-revisit" : "hotinline", r, times);
   }
   return left != model.inlineBudget;
 }
 
+bool hotInline(Module &m, ModuleAnalysisManager &am) {
+  return inlineRound(m, am, false);
+}
+bool revisitInline(Module &m, ModuleAnalysisManager &am) {
+  return inlineRound(m, am, true);
+}
+
 namespace {
+// Move one highly biased case in front of a multi-way dispatch. Keep the
+// remaining switch and move exactly one incoming edge of each destination PHI.
+static unsigned peelCases(Function &f, FunctionAnalysisManager &fam) {
+  auto &bfi = fam.getResult<BlockFrequencyAnalysis>(f);
+  SmallVector<SwitchInst *> hot;
+  for (auto &bb : f) {
+    auto *sw = dyn_cast<SwitchInst>(bb.getTerminator());
+    if (sw && sw->getNumCases() >= 4 && !bb.isEHPad() &&
+        !sw->getMetadata(LLVMContext::MD_loop) &&
+        bfi.getBlockProfileCount(&bb).value_or(0) >= 4096)
+      hot.push_back(sw);
+  }
+  unsigned count = 0;
+  for (auto *sw : hot) {
+    SmallVector<uint32_t> weights;
+    if (!extractBranchWeights(*sw, weights) ||
+        weights.size() != sw->getNumSuccessors())
+      continue;
+    uint64_t sum = 0;
+    for (auto w : weights)
+      sum += w;
+    auto best = std::max_element(weights.begin() + 1, weights.end());
+    if (!sum || *best * uint64_t(4) < sum * 3)
+      continue;
+    auto item = sw->case_begin() + (best - weights.begin() - 1);
+    auto *block = sw->getParent();
+    auto *target = item->getCaseSuccessor();
+    auto *value = item->getCaseValue();
+    auto *rest = block->splitBasicBlock(sw, "veyk.dispatch");
+    for (auto &phi : target->phis())
+      phi.setIncomingBlock(phi.getBasicBlockIndex(rest), block);
+    SwitchInstProfUpdateWrapper(*sw).removeCase(item);
+    auto *old = block->getTerminator();
+    IRBuilder<> b(old);
+    b.SetCurrentDebugLocation(sw->getDebugLoc());
+    auto *selector = b.CreateFreeze(sw->getCondition());
+    sw->setCondition(selector);
+    b.CreateCondBr(
+        b.CreateICmpEQ(selector, value), target, rest,
+        MDBuilder(f.getContext()).createBranchWeights(*best, sum - *best));
+    old->eraseFromParent();
+    if (++count == 4)
+      break;
+  }
+  if (count)
+    fam.invalidate(f, PreservedAnalyses::none());
+  return count;
+}
+
 // Grow a hot trace from each remaining root. Follow the most frequently
 // executed direct call, skipping fixed-layout functions and cycles.
 void cluster(SmallVectorImpl<Function *> &ranked, FunctionAnalysisManager &fam,
@@ -241,6 +307,21 @@ bool hotLayout(Module &m, ModuleAnalysisManager &am) {
   llvm::stable_sort(ranked, [](Function *a, Function *b) {
     return a->getEntryCount()->getCount() > b->getEntryCount()->getCount();
   });
+  bool changed = false;
+  if (setting("VEYK_PIPELINE").contains("switch-peel")) {
+    auto &fam =
+        am.getResult<FunctionAnalysisManagerModuleProxy>(m).getManager();
+    for (auto *f : ranked) {
+      Result r;
+      r.reason = "no-dominant-case";
+      {
+        Timer timer(times, f, timing);
+        r.changed = peelCases(*f, fam);
+        changed |= r.changed != 0;
+      }
+      logResult(*f, "switch-peel", r, times);
+    }
+  }
   SmallPtrSet<Function *, 32> followers;
   if (setting("VEYK_PIPELINE").contains("call-chain")) {
     auto &fam =
@@ -248,7 +329,6 @@ bool hotLayout(Module &m, ModuleAnalysisManager &am) {
     cluster(ranked, fam, followers);
   }
   // COMDATs may be aligned, but their final placement belongs to the linker.
-  bool changed = false;
   for (auto *f : ranked) {
     Result r{0, "fixed-layout"};
     {

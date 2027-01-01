@@ -11,16 +11,17 @@ def rows(path):
         return list(csv.DictReader(stream))
 
 
-def summarize(directory):
+def summarize(directory, runs=("primary", "repeat")):
     builds = rows(directory / "sizes.csv")
     summary = {}
     for project in ("sqlite", "fmt"):
         hashes = {r["variant"]: r["elf_sha256"] for r in builds if r["case"] == project}
-        if set(hashes) != {"clang", "base", "affinity", "chain", "both"}:
+        extra = {"revisit", "peel"} if "revisited" in builds[0] else {"affinity", "chain"}
+        if set(hashes) != {"clang", "base", *extra}:
             raise ValueError("missing build")
         results = summary[project] = {}
         signatures = set()
-        for run in ("primary", "repeat"):
+        for run in runs:
             samples = [s for s in rows(directory / (run + ".csv")) if s["case"] == project]
             signatures.update(s["signature"] for s in samples)
             times = {(s["variant"], int(s["round"])): int(s["cpu_ns"]) for s in samples}

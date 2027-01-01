@@ -102,7 +102,8 @@ int main(int argc, char **argv) {
             result = build("v4.1", ["hotlayout"], profile, "--enable=hotlayout,hotinline", "--disable=hotinline")
             assert len({r["pass"] for r in result}) == 22
     run(driver, "-O2", "-fprofile-generate", profile, "hot.c", ok=False)
-    for option in ("--pressure", "--hot-path", "--inline-affinity", "--call-chain"):
+    for option in ("--pressure", "--hot-path", "--inline-affinity", "--call-chain",
+                   "--inline-revisit", "--switch-peel"):
         run(driver, "-O2", option + "=on", "hot.c", ok=False)
         run(driver, "-O2", "--passes=hotinline", option + "=bad", "hot.c", ok=False)
 
@@ -139,6 +140,39 @@ int main(int argc, char **argv) {{
         site = next(r for r in records if r["function"] == "work")
         assert (site["cold_sites"], site["pressure_sites"], site["changed"]) == (
             cold, pressure, 2 - cold - pressure), site
+
+    # Two case labels share a successor. Verify every arm, including the
+    # default, after training the common case with a deliberately skewed mix.
+    (work / "hot.c").write_text("""
+#include <stdio.h>
+__attribute__((noinline)) unsigned dispatch(unsigned x, unsigned r) {
+  switch (x) {
+    case 0: case 6: return r*7 + 41;
+    case 1: return r ^ (r >> 5);
+    case 2: return r - 2;
+    case 3: return r / 9;
+    case 4: return r | 5;
+    default: return r + 1;
+  }
+}
+int main(int argc, char **argv) {
+  unsigned r = 1;
+  for (unsigned i=0;i<64000;++i)
+    r=dispatch(argc == 1 && (i & 63) ? 0 : (i >> 6) % 8,r);
+  printf("%u",r);
+}
+""")
+    run(driver, "-O2", "-fprofile-instr-generate", "hot.c", "-o", "train")
+    run("./train", env={**os.environ, "LLVM_PROFILE_FILE": "switch.raw"})
+    run(tools / "llvm-profdata", "merge", "switch.raw", "-o", "use.profdata")
+    run(driver, "-O2", "hot.c", "-o", "ref")
+    expected = run("./ref", "test").stdout
+    for enabled in ("off", "on"):
+        rows = build("hotlayout", ["hotlayout"], profile, "--switch-peel=" + enabled)
+        assert sum(r["changed"] for r in rows if r["pass"] == "switch-peel") == int(enabled == "on")
+        rows = build("hotinline", [], profile, "--inline-revisit=" + enabled)
+        follow = [r for r in rows if r["pass"] == "inline-revisit"]
+        assert bool(follow) == (enabled == "on") and not any(r["changed"] for r in follow)
 
 
 with tempfile.TemporaryDirectory() as tmp:

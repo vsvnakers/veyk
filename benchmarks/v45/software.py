@@ -13,7 +13,11 @@ from library import projects, digest
 
 run = paired.run
 driver, output = map(Path, sys.argv[1:3])
-variants = ["clang", "base", "affinity", "chain", "both"]
+new = sys.argv[-1] == "--v46"
+variants = ["clang", "base", "revisit" if new else "affinity", "peel" if new else "chain", "both"]
+policies = ("--inline-revisit=", "--switch-peel=") if new else ("--inline-affinity=", "--call-chain=")
+metrics = [("inline-revisit", "changed"), ("switch-peel", "changed")] if new else [
+    ("hotinline", "preferred"), ("hotlayout", "preferred")]
 
 
 def build():
@@ -40,14 +44,14 @@ def build():
         target.mkdir(parents=True)
         for v in variants:
             cc = [clang] if v == "clang" else [veyk, "--passes=hotinline,hotlayout", "--opt-report",
-                  "--inline-affinity=" + ("on" if v in ("affinity", "both") else "off"),
-                  "--call-chain=" + ("on" if v in ("chain", "both") else "off")]
+                  policies[0] + ("on" if v in (variants[2], "both") else "off"),
+                  policies[1] + ("on" if v in (variants[3], "both") else "off")]
             p = run(*cc, *flags, "-fprofile-instr-use=" + str(profile), "-c", lib / source, "-o", work / "lib.o")
             if "warning:" in p.stderr:
                 raise ValueError(p.stderr[-500:])
             records = [json.loads(x[9:]) for x in p.stderr.splitlines() if x.startswith("veyk-opt ")]
             counts = [sum(r[k] for r in records if r["pass"] == rule)
-                      for rule, k in [("hotinline", "changed"), ("hotinline", "preferred"), ("hotlayout", "preferred")]]
+                      for rule, k in [("hotinline", "changed"), *metrics]]
             app = target / v
             run(clang, work / "lib.o", work / "user.o", "-lm", work / "batch.o", "-Wl,--wrap=main", "-o", app)
             size = next(s.split()[1] for s in run("size", "-A", app).stdout.splitlines() if s.startswith(".text "))
@@ -55,7 +59,8 @@ def build():
             print(name, v, counts, size, flush=True)
     with (output / "sizes.csv").open("w") as stream:
         writer = csv.writer(stream, lineterminator="\n")
-        writer.writerow("case,variant,profile_sha256,inlined,dominant,followers,text,elf_sha256".split(","))
+        extra = "revisited,peeled" if new else "dominant,followers"
+        writer.writerow(f"case,variant,profile_sha256,inlined,{extra},text,elf_sha256".split(","))
         writer.writerows(rows)
 
 

@@ -43,13 +43,13 @@ void report(Function &f, StringRef name, Result r, int64_t micros) {
     record["data_size"] = r.dataSize;
     record["table_size"] = r.tableSize;
   }
-  if (name == "hotinline") {
+  if (name == "hotinline" || name == "inline-revisit") {
     record["cold_sites"] = r.coldSites;
     record["pressure_sites"] = r.pressureSites;
   }
   if (name == "prefix")
     record["stack_bytes"] = r.changed ? 4 * (r.lanes + 1) : 0;
-  if (name == "hotinline" || name == "hotlayout") {
+  if (name == "hotinline" || name == "inline-revisit" || name == "hotlayout") {
     record["preferred"] = r.preferred;
     record["budget_used"] = r.score;
   }
@@ -159,6 +159,8 @@ void registerPlugin(PassBuilder &b) {
       });
   b.registerOptimizerEarlyEPCallback(
       [](ModulePassManager &m, OptimizationLevel) {
+        if (enabled("hotinline") && enabled("inline-revisit"))
+          m.addPass(ModuleTransform(veyk::revisitInline));
         if (enabled("prefix"))
           m.addPass(ModuleTransform(veyk::prefix));
       });

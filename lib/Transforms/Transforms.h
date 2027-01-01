@@ -33,6 +33,7 @@ Result gather(llvm::Function &, llvm::FunctionAnalysisManager &);
 Result coldSize(llvm::Function &, llvm::FunctionAnalysisManager &);
 Result tile(llvm::Function &, llvm::FunctionAnalysisManager &);
 bool prefix(llvm::Module &, llvm::ModuleAnalysisManager &);
+bool revisitInline(llvm::Module &, llvm::ModuleAnalysisManager &);
 bool hotInline(llvm::Module &, llvm::ModuleAnalysisManager &);
 bool hotLayout(llvm::Module &, llvm::ModuleAnalysisManager &);
 bool interprocedural(llvm::Module &, llvm::ModuleAnalysisManager &,
