@@ -34,6 +34,8 @@ Optional LLVM 18 optimizations (-O1 or higher)
   LIST: ssa,fold,algebra,cfg,cse,load,dce,licm,reduce,
         mem,loadlicm,unroll,fuse,interchange,tile,inline,specialize,ring,stencil,
         gather,coldsize,prefix,hotinline,hotlayout
+  --loop-dispatch=on|off          Prioritize hot cases inside profiled loops
+  --case-chain=on|off             Split two or three frequent switch cases
   --inline-revisit=on|off         Revisit remaining direct calls after IPO
   --switch-peel=on|off            Split dominant hotlayout switch cases
   --inline-affinity=on|off        Prioritize dominant hotinline sites

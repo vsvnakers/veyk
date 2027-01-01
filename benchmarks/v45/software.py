@@ -13,11 +13,17 @@ from library import projects, digest
 
 run = paired.run
 driver, output = map(Path, sys.argv[1:3])
+v47 = sys.argv[-1] == "--v47"
 new = sys.argv[-1] == "--v46"
 variants = ["clang", "base", "revisit" if new else "affinity", "peel" if new else "chain", "both"]
 policies = ("--inline-revisit=", "--switch-peel=") if new else ("--inline-affinity=", "--call-chain=")
 metrics = [("inline-revisit", "changed"), ("switch-peel", "changed")] if new else [
     ("hotinline", "preferred"), ("hotlayout", "preferred")]
+
+if v47:
+    variants = ["clang", "base", "loop", "cases", "both"]
+    policies = ("--loop-dispatch=", "--case-chain=")
+    metrics = [("loop-dispatch", "changed"), ("case-chain", "changed")]
 
 
 def build():
@@ -46,6 +52,8 @@ def build():
             cc = [clang] if v == "clang" else [veyk, "--passes=hotinline,hotlayout", "--opt-report",
                   policies[0] + ("on" if v in (variants[2], "both") else "off"),
                   policies[1] + ("on" if v in (variants[3], "both") else "off")]
+            if v47 and v != "clang":
+                cc.append("--inline-revisit=on")
             p = run(*cc, *flags, "-fprofile-instr-use=" + str(profile), "-c", lib / source, "-o", work / "lib.o")
             if "warning:" in p.stderr:
                 raise ValueError(p.stderr[-500:])
@@ -60,6 +68,8 @@ def build():
     with (output / "sizes.csv").open("w") as stream:
         writer = csv.writer(stream, lineterminator="\n")
         extra = "revisited,peeled" if new else "dominant,followers"
+        if v47:
+            extra = "loop_cases,chain_cases"
         writer.writerow(f"case,variant,profile_sha256,inlined,{extra},text,elf_sha256".split(","))
         writer.writerows(rows)
 

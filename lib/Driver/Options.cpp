@@ -132,6 +132,15 @@ Plan planCompilation(std::span<const std::string_view> args) {
         value = arg.substr(prefix.size());
         return true;
       };
+      if (option("--loop-dispatch=", plan.loopDispatch) ||
+          option("--case-chain=", plan.caseChain)) {
+        if ((!plan.loopDispatch.empty() &&
+             !isOneOf(plan.loopDispatch, {"on", "off"})) ||
+            (!plan.caseChain.empty() &&
+             !isOneOf(plan.caseChain, {"on", "off"})))
+          throw std::invalid_argument("expected on or off for dispatch policy");
+        continue;
+      }
       if (option("--inline-revisit=", plan.revisit) ||
           option("--switch-peel=", plan.peel)) {
         if ((!plan.revisit.empty() && !isOneOf(plan.revisit, {"on", "off"})) ||
@@ -344,6 +353,9 @@ Plan planCompilation(std::span<const std::string_view> args) {
       (!plan.thin || plan.cache.find(',') != std::string::npos))
     throw std::invalid_argument(
         "--thin-cache requires -flto=thin and a path without commas");
+  if ((plan.loopDispatch == "on" || plan.caseChain == "on") &&
+      !plan.enabled.contains("hotlayout") && hasSource)
+    throw std::invalid_argument("dispatch policy requires --enable=hotlayout");
   if (plan.peel == "on" && !plan.enabled.contains("hotlayout") && hasSource)
     throw std::invalid_argument("--switch-peel requires --enable=hotlayout");
   if (plan.chains == "on" && !plan.enabled.contains("hotlayout") && hasSource)

@@ -3,6 +3,7 @@
 #include "llvm/ADT/SmallPtrSet.h"
 #include "llvm/Analysis/BlockFrequencyInfo.h"
 #include "llvm/Analysis/InlineCost.h"
+#include "llvm/Analysis/LoopInfo.h"
 #include "llvm/Analysis/ProfileSummaryInfo.h"
 #include "llvm/Analysis/TargetTransformInfo.h"
 #include "llvm/IR/IRBuilder.h"
@@ -192,16 +193,43 @@ bool revisitInline(Module &m, ModuleAnalysisManager &am) {
 }
 
 namespace {
-// Move one highly biased case in front of a multi-way dispatch. Keep the
-// remaining switch and move exactly one incoming edge of each destination PHI.
-static unsigned peelCases(Function &f, FunctionAnalysisManager &fam) {
+// Split one edge at a time. removeCase may swap the last case into the
+// removed slot, so find the label again instead of retaining an iterator.
+static void splitCase(SwitchInst &sw, ConstantInt *value, uint64_t hits,
+                      uint64_t total) {
+  auto item = sw.findCaseValue(value);
+  auto *block = sw.getParent();
+  auto *target = item->getCaseSuccessor();
+  auto *rest = block->splitBasicBlock(&sw, "veyk.dispatch");
+  for (auto &phi : target->phis())
+    phi.setIncomingBlock(phi.getBasicBlockIndex(rest), block);
+  SwitchInstProfUpdateWrapper(sw).removeCase(item);
+  auto *old = block->getTerminator();
+  IRBuilder<> b(old);
+  b.SetCurrentDebugLocation(sw.getDebugLoc());
+  uint64_t miss = total - hits;
+  while (miss > UINT32_MAX) {
+    miss = (miss + 1) / 2;
+    hits = (hits + 1) / 2;
+  }
+  b.CreateCondBr(b.CreateICmpEQ(sw.getCondition(), value), target, rest,
+                 MDBuilder(sw.getContext()).createBranchWeights(hits, miss));
+  old->eraseFromParent();
+}
+
+static unsigned peelCases(Function &f, FunctionAnalysisManager &fam,
+                          StringRef policy) {
   auto &bfi = fam.getResult<BlockFrequencyAnalysis>(f);
+  auto *loops =
+      policy == "loop-dispatch" ? &fam.getResult<LoopAnalysis>(f) : nullptr;
   SmallVector<SwitchInst *> hot;
   for (auto &bb : f) {
     auto *sw = dyn_cast<SwitchInst>(bb.getTerminator());
     if (sw && sw->getNumCases() >= 4 && !bb.isEHPad() &&
         !sw->getMetadata(LLVMContext::MD_loop) &&
-        bfi.getBlockProfileCount(&bb).value_or(0) >= 4096)
+        (!loops || loops->getLoopFor(&bb)) &&
+        bfi.getBlockProfileCount(&bb).value_or(0) >=
+            (policy == "switch-peel" ? 4096u : 1024u))
       hot.push_back(sw);
   }
   unsigned count = 0;
@@ -210,31 +238,38 @@ static unsigned peelCases(Function &f, FunctionAnalysisManager &fam) {
     if (!extractBranchWeights(*sw, weights) ||
         weights.size() != sw->getNumSuccessors())
       continue;
-    uint64_t sum = 0;
-    for (auto w : weights)
+    uint64_t sum = weights[0];
+    SmallVector<std::pair<ConstantInt *, uint64_t>> cases;
+    for (auto item : sw->cases()) {
+      auto w = weights[item.getSuccessorIndex()];
+      cases.emplace_back(item.getCaseValue(), w);
       sum += w;
-    auto best = std::max_element(weights.begin() + 1, weights.end());
-    if (!sum || *best * uint64_t(4) < sum * 3)
+    }
+    if (!sum)
       continue;
-    auto item = sw->case_begin() + (best - weights.begin() - 1);
-    auto *block = sw->getParent();
-    auto *target = item->getCaseSuccessor();
-    auto *value = item->getCaseValue();
-    auto *rest = block->splitBasicBlock(sw, "veyk.dispatch");
-    for (auto &phi : target->phis())
-      phi.setIncomingBlock(phi.getBasicBlockIndex(rest), block);
-    SwitchInstProfUpdateWrapper(*sw).removeCase(item);
-    auto *old = block->getTerminator();
-    IRBuilder<> b(old);
-    b.SetCurrentDebugLocation(sw->getDebugLoc());
-    auto *selector = b.CreateFreeze(sw->getCondition());
-    sw->setCondition(selector);
-    b.CreateCondBr(
-        b.CreateICmpEQ(selector, value), target, rest,
-        MDBuilder(f.getContext()).createBranchWeights(*best, sum - *best));
-    old->eraseFromParent();
-    if (++count == 4)
-      break;
+    llvm::stable_sort(cases,
+                      [](auto a, auto b) { return a.second > b.second; });
+    unsigned take = 1;
+    if (policy == "case-chain") {
+      // Keep a real switch for the tail. Count the default against coverage.
+      uint64_t covered = cases.front().second;
+      while (take < 3 && covered * 20 < sum * 19 &&
+             cases[take].second * 10 >= sum)
+        covered += cases[take++].second;
+      if (covered * 20 < sum * 19 || cases.size() < take + 2)
+        continue;
+    } else if (cases.front().second * 4 < sum * 3)
+      continue;
+    if (count + take > 4)
+      continue;
+    IRBuilder<> builder(sw);
+    sw->setCondition(builder.CreateFreeze(sw->getCondition()));
+    for (unsigned i = 0; i < take; ++i) {
+      auto [value, weight] = cases[i];
+      splitCase(*sw, value, weight, sum);
+      sum -= weight;
+    }
+    count += take;
   }
   if (count)
     fam.invalidate(f, PreservedAnalyses::none());
@@ -308,18 +343,29 @@ bool hotLayout(Module &m, ModuleAnalysisManager &am) {
     return a->getEntryCount()->getCount() > b->getEntryCount()->getCount();
   });
   bool changed = false;
-  if (setting("VEYK_PIPELINE").contains("switch-peel")) {
+  // Entry counts alone miss hot interpreter loops in infrequently entered
+  // functions. Keep their placement independent of the dispatch policy.
+  for (StringRef policy : {"loop-dispatch", "switch-peel", "case-chain"}) {
+    if (!profile || !left || !setting("VEYK_PIPELINE").contains(policy))
+      continue;
     auto &fam =
         am.getResult<FunctionAnalysisManagerModuleProxy>(m).getManager();
-    for (auto *f : ranked) {
+    for (auto &f : m) {
+      if (f.isDeclaration() || !eligible(f) || f.hasSection() ||
+          (policy == "switch-peel" && f.getEntryCount()->getCount() < 1024))
+        continue;
+      if (llvm::none_of(f, [](BasicBlock &bb) {
+            return isa<SwitchInst>(bb.getTerminator());
+          }))
+        continue;
       Result r;
       r.reason = "no-dominant-case";
       {
-        Timer timer(times, f, timing);
-        r.changed = peelCases(*f, fam);
+        Timer timer(times, &f, timing);
+        r.changed = peelCases(f, fam, policy);
         changed |= r.changed != 0;
       }
-      logResult(*f, "switch-peel", r, times);
+      logResult(f, policy, r, times);
     }
   }
   SmallPtrSet<Function *, 32> followers;

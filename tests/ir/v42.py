@@ -103,7 +103,7 @@ int main(int argc, char **argv) {
             assert len({r["pass"] for r in result}) == 22
     run(driver, "-O2", "-fprofile-generate", profile, "hot.c", ok=False)
     for option in ("--pressure", "--hot-path", "--inline-affinity", "--call-chain",
-                   "--inline-revisit", "--switch-peel"):
+                   "--inline-revisit", "--switch-peel", "--loop-dispatch", "--case-chain"):
         run(driver, "-O2", option + "=on", "hot.c", ok=False)
         run(driver, "-O2", "--passes=hotinline", option + "=bad", "hot.c", ok=False)
 
@@ -173,6 +173,35 @@ int main(int argc, char **argv) {
         rows = build("hotinline", [], profile, "--inline-revisit=" + enabled)
         follow = [r for r in rows if r["pass"] == "inline-revisit"]
         assert bool(follow) == (enabled == "on") and not any(r["changed"] for r in follow)
+
+    # Each function is entered once but dispatches many times. Exercise
+    # the cold tail and shared destinations during evaluation.
+    template = (work / "hot.c").read_text()
+    body = template[template.index("  switch"):template.index("\n}\nint main")].replace(
+        "return ", "r = ").replace(";", "; break;")
+    for policy, biased, edges in [("loop-dispatch", "0", 1), ("case-chain", "(i & 1)", 2)]:
+        code = """
+#include <stdio.h>
+int main(int argc, char **argv) {
+  unsigned r = 1;
+  for (unsigned i = 0; i < 64000; ++i) {
+    volatile unsigned control = argc == 1 && (i & 63) ? BIAS : (i >> 6) % 8;
+    unsigned x = control;
+    BODY
+  }
+  printf("%u", r);
+}
+""".replace("BIAS", biased).replace("BODY", body)
+        (work / "hot.c").write_text(code)
+        run(driver, "-O2", "-fprofile-instr-generate", "hot.c", "-o", "train")
+        run("./train", env={**os.environ, "LLVM_PROFILE_FILE": "dispatch.raw"})
+        run(tools / "llvm-profdata", "merge", "dispatch.raw", "-o", "use.profdata")
+        run(driver, "-O2", "hot.c", "-o", "ref")
+        expected = run("./ref", "test").stdout
+        for enabled in ("off", "on"):
+            rows = build("hotlayout", [], profile, "--" + policy + "=" + enabled)
+            assert sum(r["changed"] for r in rows if r["pass"] == policy) == (
+                edges if enabled == "on" else 0), rows
 
 
 with tempfile.TemporaryDirectory() as tmp:
