@@ -38,8 +38,16 @@ def prove(d):
         prefix, cases = obligations(actual, bits, name)
         query = d / (name + ".smt2")
         query.write_text(prefix + "".join("(push)\n" + c + CHECK + "(pop)\n" for c in cases))
-        answers = solve(query.read_text()).splitlines()
-        require(len(answers) == len(cases) and set(answers) <= {"sat", "unsat"}, "incomplete proof")
+        response = solve(query.read_text())
+        (d / (name + ".answers")).write_text(response)
+        answers = response.splitlines()
+        if len(answers) != len(cases) or not set(answers) <= {"sat", "unsat"}:
+            # Never infer success from a partial batch. Recheck every partition
+            # in a fresh process and retain the initial response for diagnosis.
+            require("sat" not in answers, "counterexample in incomplete batch")
+            answers = [solve(prefix + c + CHECK).strip() for c in cases]
+            (d / (name + ".retry")).write_text("\n".join(answers) + "\n")
+            require(set(answers) <= {"sat", "unsat"}, "incomplete proof")
         if "sat" in answers:
             witness = prefix + cases[answers.index("sat")] + CHECK + "(get-model)\n"
             (d / (name + ".model")).write_text(solve(witness))
