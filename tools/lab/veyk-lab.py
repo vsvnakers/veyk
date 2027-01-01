@@ -318,15 +318,23 @@ def xls(out, stages=None):
     top = k["name"]
     if not re.fullmatch("[a-zA-Z_][a-zA-Z_0-9]*", top):
         raise ValueError("invalid module name")
-    raw = run("ir_converter_main", "--top=" + top, "kernel.x", cwd=out)
-    (out / "raw.ir").write_text(raw)
-    (out / "opt.ir").write_text(run("opt_main", "raw.ir", cwd=out))
+    xls_ir(out, top)
     text = run("check_ir_equivalence_main", "raw.ir", "opt.ir", cwd=out, log="xls-check.txt")
     if text.strip() != "Verified equivalent":
         raise ValueError("XLS equivalence not established")
     if stages:
         pipeline(out, k, stages)
         return
+    xls_comb(out, top)
+
+
+def xls_ir(out, top):
+    raw = run("ir_converter_main", "--top=" + top, "kernel.x", cwd=out)
+    (out / "raw.ir").write_text(raw)
+    (out / "opt.ir").write_text(run("opt_main", "raw.ir", cwd=out))
+
+
+def xls_comb(out, top):
     rtl = run("codegen_main", "--generator=combinational", "--use_system_verilog=false",
               "--module_name=" + top, "--output_signature_path=signature.textproto", "opt.ir", cwd=out)
     if not rtl.strip():

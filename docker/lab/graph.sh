@@ -28,6 +28,22 @@ case "$#" in
   *) exit 2 ;;
 esac
 case "${ROUTE:-0}" in 0|1) ;; *) exit 2 ;; esac
+case "${JOINT:-0}" in
+  0) ;;
+  1)
+    seed=${SEED:-s2}
+    case "$seed" in s[1-6]) ;; *) exit 2 ;; esac
+    if [ "${ROUTE:-0}" != 1 ] || [ "${CUTS:-auto}" = off ]; then
+      echo "JOINT requires ROUTE=1 and enabled cuts" >&2
+      exit 2
+    fi ;;
+  *) exit 2 ;;
+esac
+route() {
+  run_lab --platform linux/amd64 --entrypoint /bin/bash -e KMP_AFFINITY=disabled \
+    -e KMP_TOPOLOGY_METHOD=flat -e OMP_NUM_THREADS=4 -e GRAPH_REPAIR="$passes" \
+    -e VEYK_PATHS="${JOINT:-0}" "$orfs" /src/docker/lab/graph-route.sh "$@"
+}
 for top in $tops; do
   source=${2:-examples/hls/$top.cpp}
   passes=${REPAIR_PASSES:-}
@@ -35,16 +51,32 @@ for top in $tops; do
   test -f "$source"
   run_lab -v "$PWD/$source:/input.cpp:ro" "$native" /install/bin/veyk hls /input.cpp \
     --top="$top" --emit=dslx --out="/out/$top"
-  run_lab --platform linux/amd64 "$xls" python3 -B -c \
-    'import pathlib,runpy,sys; runpy.run_path("/src/tools/lab/veyk-lab.py")["xls"](pathlib.Path(sys.argv[1]))' "/out/$top"
+  case "${CERTIFY:-xls}" in
+    lean)
+      run_lab --platform linux/amd64 "$xls" python3 -B /src/tools/graph/lower.py "/out/$top" ir
+      run_lab "$native" python3 -B /src/tools/graph/certificate.py "/out/$top"
+      run_lab --platform linux/amd64 "$xls" python3 -B /src/tools/graph/lower.py "/out/$top" emit ;;
+    xls)
+      run_lab --platform linux/amd64 "$xls" python3 -B -c \
+        'import pathlib,runpy,sys; runpy.run_path("/src/tools/lab/veyk-lab.py")["xls"](pathlib.Path(sys.argv[1]))' "/out/$top" ;;
+    *) exit 2 ;;
+  esac
   flow build
   printf 'top %s\nsource %s\nrepair_passes %s\n' "$top" "$source" "${passes:-default}" >"$out/$top/config.txt"
-  if [ "${ROUTE:-0}" = 1 ]; then
+  if [ "${JOINT:-0}" = 1 ]; then
+    test -s "$out/$top/$seed/proof.json"
+    route "$top/$seed"
+    variants=$(run_lab "$native" python3 -B /src/tools/graph/joint.py prepare "/out/$top" \
+      --seed "$seed" --control "${CONTROL:-1}" --count "${PATH_COUNT:-32}" --alternate "${ALTERNATE:-0}" \
+      --latency "${LATENCY:-5}" --guard "${GUARD:-0.20}")
+    # prepare prints only validated top/variant identifiers, separated by spaces.
+    if [ -n "$variants" ]; then route $variants; fi
+    run_lab "$native" python3 -B /src/tools/graph/joint.py finish "/out/$top" --growth "${GROWTH:-0.30}"
+  elif [ "${ROUTE:-0}" = 1 ]; then
     while :; do
       variant=$(flow next)
       [ -n "$variant" ] || break
-      run_lab --platform linux/amd64 --entrypoint /bin/bash -e KMP_AFFINITY=disabled \
-        -e KMP_TOPOLOGY_METHOD=flat -e OMP_NUM_THREADS=4 -e GRAPH_REPAIR="$passes" "$orfs" /src/docker/lab/graph-route.sh "$variant"
+      route "$variant"
       flow record
     done
     cat "$out/$top/result.json"

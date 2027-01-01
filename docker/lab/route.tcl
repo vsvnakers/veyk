@@ -36,3 +36,7 @@ report_design_area
 report_checks -path_delay max -digits 4
 report_worst_slack -max -digits 4
 report_worst_slack -min -digits 4
+if {[info exists ::env(VEYK_PATHS)] && $::env(VEYK_PATHS) eq "1"} {
+  report_checks -path_delay max -group_path_count 32 -endpoint_path_count 1 \
+    -sort_by_slack -format full -digits 4 > paths.rpt
+}

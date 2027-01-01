@@ -70,11 +70,20 @@ def simulate(d, gates=False):
 
 def build(root, top, limits, weighted, late, isolate):
     require(re.fullmatch(r"[A-Za-z_]\w*", top) and top not in ("veyk_pipe", "tb"), "bad top")
-    require(read(root / "xls.json")["raw_to_optimized"] == "PROVED" and
-            (root / "xls-check.txt").read_text().strip() == "Verified equivalent", "XLS checks missing")
+    xls = read(root / "xls.json")
+    require(xls["raw_to_optimized"] == "PROVED", "XLS checks missing")
+    if xls.get("checker") == "lean":
+        from certificate import certify
+        certify(root)
+        require(digest(root / "opt.ir") == xls["ir"] and digest(root / "kernel.v") == xls["rtl_sha256"],
+                "unbound XLS output")
+    else:
+        require((root / "xls-check.txt").read_text().strip() == "Verified equivalent", "XLS checks missing")
     yosys(root, f"read_verilog kernel.v; hierarchy -check -top {top}; proc; opt; check -assert; "
           "write_json graph.json", "graph.log")
     g = Graph(read(root / "graph.json")["modules"][top])
+    if xls.get("checker") == "lean":
+        certify(root, rtl=True)
     seen, variants = set(), []
     for limit in limits:
         require(1 <= limit <= 6, "expected stage limit in 1..6")
