@@ -378,7 +378,12 @@ def cross(args, out, report):
         plugin = BIN.parent / "lib/veyk/VeykPasses.so"
     opt = ["opt-18", "-load-pass-plugin", plugin, "-verify-each"]
     env = {k: v for k, v in os.environ.items() if not k.startswith("VEYK_")}
-    policies = [p for p in ("edge-inline", "edge-layout") if getattr(args, p.replace("-", "_")) == "on"]
+    policies = [p for p in ("edge-inline", "edge-layout", "context-inline",
+                            "context-specialize") if getattr(args, p.replace("-", "_")) == "on"]
+    if args.context_record == "on":
+        if args.edge_record == "on":
+            raise ValueError("choose one recording mode")
+        args.edge_record = "on"
     if bool(args.edge_profile) != bool(policies) or (policies and args.edge_record == "on"):
         raise ValueError("use a profile only with cross-module consumers")
     units = []
@@ -388,6 +393,8 @@ def cross(args, out, report):
             env={**env, "VEYK_UNIT": str(i)})
         units.append(name)
     run("llvm-link-18", *units, "-o", "linked.bc", cwd=out, env=env)
+    if args.context_record == "on":
+        policies.append("context-record")
     if args.edge_cost == "on":
         if "edge-inline" not in policies:
             raise ValueError("edge cost needs cross-module inlining")
@@ -412,7 +419,11 @@ def signed_graph(k, narrow):
     widths = list(k["inputs"])
     bounds = [(-(1 << (w-1)), (1 << (w-1))-1) for w in widths]
     args = ", ".join(f"v{i}: s{w}" for i, w in enumerate(widths))
-    lines = [f"pub fn {k['name']}({args}) -> s16 {{"]
+    contract = k.get("contract", "wrap")
+    if contract not in ("wrap", "sat", "flag"):
+        raise ValueError("unknown result contract")
+    output = "bool" if contract == "flag" else "s16"
+    lines = [f"pub fn {k['name']}({args}) -> {output} {{"]
     for node in k["nodes"]:
         op = node[0]
         if op == "const":
@@ -429,7 +440,15 @@ def signed_graph(k, narrow):
         widths.append(bits)
         bounds.append((lo, hi))
     k.update(bounds=bounds, widths=widths)
-    return "\n".join([*lines, f"  v{k['result']} as s16", "}", ""])
+    index = k["result"]
+    value = f"v{index} as s16"
+    if contract != "wrap":
+        w = max(17, widths[index])
+        lines.append(f"  let z = v{index} as s{w};")
+        lo, hi = f"s{w}:-32768", f"s{w}:32767"
+        value = (f"(z < {lo}) || (z > {hi})" if contract == "flag" else
+                 f"(if z < {lo} {{ {lo} }} else {{ if z > {hi} {{ {hi} }} else {{ z }} }}) as s16")
+    return "\n".join([*lines, "  " + value, "}", ""])
 
 
 def hls(args, out, report):
@@ -484,6 +503,8 @@ def main():
     c.add_argument("modules", nargs="+", type=Path)
     c.add_argument("--out", required=True, type=Path)
     c.add_argument("--edge-profile", type=Path)
+    for flag in ("record", "inline", "specialize"):
+        c.add_argument("--context-" + flag, choices=["on", "off"], default="off")
     for flag in ("record", "inline", "layout", "cost"):
         c.add_argument("--edge-" + flag, choices=["on", "off"], default="off")
     v = subs.add_parser("verify")

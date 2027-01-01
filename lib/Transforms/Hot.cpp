@@ -75,7 +75,8 @@ bool eligible(Function &f) {
 
 static bool inlineRound(Module &m, ModuleAnalysisManager &am, StringRef name) {
   const bool revisit = name == "inline-revisit";
-  const bool measured = name == "edge-inline";
+  const bool nested = name == "context-inline";
+  const bool measured = nested || name == "edge-inline";
   const bool cross = measured && setting("VEYK_PIPELINE").contains("cross");
   const bool dispatch = name == "dispatch-inline";
   const bool scratch = name == "scratch-inline";
@@ -89,6 +90,10 @@ static bool inlineRound(Module &m, ModuleAnalysisManager &am, StringRef name) {
   if (measured) {
     model.inlineBudget /= 2;
     model.maxSite = std::min(model.maxSite * 2, 768u);
+  }
+  if (nested && model.inlineBudget) {
+    model.inlineBudget = 3072;
+    model.maxSite = 2048;
   }
   if (dispatch || scratch) {
     model.inlineBudget /= 3;
@@ -110,6 +115,8 @@ static bool inlineRound(Module &m, ModuleAnalysisManager &am, StringRef name) {
   for (auto &f : m) {
     if (f.isDeclaration())
       continue;
+    if (nested && !f.hasFnAttribute("veyk.context"))
+      continue;
     Timer timer(times, &f, timing);
     functions.push_back(&f);
     if (!model.inlineBudget || (cross ? (f.hasOptNone() || f.hasOptSize() ||
@@ -128,7 +135,10 @@ static bool inlineRound(Module &m, ModuleAnalysisManager &am, StringRef name) {
         continue;
     }
     for (auto &i : instructions(f)) {
-      auto *call = dyn_cast<CallInst>(&i);
+      auto *call = dyn_cast<CallBase>(&i);
+      if (!isa_and_nonnull<CallInst>(call) &&
+          !(nested && isa_and_nonnull<InvokeInst>(call)))
+        continue;
       if (!call || call->isMustTailCall() || call->isNoInline() ||
           call->hasOperandBundles() || call->isConvergent())
         continue;
@@ -173,8 +183,17 @@ static bool inlineRound(Module &m, ModuleAnalysisManager &am, StringRef name) {
         if (auto *node = i.getMetadata("veyk.calls")) {
           auto n = mdconst::extract<ConstantInt>(node->getOperand(0))
                        ->getZExtValue();
+          if (nested) {
+            uint64_t entries = 0;
+            if (f.getFnAttribute("veyk.context")
+                    .getValueAsString()
+                    .getAsInteger(10, entries) ||
+                entries < 32 || n < divideCeil(entries, 2u) ||
+                (cost > 128 && n < cost * 8ULL))
+              continue;
+          }
           const bool amortized =
-              !policy.contains("edge-cost") || n >= 2ULL * cost;
+              nested || !policy.contains("edge-cost") || n >= 2ULL * cost;
           if (cross ? n >= 32 && amortized : (n >= 1024 && n >= cost * 16u))
             sites.push_back({call, n, cost, false});
         }
@@ -218,7 +237,7 @@ static bool inlineRound(Module &m, ModuleAnalysisManager &am, StringRef name) {
   });
   unsigned left = model.inlineBudget;
   for (auto &site : sites) {
-    auto *c = dyn_cast_or_null<CallInst>(site.inst);
+    auto *c = dyn_cast_or_null<CallBase>(site.inst);
     if (!c || !c->getCalledFunction())
       continue;
     auto *caller = c->getFunction(), *g = c->getCalledFunction();
@@ -251,6 +270,8 @@ static bool inlineRound(Module &m, ModuleAnalysisManager &am, StringRef name) {
   }
   for (auto *f : functions) {
     auto r = results.lookup(f);
+    if (nested && r.changed)
+      f->addFnAttr("veyk.used");
     if (cross && r.changed) {
       FunctionPassManager cleanup;
       cleanup.addPass(SROAPass(SROAOptions::ModifyCFG));
@@ -271,6 +292,9 @@ bool hotInline(Module &m, ModuleAnalysisManager &am) {
 }
 bool revisitInline(Module &m, ModuleAnalysisManager &am) {
   return inlineRound(m, am, "inline-revisit");
+}
+bool contextInline(Module &m, ModuleAnalysisManager &am) {
+  return inlineRound(m, am, "context-inline");
 }
 bool edgeInline(Module &m, ModuleAnalysisManager &am) {
   return inlineRound(m, am, "edge-inline");

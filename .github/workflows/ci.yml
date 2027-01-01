@@ -151,3 +151,13 @@ jobs:
             python3 -B /src/tests/graph/dag_checks.py /out/narrow/filter
           docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/tmp \
             -v "$PWD:/src:ro" veyk-graph:50 python3 -B /src/benchmarks/v50/replay.py --z3
+      - name: Prove saturation and overflow and compare routed netlists
+        run: |
+          set -eo pipefail
+          ./docker/lab/bounded.sh "$LAB" | tee "$RUNNER_TEMP/bounded.log"
+          out=$(sed -n '1s/^Veyk output: //p' "$RUNNER_TEMP/bounded.log")
+          docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/tmp \
+            -v "$PWD:/src:ro" -v "$out:/out:ro" veyk-graph:50 \
+            python3 -B /src/tests/graph/bounded.py /out
+          docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/tmp \
+            -v "$PWD:/src:ro" veyk-graph:50 python3 -B /src/benchmarks/v51/replay.py --cec

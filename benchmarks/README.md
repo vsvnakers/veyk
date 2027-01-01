@@ -1,5 +1,9 @@
 # Compiler benchmarks and correctness checks
 
+## V5.1, F11 and H4.1
+
+The [archive](reference/v51-linux-aarch64/README.md) contains context profiles, timing controls and retests, eight saturation and overflow certificates, and transition checks for three routed pipelines. See the [protocol](v51/README.md). Run `python3 -B benchmarks/v51/replay.py` to audit the evidence offline.
+
 ## V5.0, F10 and H4.0
 
 The [archive](reference/v50-linux-aarch64/README.md) includes cross-module training counts, two client shapes, eight signed graph certificates, 20 inductive pipeline proofs and three physical implementations. Use `python3 -B benchmarks/v50/replay.py` for an offline audit. See the [protocol](v50/README.md) and [Docker commands](../docker/README.md).

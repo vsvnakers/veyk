@@ -41,6 +41,11 @@ def ranges(k, args):
                       *body, *proof, "  exact " + result])
 
 
+def output_width(k):
+    require(k.get("contract", "wrap") in ("wrap", "sat", "flag"), "unknown result contract")
+    return 1 if k.get("contract") == "flag" else 16
+
+
 def source(k):
     names = [f"v{i}" for i in range(len(k["inputs"]))]
     terms = []
@@ -50,12 +55,18 @@ def source(k):
         name = f"x{len(names)}"
         terms.append(f"  let {name} := {t}")
         names.append(name)
-    return "\n".join([*terms, f"  {names[k['result']]}.signExtend 16"])
+    value = names[k["result"]]
+    if k.get("contract") in ("sat", "flag"):
+        rule = "overflow16" if k["contract"] == "flag" else "clamp16"
+        terms.append(f"  {rule} ({value}.signExtend 32)")
+    else:
+        terms.append(f"  {value}.signExtend 16")
+    return "\n".join(terms)
 
 
 def translate(k, ir):
-    sig, nodes = parse(ir, signed=True)
-    require(sig == ("__kernel__" + k["name"], k["inputs"], 16), "wrong signature")
+    sig, nodes = parse(ir, signed=True, predicates=True)
+    require(sig == ("__kernel__" + k["name"], k["inputs"], output_width(k)), "wrong signature")
     names = {f"v{i}": f"v{i}" for i in range(len(k["inputs"]))}
     terms = []
     for i, (key, w, op, p) in enumerate(nodes):
@@ -67,6 +78,13 @@ def translate(k, ir):
             t = f"{names[p[0]]}.signExtend {w}"
         elif op == "concat":
             t = f"{names[p[0]]} ++ {names[p[1]]}"
+        elif op in ("slt", "sgt"):
+            a, b = (names[x] for x in (p if op == "slt" else reversed(p)))
+            t = f"if {a}.slt {b} then 1#1 else 0#1"
+        elif op == "or":
+            t = f"{names[p[0]]} ||| {names[p[1]]}"
+        elif op == "sel":
+            t = f"if {names[p[0]]} == 1#1 then {names[p[2]]} else {names[p[1]]}"
         else:
             require(op in ("smul", "add", "sub", "umul"), "unsupported arithmetic op")
             symbol = {"smul": "*", "umul": "*", "add": "+", "sub": "-"}[op]
@@ -81,12 +99,16 @@ def generate(k, raw, opt):
     args = " ".join(f"(v{i} : BitVec {w})" for i, w in enumerate(k["inputs"]))
     app = " ".join(f"v{i}" for i in range(len(k["inputs"])))
     proof = Path(__file__).with_name("Bounds.lean").read_text() + "\n" + ranges(k, args) + "\n"
+    unfold = ""
+    if k.get("contract") in ("sat", "flag"):
+        proof += Path(__file__).with_name("Bounded.lean").read_text() + "\n"
+        unfold = " overflow16" if k["contract"] == "flag" else " clamp16"
     for name, text in (("cpp", source(k)), ("rawIR", translate(k, raw)), ("optIR", translate(k, opt))):
-        proof += f"\ndef {name} {args} : BitVec 16 :=\n{text}\n"
+        proof += f"\ndef {name} {args} : BitVec {output_width(k)} :=\n{text}\n"
     return proof + f"""
 theorem equivalent {args} :
     cpp {app} = rawIR {app} ∧ cpp {app} = optIR {app} := by
-  unfold cpp rawIR optIR
+  unfold cpp rawIR optIR{unfold}
   constructor <;> bv_decide (config := {{timeout := 30}})
 
 #print axioms ranges
@@ -97,8 +119,8 @@ theorem equivalent {args} :
 def miter(k, ir):
     # Compare actual codegen against a second lowering of the proved optimized
     # bit-vector graph. Keep the node widths explicit for the SAT solver.
-    sig, nodes = parse(ir, signed=True)
-    require(sig == ("__kernel__" + k["name"], k["inputs"], 16), "wrong signature")
+    sig, nodes = parse(ir, signed=True, predicates=True)
+    require(sig == ("__kernel__" + k["name"], k["inputs"], output_width(k)), "wrong signature")
     inputs = [f"input [{w-1}:0] v{i}" for i, w in enumerate(k["inputs"])]
     lines = ["module check(" + ", ".join(inputs) + ", output bad);"]
     names = {f"v{i}": f"v{i}" for i in range(len(inputs))}
@@ -111,6 +133,13 @@ def miter(k, ir):
             val = f"$signed({names[p[0]]})"
         elif op == "concat":
             val = "{" + names[p[0]] + ", " + names[p[1]] + "}"
+        elif op in ("slt", "sgt"):
+            cmp = "<" if op == "slt" else ">"
+            val = f"$signed({names[p[0]]}) {cmp} $signed({names[p[1]]})"
+        elif op == "or":
+            val = f"{names[p[0]]} | {names[p[1]]}"
+        elif op == "sel":
+            val = f"{names[p[0]]} ? {names[p[2]]} : {names[p[1]]}"
         else:
             sym = {"smul": "*", "umul": "*", "add": "+", "sub": "-"}[op]
             a, b = (names[x] for x in p)
@@ -118,7 +147,7 @@ def miter(k, ir):
         names[key] = f"n{i}"
         lines.append(f"  wire [{w-1}:0] n{i} = {val};")
     ports = ", ".join(f".v{i}(v{i})" for i in range(len(inputs)))
-    lines += ["  wire [15:0] actual;", f"  {k['name']} dut({ports}, .out(actual));",
+    lines += [f"  wire [{output_width(k)-1}:0] actual;", f"  {k['name']} dut({ports}, .out(actual));",
               f"  assign bad = actual != {names[nodes[-1][0]]};", "endmodule"]
     return "\n".join(lines) + "\n"
 
@@ -133,6 +162,8 @@ def certify(root):
                        capture_output=True, text=True)
     (root / "lean.log").write_text(p.stdout + p.stderr)
     require(p.returncode == 0 and p.stdout.splitlines() == [
+        *(["'bounded' depends on axioms: [propext, Classical.choice, Lean.ofReduceBool, Quot.sound]"]
+          if k.get("contract") in ("sat", "flag") else []),
         "'ranges' depends on axioms: [propext, Classical.choice, Quot.sound]",
         "'equivalent' depends on axioms: [propext, Classical.choice, Lean.ofReduceBool, Quot.sound]"],
         "Lean rejected DAG")

@@ -105,7 +105,8 @@ llvm::json::Object arithmetic(const FunctionDecl &fn, ASTContext &ctx) {
           fn.getNumParams() <= 8 && ctx.getTypeSize(ctx.IntTy) == 32 &&
           ctx.getTypeSize(ctx.ShortTy) == 16 &&
           ctx.getTypeSize(ctx.SignedCharTy) == 8 &&
-          ctx.hasSameType(fn.getReturnType(), ctx.ShortTy));
+          (ctx.hasSameType(fn.getReturnType(), ctx.ShortTy) ||
+           fn.getReturnType()->isBooleanType()));
   llvm::DenseMap<const ValueDecl *, int> ids;
   A inputs, nodes;
   for (auto *p : fn.parameters()) {
@@ -149,6 +150,7 @@ llvm::json::Object arithmetic(const FunctionDecl &fn, ASTContext &ctx) {
   };
   auto *body = dyn_cast<CompoundStmt>(fn.getBody());
   require(body && !body->body_empty());
+  const VarDecl *last = nullptr;
   for (auto *s : body->body()) {
     if (s == body->body_back())
       break;
@@ -159,16 +161,30 @@ llvm::json::Object arithmetic(const FunctionDecl &fn, ASTContext &ctx) {
             ctx.hasSameType(v->getType(), ctx.IntTy.withConst()));
     int id = visit(visit, v->getInit());
     ids[v] = id;
+    last = v;
   }
   auto *ret = dyn_cast<ReturnStmt>(body->body_back());
   require(ret && ret->getRetValue());
   auto *cast = dyn_cast<CXXStaticCastExpr>(ret->getRetValue()->IgnoreParens());
-  require(cast && ctx.hasSameType(cast->getType(), ctx.ShortTy));
-  int out = visit(visit, cast->getSubExprAsWritten());
-  return llvm::json::Object{{"name", fn.getNameAsString()},
-                            {"inputs", std::move(inputs)},
-                            {"nodes", std::move(nodes)},
-                            {"result", out}};
+  bool flag = fn.getReturnType()->isBooleanType();
+  require(flag || (cast && ctx.hasSameType(cast->getType(), ctx.ShortTy)));
+  auto *e = flag ? ret->getRetValue() : cast->getSubExprAsWritten();
+  llvm::json::Object graph{{"name", fn.getNameAsString()}};
+  if (flag || isa<ConditionalOperator>(e->IgnoreParens())) {
+    require(last);
+    V lo = A{"int", -32768}, hi = A{"int", 32767}, z = A{"z"};
+    V under = A{"<", z, lo}, over = A{">", z, hi};
+    V expected =
+        flag ? A{"||", under, over} : A{"if", under, lo, A{"if", over, hi, z}};
+    require(result(e, last, ctx) == expected);
+    graph["contract"] = flag ? "flag" : "sat";
+    graph["result"] = ids.lookup(last);
+  } else {
+    graph["result"] = visit(visit, e);
+  }
+  graph["inputs"] = std::move(inputs);
+  graph["nodes"] = std::move(nodes);
+  return graph;
 }
 } // namespace
 

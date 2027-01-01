@@ -157,13 +157,18 @@ def eligible(root):
     return stamp["candidates"]
 
 
-def finish(root, limits, simulate_gates=True):
+def finish(root, limits, simulate_gates=True, net_equiv=False):
     for f in ("selected.v", "selection.json"):
         (root / f).unlink(missing_ok=True)
     rows = []
+    proofs = {}
     for name in eligible(root):
         d = root / name
         validate(d)
+        if net_equiv:
+            from netlist import check
+            check(d, root.parent / "cells.v", d / "cec")
+            proofs[name] = digest(d / "cec/equivalence.json")
         if simulate_gates:
             simulate(d, gates=True)
             routed_sim(d)
@@ -171,7 +176,10 @@ def finish(root, limits, simulate_gates=True):
                 (d / "routed.txt").read_bytes(), "gate mismatch")
         rows.append(collect(d, read(d / "plan.json")))
     winner = choose(rows, scenarios=CORNERS, **limits)
-    save(root / "selection.json", dict(limits=limits, candidates=rows, selected=winner))
+    decision = dict(limits=limits, candidates=rows, selected=winner)
+    if net_equiv:
+        decision["net_equiv"] = proofs
+    save(root / "selection.json", decision)
     require(winner, "no feasible schedule")
     (root / "selected.v").write_bytes((root / winner / "pipe.v").read_bytes())
     print("Selected", winner)
@@ -181,6 +189,7 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("phase", choices=["prove", "list", "finish"])
     p.add_argument("root", type=Path)
+    p.add_argument("--net-equiv", choices=[0, 1], type=int, default=0)
     p.add_argument("--depth", type=int, default=3)
     p.add_argument("--cap", type=int, default=24)
     p.add_argument("--routes", type=int, default=3)
@@ -199,4 +208,4 @@ if __name__ == "__main__":
         print(" ".join(a.root.name + "/" + name for name in eligible(a.root)))
     else:
         finish(a.root, {k: vars(a)[k] for k in ("area", "speed", "power", "max_area", "min_mhz",
-                                                "max_mw", "latency")})
+                                                "max_mw", "latency")}, net_equiv=a.net_equiv)

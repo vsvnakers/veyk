@@ -1,4 +1,4 @@
-# Reproducible Docker builds for Veyk V5.0, V3, V2 and V1
+# Reproducible Docker builds for Veyk V5.1, V3, V2 and V1
 
 [Home](../README.md) | [V4.2 guide](../docs/v4.2.md) | [V4.1 guide](../docs/v4.1.md) | [V3 guide](../docs/v3.md) | [V2 guide](../docs/v2.md) | [V1 guide](../docs/v1.md) | [Benchmark methods](../benchmarks/README.md)
 
@@ -10,6 +10,34 @@ cd veyk
 ./docker/v4.sh build
 VEYK_OFFLINE=1 VEYK_REPEAT=3 ./docker/v4.sh all
 ~~~
+
+## V5.1, F11 and H4.1
+
+Use the V5.0 image build sequence below through the compiler installation step. Keep the same lab, XLS and graph images. Use a fresh lab directory for the timing runs. Choose a logical CPU available to the container.
+
+~~~sh
+set -eo pipefail
+./docker/lab/bounded.sh "$lab" | tee build/lab/bounded.log
+out=$(sed -n '1s/^Veyk output: //p' build/lab/bounded.log)
+docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/tmp \
+  -v "$PWD:/src:ro" -v "$out:/out:ro" veyk-graph:50 \
+  python3 -B /src/tests/graph/bounded.py /out
+docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/tmp \
+  -v "$PWD:/src:ro" veyk-graph:50 python3 -B /src/benchmarks/v51/replay.py --lean --cec
+CPU=0 ./docker/lab/v51.sh "$lab" all
+CPU=0 ./docker/lab/v51.sh "$lab" alternate
+CPU=0 ./docker/lab/v51.sh "$lab" recheck
+~~~
+
+Set `SATURATE=0` or `OVERFLOW=0` to skip a result kind. Set `NARROW=0` for 32-bit operations or `NARROW=1` for reduced widths. The mutation test expects the full default matrix. These kernels use combinational XLS output. Each contract is part of the C++ source.
+
+The replay above checks the original H4 routes, including the internal state transition, without running the router. To generate new physical candidates, pull the pinned ORFS image below and run the following command.
+
+~~~sh
+NARROW=1 NET_EQ=1 ROUTE=1 ./docker/lab/dag.sh "$lab" examples/hls/graphs.cpp filter
+~~~
+
+`NET_EQ=1` requires routing. If any netlist fails the check, selection stops. With the default `NET_EQ=0`, H4 still requires induction and trace checks. The [V5.1 protocol](../benchmarks/v51/README.md) describes the software switches and model provenance.
 
 ## V5.0, F10 and H4.0
 

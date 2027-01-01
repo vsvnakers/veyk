@@ -1,0 +1,6 @@
+["sqlite", "specialize", "sqlite3_bind_int.veyk.ctx.3", "context-specialize", 1]
+["sqlite", "specialize", "sqlite3_bind_int.veyk.ctx.4", "context-specialize", 1]
+["sqlite", "specialize", "sqlite3_column_int.veyk.ctx.6", "context-specialize", 1]
+["sqlite", "both", "sqlite3_bind_int.veyk.ctx.3", "context-specialize", 1]
+["sqlite", "both", "sqlite3_bind_int.veyk.ctx.4", "context-specialize", 1]
+["sqlite", "both", "sqlite3_column_int.veyk.ctx.6", "context-specialize", 1]

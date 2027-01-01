@@ -42,6 +42,8 @@ if v49:
     metrics = [("edge-inline", "changed"), ("edge-layout", "changed")]
 
 
+if sys.argv[-1] == "--v51":
+    variants = ["separate", "base", "specialize", "nested", "both"]
 if sys.argv[-1] == "--v50":
     variants = ["separate", "base", "edges", "layout", "both"]
 

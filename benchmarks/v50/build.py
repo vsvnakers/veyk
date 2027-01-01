@@ -19,6 +19,9 @@ driver, output = map(Path, sys.argv[1:3])
 output.mkdir()
 rows = []
 alternate = "--alternate" in sys.argv
+context = "--v51" in sys.argv
+rules = ("context-specialize", "context-inline") if context else ("edge-inline", "edge-layout")
+cases = ("specialize", "nested") if context else ("edges", "layout")
 
 
 def run(*args, **kwargs):
@@ -78,7 +81,7 @@ def build(name, directory, source, client, pin):
     target = output / "bin" / name
     target.mkdir(parents=True)
     cross = [driver, "cross", work / "lib.bc", work / "client.bc"]
-    run(*cross, "--edge-record=on", "--out=record", cwd=work)
+    run(*cross, "--context-record=on" if context else "--edge-record=on", "--out=record", cwd=work)
     run(clang, "record/result.o", "train.o", "edges.o", "-lm", "-o", "trainer", cwd=work)
     if alternate:
         from alternate import reference
@@ -89,7 +92,7 @@ def build(name, directory, source, client, pin):
     for f in (counts, work / "verify.edges"):
         r = run("./trainer", cwd=work, env={**os.environ, "VEYK_EDGE_OUT": str(f)})
         assert r.strip() == training and digest(f) == digest(counts)
-    for variant in ("separate", "base", "edges", "layout", "both"):
+    for variant in ("separate", "base", *cases, "both"):
         objects = []
         if variant == "separate":
             for obj in ("lib", "client"):
@@ -98,9 +101,12 @@ def build(name, directory, source, client, pin):
                 objects.append(obj + ".o")
         else:
             opts = [] if variant == "base" else ["--edge-profile=" + str(counts)]
-            if variant in ("edges", "both"):
+            if context:
+                opts.extend("--" + rule + "=on" for case, rule in zip(cases, rules)
+                            if variant in (case, "both"))
+            elif variant in ("edges", "both"):
                 opts.extend(["--edge-inline=on", "--edge-cost=" + os.environ.get("COST", "on")])
-            if variant in ("layout", "both"):
+            if not context and variant in ("layout", "both"):
                 opts.append("--edge-layout=on")
             run(*cross, *opts, "--out=" + variant, cwd=work)
             objects.append(variant + "/result.o")
@@ -115,7 +121,7 @@ def build(name, directory, source, client, pin):
         records = [json.loads(s[9:]) for s in log.read_text().splitlines()
                    if s.startswith("veyk-opt ")] if log.exists() else []
         totals = [sum(r["changed"] for r in records if r["pass"] == rule)
-                  for rule in ("edge-inline", "edge-layout")]
+                  for rule in rules]
         with (output / "sites.jsonl").open("a") as f:
             for r in records:
                 if r["changed"]:
@@ -129,5 +135,6 @@ for project, info in projects.SOURCES.items():
     build(project, *info)
 with (output / "sizes.csv").open("x") as f:
     writer = csv.writer(f, lineterminator="\n")
-    writer.writerow("case,variant,cross_sha256,edge_sites,placed,text,elf_sha256".split(","))
+    metrics = "context_sites,nested_sites" if context else "edge_sites,placed"
+    writer.writerow(f"case,variant,cross_sha256,{metrics},text,elf_sha256".split(","))
     writer.writerows(rows)

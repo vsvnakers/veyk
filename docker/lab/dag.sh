@@ -8,10 +8,11 @@ tops=${3:-filter dotpair butterfly polynomial}
 case "${NARROW:-both}" in
   both) modes="narrow full" ;; 1) modes=narrow ;; 0) modes=full ;; *) exit 2 ;;
 esac
-for switch in "${EXPLORE:=1}" "${ROUTE:=0}" "${COMPACT:=0}"; do
+for switch in "${EXPLORE:=1}" "${ROUTE:=0}" "${COMPACT:=0}" "${NET_EQ:=0}"; do
   case "$switch" in 0|1) ;; *) exit 2 ;; esac
 done
 if [ "$ROUTE" = 1 ] && [ "$EXPLORE" = 0 ]; then exit 2; fi
+if [ "$NET_EQ" = 1 ] && [ "$ROUTE" != 1 ]; then exit 2; fi
 mkdir -p build/lab
 out=$(mktemp -d "$PWD/build/lab/dag-XXXXXXXX")
 echo "Veyk output: $out"
@@ -31,7 +32,7 @@ search() {
     --weighted "${WEIGHTED:-1}" --max-bits "${MAX_BITS:-0}" --routes "${ROUTES:-3}" \
     --area "${AREA_WEIGHT:-1}" --power "${POWER_WEIGHT:-1}" --speed "${SPEED_WEIGHT:-1}" \
     --max-area "${MAX_AREA:-0}" --max-mw "${MAX_MW:-0}" --min-mhz "${MIN_MHZ:-0}" \
-    --latency "${LATENCY:-4}"
+    --latency "${LATENCY:-4}" --net-equiv "$NET_EQ"
 }
 for mode in $modes; do
   dir="$out/$mode"

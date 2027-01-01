@@ -34,6 +34,8 @@ Result coldSize(llvm::Function &, llvm::FunctionAnalysisManager &);
 Result tile(llvm::Function &, llvm::FunctionAnalysisManager &);
 bool prefix(llvm::Module &, llvm::ModuleAnalysisManager &);
 bool markOrigin(llvm::Module &, llvm::ModuleAnalysisManager &);
+bool contextProfile(llvm::Module &, llvm::ModuleAnalysisManager &);
+bool contextInline(llvm::Module &, llvm::ModuleAnalysisManager &);
 bool edgeProfile(llvm::Module &, llvm::ModuleAnalysisManager &);
 bool edgeInline(llvm::Module &, llvm::ModuleAnalysisManager &);
 bool edgeLayout(llvm::Module &, llvm::ModuleAnalysisManager &);

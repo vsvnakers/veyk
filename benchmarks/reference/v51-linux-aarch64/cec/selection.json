@@ -1,0 +1,148 @@
+{
+  "limits": {
+    "area": 1.0,
+    "speed": 1.0,
+    "power": 1.0,
+    "max_area": 0.0,
+    "min_mhz": 0.0,
+    "max_mw": 0.0,
+    "latency": 4
+  },
+  "candidates": [
+    {
+      "name": "p0000",
+      "latency": 2,
+      "drc": 0,
+      "corners": {
+        "slow_1p08V_125C": {
+          "area": 10460,
+          "setup": -0.70735,
+          "hold": 0.43419,
+          "mhz": 114.85,
+          "internal_w": 0.000532004109,
+          "switching_w": 0.000233728439,
+          "leakage_w": 5.96493464e-07,
+          "total_w": 0.00076632906
+        },
+        "typ_1p20V_25C": {
+          "area": 10460,
+          "setup": 2.40887,
+          "hold": 0.27085,
+          "mhz": 178.85,
+          "internal_w": 0.000657580851,
+          "switching_w": 0.000302457658,
+          "leakage_w": 1.34636039e-07,
+          "total_w": 0.000960173144
+        },
+        "fast_1p32V_m40C": {
+          "area": 10460,
+          "setup": 4.33893,
+          "hold": 0.15169,
+          "mhz": 273.14,
+          "internal_w": 0.000814588857,
+          "switching_w": 0.000386343483,
+          "leakage_w": 3.02239073e-07,
+          "total_w": 0.00120123453
+        }
+      },
+      "area": 10460,
+      "mw": 1.20123453,
+      "mhz": 114.85,
+      "reason": "setup",
+      "score": null,
+      "pareto": false
+    },
+    {
+      "name": "p0014",
+      "latency": 4,
+      "drc": 0,
+      "corners": {
+        "slow_1p08V_125C": {
+          "area": 14876,
+          "setup": 2.32554,
+          "hold": 0.20486,
+          "mhz": 176.23,
+          "internal_w": 0.00109059899,
+          "switching_w": 0.000351743452,
+          "leakage_w": 8.63596711e-07,
+          "total_w": 0.00144320598
+        },
+        "typ_1p20V_25C": {
+          "area": 14876,
+          "setup": 4.27972,
+          "hold": 0.26898,
+          "mhz": 268.8,
+          "internal_w": 0.0013548655,
+          "switching_w": 0.000455105765,
+          "leakage_w": 1.9456283e-07,
+          "total_w": 0.00181016582
+        },
+        "fast_1p32V_m40C": {
+          "area": 14876,
+          "setup": 4.85277,
+          "hold": 0.16745,
+          "mhz": 317.74,
+          "internal_w": 0.00170199526,
+          "switching_w": 0.000582166889,
+          "leakage_w": 4.31903686e-07,
+          "total_w": 0.00228459411
+        }
+      },
+      "area": 14876,
+      "mw": 2.28459411,
+      "mhz": 176.23,
+      "reason": "eligible",
+      "score": 0.11440646496355128,
+      "pareto": true
+    },
+    {
+      "name": "p0002",
+      "latency": 3,
+      "drc": 0,
+      "corners": {
+        "slow_1p08V_125C": {
+          "area": 12935,
+          "setup": 0.94652,
+          "hold": 0.21892,
+          "mhz": 141.77,
+          "internal_w": 0.000900811225,
+          "switching_w": 0.000297534425,
+          "leakage_w": 7.74946272e-07,
+          "total_w": 0.00119912066
+        },
+        "typ_1p20V_25C": {
+          "area": 12935,
+          "setup": 3.50667,
+          "hold": 0.29252,
+          "mhz": 222.55,
+          "internal_w": 0.00112169248,
+          "switching_w": 0.000385394524,
+          "leakage_w": 1.73187104e-07,
+          "total_w": 0.00150726025
+        },
+        "fast_1p32V_m40C": {
+          "area": 12935,
+          "setup": 5.04308,
+          "hold": 0.16083,
+          "mhz": 338.19,
+          "internal_w": 0.00142106041,
+          "switching_w": 0.000493297353,
+          "leakage_w": 3.82418392e-07,
+          "total_w": 0.00191474019
+        }
+      },
+      "area": 12935,
+      "mw": 1.9147401899999998,
+      "mhz": 141.77,
+      "reason": "eligible",
+      "score": 0.08102325362676632,
+      "pareto": true
+    }
+  ],
+  "selected": "p0002",
+  "net_equiv": {
+    "p0000": "706be932b52db4a5c508e742af0911eeec468f745bdf5f70eb1265ac668ae8e2",
+    "p0014": "83793612bc88f64a3bdaadc74c2623b3953b917cd733f52c89d2865fb695f570",
+    "p0002": "e030f6e914991d7955d82fb040956597776b1642d2c815d350d8a136397b2516"
+  }
+}

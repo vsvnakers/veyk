@@ -1,6 +1,10 @@
 # Veyk
 
-Veyk is an independent C++20 compiler project for native C/C++ and bare-metal RV64IMC. **V5.0 includes a cross-module optimizer and 24 opt-in LLVM 18 passes** covering scalar simplification, SSA, memory accesses, loop restructuring and interprocedural optimization. Native builds can use instrumentation PGO and ThinLTO. Clang handles the frontend and LLVM provides the standard pipeline and code generation. The default driver keeps all Veyk passes off.
+Veyk is an independent C++20 compiler project for native C/C++ and bare-metal RV64IMC. **V5.1 includes a context-sensitive cross-module optimizer and 24 opt-in LLVM 18 passes** covering scalar simplification, SSA, memory accesses, loop restructuring and interprocedural optimization. Native builds can use instrumentation PGO and ThinLTO. Clang handles the frontend and LLVM provides the standard pipeline and code generation. The default driver keeps all Veyk passes off.
+
+## Use context profiles and check routed hardware
+
+The [V5.1 lab](benchmarks/v51/README.md) distinguishes calls inside the same library function by the client call site. Constant specialization and inner inlining have separate switches. [F11](docs/v5.1.md) proves saturation and overflow for signed arithmetic graphs. H4.1 checks a pipeline against both mapped and routed gates before physical selection. See the [replay instructions](docker/README.md) and [evidence](benchmarks/reference/v51-linux-aarch64/README.md).
 
 ## Verify a rewrite or generate a hardware kernel
 

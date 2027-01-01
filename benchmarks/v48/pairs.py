@@ -15,8 +15,8 @@ PROJECTS = ("sqlite", "fmt")
 POLICIES = ("base", "dispatch", "scratch", "both")
 
 
-def orders(policies=POLICIES):
-    rng = Random(4820)
+def orders(policies=POLICIES, seed=4820):
+    rng = Random(seed)
     for block in range(48):
         for name in PROJECTS:
             for v in rng.sample(policies, len(policies)):
@@ -24,12 +24,14 @@ def orders(policies=POLICIES):
 
 
 def variants(d):
+    if "context_sites" in (d / "sizes.csv").read_text().splitlines()[0]:
+        return ("base", "specialize", "nested", "both")
     if "edge_sites" in (d / "sizes.csv").read_text().splitlines()[0]:
         return ("base", "edges", "layout", "both")
     return POLICIES
 
 
-def measure(d, reference=projects.reference):
+def measure(d, reference=projects.reference, seed=4820):
     expected = {n: [reference(n)] * BATCH[n] for n in PROJECTS}
     with (d / "sizes.csv").open() as f:
         for r in csv.DictReader(f):
@@ -40,7 +42,7 @@ def measure(d, reference=projects.reference):
     with (d / "pairs.csv").open("x") as stream:
         log = csv.writer(stream, lineterminator="\n")
         log.writerow("block,project,policy,order,cpu0,cpu1,cpu2,cpu3".split(","))
-        for block, name, v, order in orders(variants(d)):
+        for block, name, v, order in orders(variants(d), seed):
             times = []
             for label in order:
                 p = run(d / "bin" / name / ("base" if label == "A" else v))
@@ -50,13 +52,13 @@ def measure(d, reference=projects.reference):
             log.writerow([block, name, v, order, *times])
 
 
-def evaluate_pairs(d):
+def evaluate_pairs(d, seed=4820):
     policies = variants(d)
     ratios = {n: {v: [] for v in policies} for n in PROJECTS}
     with (d / "pairs.csv").open() as f:
         data = list(csv.reader(f))[1:]
     assert len(data) == 48 * len(policies) * len(PROJECTS)
-    for row, (i, n, v, order) in zip(data, orders(policies)):
+    for row, (i, n, v, order) in zip(data, orders(policies, seed)):
         assert row[:4] == [str(i), n, v, order] and len(row) == 8
         a, b, c, e = map(int, row[4:])
         assert min(a, b, c, e) > 0

@@ -21,6 +21,8 @@ def summarize(directory, runs=("primary", "repeat")):
             extra = {"loop", "cases"}
         if "dispatch_sites" in builds[0]:
             extra = {"dispatch", "scratch"}
+        if "context_sites" in builds[0]:
+            extra = {"specialize", "nested"}
         if "edge_sites" in builds[0]:
             extra = {"edges", "layout"}
         control = "separate" if "cross_sha256" in builds[0] else "clang"

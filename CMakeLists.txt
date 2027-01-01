@@ -60,6 +60,7 @@ if(VEYK_ENABLE_LLVM)
     lib/Transforms/Gather.cpp
     lib/Transforms/Prefix.cpp
     lib/Transforms/Edges.cpp
+    lib/Transforms/Context.cpp
     lib/Transforms/Hot.cpp
     lib/Transforms/IPO.cpp
   )

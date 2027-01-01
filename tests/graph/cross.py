@@ -59,6 +59,14 @@ int main() {
             ir = run("llvm-dis-18", label + "/result.bc", "-o", "-")
             assert ("call i32 @helper(" in ir or "call noundef i32 @helper(" in ir) == (inline == "off")
             assert "__veyk_flush_edges" not in ir
+    cross("exceptions", "--context-record=on")
+    run("clang++-18", "exceptions/result.o", "counter.o", "-o", "eh")
+    run("./eh", env={**os.environ, "VEYK_EDGE_OUT": "eh.tsv"})
+    assert any(".veyk.ctx." in row and "cold" in row and row.endswith("\t100")
+               for row in (work / "eh.tsv").read_text().splitlines())
+    cross("eh-use", "--edge-profile=eh.tsv", "--context-inline=on")
+    run("clang++-18", "eh-use/result.o", "-o", "eh-use-app")
+    run("./eh-use-app")
     cross("filtered", profile, "--edge-cost=on", "--edge-inline=on")
     run("clang++-18", "filtered/result.o", "-o", "filtered-app")
     run("./filtered-app")
@@ -75,4 +83,52 @@ int main() {
         lib.write_text('extern "C" short bad(short a, short b) { return static_cast<short>(' + expr + '); }')
         run(driver, "hls", "lib.cpp", "--signed-graph", "--top=bad", "--narrow", "--emit=dslx",
             "--out=unsafe" + str(i), ok=False)
-print("Cross-module counters, inline exception handling and DAG rejection passed")
+
+    lib.write_text("""
+extern "C" int left(int x) { return x*2; }
+extern "C" int right(int x) { return x+1; }
+extern "C" int route(int tag, int x) { return tag ? left(x) : right(x); }
+""")
+    (work / "client.cpp").write_text("""
+extern "C" int route(int, int);
+int main() {
+  int s = 0;
+  for (int i=0; i<100; ++i) s += route(0, i) + route(1, i);
+  return s + route(1, 2) != 14954;
+}
+""")
+    for f in ("lib", "client"):
+        run("clang++-18", "-O1", "-Xclang", "-disable-llvm-passes", "-emit-llvm",
+            "-c", f + ".cpp", "-o", f + ".bc")
+    cross("training", "--context-record=on")
+    run("clang++-18", "training/result.o", "counter.o", "-o", "ct")
+    run("./ct", env={**os.environ, "VEYK_EDGE_OUT": "ctx"})
+    ctx = (work / "ctx").read_text()
+    assert ctx.startswith("VEYKC1 ")
+    for i, (a, b) in enumerate(((0, 100), (100, 0), (1, 0))):
+        assert f"route.veyk.ctx.{i}\tleft\t0\t{a}\n" in ctx
+        assert f"route.veyk.ctx.{i}\tright\t1\t{b}\n" in ctx
+    flags = ["--context-inline=on", "--context-specialize=on"]
+    for i, opts in enumerate((flags[:1], flags[1:], flags, flags + ["--edge-inline=on", "--edge-layout=on", "--edge-cost=on"])):
+        label = "use" + str(i)
+        cross(label, "--edge-profile=ctx", *opts)
+        run("clang++-18", label + "/result.o", "-o", "test")
+        run("./test")
+        code = run("llvm-dis-18", label + "/result.bc", "-o", "-")
+        assert "route.veyk.ctx.2" not in code and "__veyk_flush_edges" not in code
+        if i == 0:
+            # Identical wrapper bodies had opposite hot paths.
+            for j, remaining in enumerate(("left", "right")):
+                body = code.split("define internal")[j+1].split("\n}")[0]
+                assert f"@route.veyk.ctx.{j}(" in body and f"@{remaining}(" in body
+                assert body.count("call i32") + body.count("call noundef i32") == 1
+    cross("wrong", "--edge-profile=ctx", "--edge-inline=on", ok=False)
+    cross("mix", "--edge-record=on", "--context-record=on", ok=False)
+    (work / "ctx").write_text(ctx.replace("ctx.0\tleft", "ctx.1\tleft"))
+    cross("swapped", "--edge-profile=ctx", *flags, ok=False)
+    for i, change in enumerate(("z > 32766", "z > 32768", "z > (unsigned)32767")):
+        lib.write_text((repo / "examples/hls/bounded.cpp").read_text().replace("z > 32767", change))
+        for top in ("satprod", "flagmix"):
+            run(driver, "hls", "lib.cpp", "--signed-graph", "--top=" + top, "--emit=dslx",
+                "--out=bad" + top + str(i), ok=False)
+print("Cross-module contexts, exception handling and signed DAG rejection passed")

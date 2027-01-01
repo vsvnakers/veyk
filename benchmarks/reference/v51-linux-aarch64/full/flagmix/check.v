@@ -1,0 +1,20 @@
+module check(input [15:0] v0, input [15:0] v1, input [7:0] v2, output bad);
+  wire [16:0] n0 = $signed(v0);
+  wire [16:0] n1 = $signed(v1);
+  wire [16:0] n2 = n0 - n1;
+  wire [31:0] n3 = $signed(n2);
+  wire [17:0] n4 = n3[0 +: 18];
+  wire [17:0] n5 = $signed(v2);
+  wire [17:0] n6 = n4 + n5;
+  wire [18:0] n7 = $signed(n6);
+  wire [18:0] n8 = n3[0 +: 19];
+  wire [18:0] n9 = n7 + n8;
+  wire [18:0] n10 = 19'd491520;
+  wire [18:0] n11 = 19'd32767;
+  wire [0:0] n12 = $signed(n9) < $signed(n10);
+  wire [0:0] n13 = $signed(n9) > $signed(n11);
+  wire [0:0] n14 = n12 | n13;
+  wire [0:0] actual;
+  flagmix dut(.v0(v0), .v1(v1), .v2(v2), .out(actual));
+  assign bad = actual != n14;
+endmodule

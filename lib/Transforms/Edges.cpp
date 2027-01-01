@@ -10,7 +10,7 @@ using namespace llvm;
 namespace veyk {
 namespace {
 struct Edge {
-  CallInst *call;
+  CallBase *call;
   std::string label;
 };
 
@@ -27,6 +27,8 @@ bool markOrigin(Module &m, ModuleAnalysisManager &) {
   for (auto &f : m) {
     if (f.isDeclaration())
       continue;
+    f.removeFnAttr("veyk.context");
+    f.removeFnAttr("veyk.used");
     f.addFnAttr("veyk.unit", id);
     for (auto &i : instructions(f))
       i.setMetadata("veyk.calls", nullptr);
@@ -42,13 +44,19 @@ bool edgeProfile(Module &m, ModuleAnalysisManager &) {
   std::string ir;
   raw_string_ostream stream(ir);
   m.print(stream, nullptr);
-  auto id = "VEYKE1 " + toHex(SHA256::hash(arrayRefFromStringRef(ir))) + "\n";
+  auto id =
+      (setting("VEYK_PIPELINE").contains("context-") ? "VEYKC1 " : "VEYKE1 ") +
+      toHex(SHA256::hash(arrayRefFromStringRef(ir))) + "\n";
   for (auto &f : m) {
     unsigned ordinal = 0;
     for (auto &i : instructions(f)) {
       if (i.getMetadata("veyk.calls"))
         return fail(m, "preexisting call-site metadata");
-      auto *call = dyn_cast<CallInst>(&i);
+      auto *call = dyn_cast<CallBase>(&i);
+      if (!isa_and_nonnull<CallInst>(call) &&
+          !(f.hasFnAttribute("veyk.context") &&
+            isa_and_nonnull<InvokeInst>(call)))
+        continue;
       auto *g = call ? call->getCalledFunction() : nullptr;
       if (!g || g->isDeclaration() || call->isMustTailCall() ||
           call->hasOperandBundles() || f.hasFnAttribute(Attribute::Naked))
@@ -56,7 +64,8 @@ bool edgeProfile(Module &m, ModuleAnalysisManager &) {
       if (cross) {
         if (!f.hasFnAttribute("veyk.unit") || !g->hasFnAttribute("veyk.unit"))
           return fail(m, "missing origin");
-        if (f.getFnAttribute("veyk.unit") == g->getFnAttribute("veyk.unit"))
+        if (!f.hasFnAttribute("veyk.context") &&
+            f.getFnAttribute("veyk.unit") == g->getFnAttribute("veyk.unit"))
           continue;
       }
       auto label =

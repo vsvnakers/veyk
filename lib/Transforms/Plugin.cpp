@@ -204,7 +204,11 @@ void registerPlugin(PassBuilder &b) {
           return true;
         }
         if (inner.empty() && name == "veyk-cross") {
-          mpm.addPass(ModuleTransform(veyk::edgeProfile));
+          if (enabled("context-record") || enabled("context-inline") ||
+              enabled("context-specialize"))
+            mpm.addPass(ModuleTransform(veyk::contextProfile));
+          else
+            mpm.addPass(ModuleTransform(veyk::edgeProfile));
           // Place the measured call graph before inlining removes boundary edges.
           if (enabled("edge-layout"))
             mpm.addPass(ModuleTransform(veyk::edgeLayout));
