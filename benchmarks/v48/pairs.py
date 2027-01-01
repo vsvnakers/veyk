@@ -29,8 +29,8 @@ def variants(d):
     return POLICIES
 
 
-def measure(d):
-    expected = {n: [projects.reference(n)] * BATCH[n] for n in PROJECTS}
+def measure(d, reference=projects.reference):
+    expected = {n: [reference(n)] * BATCH[n] for n in PROJECTS}
     with (d / "sizes.csv").open() as f:
         for r in csv.DictReader(f):
             app = d / "bin" / r["case"] / r["variant"]

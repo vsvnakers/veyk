@@ -1,0 +1,19 @@
+{
+  "options": {
+    "space": {
+      "depth": 3,
+      "cap": 24,
+      "isolate": "both",
+      "weighted": 1
+    },
+    "routes": 3,
+    "max_bits": 0
+  },
+  "trials": "7b507133d6b9ee7c2f2a3adb87293c2d345c5143ca1dd13ba748e3f5a8771069",
+  "source": "72b0e9606926f69cf08d5ad95f85e7f503b2d901222d07e2c525fcd37f6288a7",
+  "candidates": [
+    "p0000",
+    "p0014",
+    "p0002"
+  ]
+}

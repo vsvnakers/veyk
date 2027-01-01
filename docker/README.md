@@ -1,4 +1,4 @@
-# Reproducible Docker builds for Veyk V4.9, V3, V2 and V1
+# Reproducible Docker builds for Veyk V5.0, V3, V2 and V1
 
 [Home](../README.md) | [V4.2 guide](../docs/v4.2.md) | [V4.1 guide](../docs/v4.1.md) | [V3 guide](../docs/v3.md) | [V2 guide](../docs/v2.md) | [V1 guide](../docs/v1.md) | [Benchmark methods](../benchmarks/README.md)
 
@@ -10,6 +10,54 @@ cd veyk
 ./docker/v4.sh build
 VEYK_OFFLINE=1 VEYK_REPEAT=3 ./docker/v4.sh all
 ~~~
+
+## V5.0, F10 and H4.0
+
+Use Bash from the root of a dev checkout. The first build requires the network. Arm64 hosts need amd64 emulation for XLS and OpenROAD. The graph extension adds Std and CaDiCaL from the same verified Lean 4.19.0 archive. The existing V4.6 image remains available.
+
+~~~sh
+set -eo pipefail
+./docker/lab/build.sh
+./docker/lab/lean.sh
+docker build -t veyk-graph:46 -f docker/lab/graph.Dockerfile docker/lab
+./docker/lab/lean.sh dag
+VEYK_OFFLINE=1 ./docker/lab/run.sh | tee build/lab/compiler50.log
+lab=$(sed -n '1s/^Veyk output: //p' build/lab/compiler50.log)
+docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/tmp \
+  -v "$PWD:/src:ro" -v "$lab/install:/install:ro" veyk-lab:llvm18 \
+  python3 -B /src/tests/graph/cross.py /install/bin/veyk
+EXPLORE=0 ./docker/lab/dag.sh "$lab"
+NARROW=1 ./docker/lab/dag.sh "$lab" examples/hls/graphs.cpp filter | tee build/lab/filter50.log
+out=$(sed -n '1s/^Veyk output: //p' build/lab/filter50.log)
+docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/tmp \
+  -v "$PWD:/src:ro" -v "$out:/out:ro" veyk-graph:50 \
+  python3 -B /src/tests/graph/dag_checks.py /out/narrow/filter
+docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/tmp \
+  -v "$PWD:/src:ro" veyk-graph:50 python3 -B /src/benchmarks/v50/replay.py --lean --z3
+
+# Optional physical search
+docker pull --platform linux/amd64 openroad/orfs@sha256:4910de467a12326a2d78e0d8b8960fd75ffe5515f94bb51903cbeabf6c30da1b
+NARROW=1 ROUTE=1 ./docker/lab/dag.sh "$lab" examples/hls/graphs.cpp filter
+
+# Run timing trials separately from routing on a permitted CPU.
+CPU=0 ./docker/lab/v50.sh "$lab"
+CPU=0 ./docker/lab/v50.sh "$lab" alternate
+~~~
+
+Use `veyk hls examples/hls/graphs.cpp --top=filter --signed-graph --narrow --emit=dslx --out=filter` for extraction alone. The [DAG script](lab/dag.sh) generates certificates even with exploration disabled. Its optional source must be a path inside the checkout. The optional third argument is a quoted list of top names.
+
+| Setting | Effect |
+|---|---|
+| `NARROW=0 / 1 / both` | Use promoted 32-bit arithmetic, per-node widths or both |
+| `EXPLORE=0 / 1`, `ROUTE=0 / 1` | Enable scheduling and optional routing separately. Routing requires scheduling |
+| `DEPTH=1..6`, `ISOLATE=0 / 1 / both` | Limit arithmetic stages and choose shared or separate register enables |
+| `WEIGHTED=0 / 1`, `CAP=1..1024` | Choose unit or operator costs and bound the number of trials per top |
+| `MAX_BITS=0`, `ROUTES=1..32` | Set register budget, with zero for unlimited, and number of finalists |
+| `COMPACT=0 / 1`, `LATENCY=2..7` | Select the floorplan and constrain total latency, default four cycles |
+| `AREA_WEIGHT`, `POWER_WEIGHT`, `SPEED_WEIGHT` | Weights default to one. Zero drops a goal. At least one must remain active |
+| `MAX_AREA`, `MAX_MW`, `MIN_MHZ` | Hard limits, disabled by zero |
+
+The [V5 software protocol](../benchmarks/v50/README.md) documents all policy switches and the alternate input. Use a fresh lab directory for each complete campaign. See the [reference archive](../benchmarks/reference/v50-linux-aarch64/README.md) for the scope of these measurements.
 
 ## V4.9, F9 and H3.5
 

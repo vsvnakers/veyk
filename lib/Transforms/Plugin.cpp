@@ -199,6 +199,19 @@ void registerPlugin(PassBuilder &b) {
   b.registerPipelineParsingCallback(
       [](StringRef name, ModulePassManager &mpm,
          ArrayRef<PassBuilder::PipelineElement> inner) {
+        if (inner.empty() && name == "veyk-origin") {
+          mpm.addPass(ModuleTransform(veyk::markOrigin));
+          return true;
+        }
+        if (inner.empty() && name == "veyk-cross") {
+          mpm.addPass(ModuleTransform(veyk::edgeProfile));
+          // Place the measured call graph before inlining removes boundary edges.
+          if (enabled("edge-layout"))
+            mpm.addPass(ModuleTransform(veyk::edgeLayout));
+          if (enabled("edge-inline"))
+            mpm.addPass(ModuleTransform(veyk::edgeInline));
+          return true;
+        }
         if (inner.empty() && (name == "veyk-dispatch-inline" ||
                               name == "veyk-scratch-inline")) {
           mpm.addPass(ModuleTransform(name == "veyk-dispatch-inline"

@@ -134,3 +134,20 @@ jobs:
             -v "$PWD:/src:ro" -v "$out:/out:ro" veyk-graph:46 \
             python3 -B /src/tests/graph/signed_cpp.py /out
           python3 -B benchmarks/v49/replay.py
+      - name: Check V5 cross-module profiles and exception handling
+        run: |
+          docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/tmp \
+            -v "$PWD:/src:ro" -v "$LAB/install:/install:ro" veyk-lab:llvm18 \
+            python3 -B /src/tests/graph/cross.py /install/bin/veyk
+      - name: Reprove F10 signed DAGs and audit H4 exploration and V5 timings
+        run: |
+          set -eo pipefail
+          ./docker/lab/lean.sh dag
+          EXPLORE=0 ./docker/lab/dag.sh "$LAB"
+          NARROW=1 ./docker/lab/dag.sh "$LAB" examples/hls/graphs.cpp filter | tee "$RUNNER_TEMP/dag.log"
+          out=$(sed -n '1s/^Veyk output: //p' "$RUNNER_TEMP/dag.log")
+          docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/tmp \
+            -v "$PWD:/src:ro" -v "$out:/out:ro" veyk-graph:50 \
+            python3 -B /src/tests/graph/dag_checks.py /out/narrow/filter
+          docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/tmp \
+            -v "$PWD:/src:ro" veyk-graph:50 python3 -B /src/benchmarks/v50/replay.py --z3

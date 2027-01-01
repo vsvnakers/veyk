@@ -11,6 +11,9 @@
 #include "llvm/IR/InstIterator.h"
 #include "llvm/IR/MDBuilder.h"
 #include "llvm/IR/ProfDataUtils.h"
+#include "llvm/Transforms/InstCombine/InstCombine.h"
+#include "llvm/Transforms/Scalar/SROA.h"
+#include "llvm/Transforms/Scalar/SimplifyCFG.h"
 #include "llvm/Transforms/Utils/Cloning.h"
 #include <chrono>
 using namespace llvm;
@@ -73,6 +76,7 @@ bool eligible(Function &f) {
 static bool inlineRound(Module &m, ModuleAnalysisManager &am, StringRef name) {
   const bool revisit = name == "inline-revisit";
   const bool measured = name == "edge-inline";
+  const bool cross = measured && setting("VEYK_PIPELINE").contains("cross");
   const bool dispatch = name == "dispatch-inline";
   const bool scratch = name == "scratch-inline";
   auto &fam = am.getResult<FunctionAnalysisManagerModuleProxy>(m).getManager();
@@ -108,7 +112,9 @@ static bool inlineRound(Module &m, ModuleAnalysisManager &am, StringRef name) {
       continue;
     Timer timer(times, &f, timing);
     functions.push_back(&f);
-    if (!profile || !model.inlineBudget || !eligible(f))
+    if (!model.inlineBudget || (cross ? (f.hasOptNone() || f.hasOptSize() ||
+                                         f.hasFnAttribute(Attribute::Naked))
+                                      : (!profile || !eligible(f))))
       continue;
     // Focus on interpreter loops, including calls nested inside a case.
     SmallPtrSet<Loop *, 4> switches;
@@ -130,8 +136,15 @@ static bool inlineRound(Module &m, ModuleAnalysisManager &am, StringRef name) {
       if (!g || g == &f || g->isDeclaration() ||
           (!g->hasExactDefinition() && !g->hasLinkOnceODRLinkage() &&
            !g->hasWeakODRLinkage()) ||
-          g->isInterposable() || !eligible(*g) || g->isVarArg() ||
-          g->hasFnAttribute(Attribute::NoInline) || g->hasPersonalityFn() ||
+          g->isInterposable() ||
+          (cross ? (!g->isDSOLocal() || g->hasOptNone() ||
+                    g->hasFnAttribute(Attribute::Naked) ||
+                    g->hasFnAttribute(Attribute::Cold))
+                 : !eligible(*g)) ||
+          g->isVarArg() || g->hasFnAttribute(Attribute::NoInline) ||
+          (g->hasPersonalityFn() &&
+           (!cross || (f.hasPersonalityFn() &&
+                       f.getPersonalityFn() != g->getPersonalityFn()))) ||
           call->getCallingConv() != g->getCallingConv() ||
           call->getFunctionType() != g->getFunctionType() ||
           !AttributeFuncs::areInlineCompatible(f, *g) ||
@@ -160,7 +173,9 @@ static bool inlineRound(Module &m, ModuleAnalysisManager &am, StringRef name) {
         if (auto *node = i.getMetadata("veyk.calls")) {
           auto n = mdconst::extract<ConstantInt>(node->getOperand(0))
                        ->getZExtValue();
-          if (n >= 1024 && n >= cost * 16u)
+          const bool amortized =
+              !policy.contains("edge-cost") || n >= 2ULL * cost;
+          if (cross ? n >= 32 && amortized : (n >= 1024 && n >= cost * 16u))
             sites.push_back({call, n, cost, false});
         }
         continue;
@@ -236,7 +251,14 @@ static bool inlineRound(Module &m, ModuleAnalysisManager &am, StringRef name) {
   }
   for (auto *f : functions) {
     auto r = results.lookup(f);
-    r.reason = !profile              ? "no-profile"
+    if (cross && r.changed) {
+      FunctionPassManager cleanup;
+      cleanup.addPass(SROAPass(SROAOptions::ModifyCFG));
+      cleanup.addPass(InstCombinePass());
+      cleanup.addPass(SimplifyCFGPass());
+      cleanup.run(*f, fam);
+    }
+    r.reason = !profile && !cross    ? "no-profile"
                : !model.inlineBudget ? "growth-budget"
                                      : "no-hot-site";
     logResult(*f, name, r, times);

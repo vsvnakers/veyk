@@ -13,7 +13,7 @@ using V = llvm::json::Value;
 void require(bool ok) {
   if (!ok)
     throw std::runtime_error(
-        "expected a signed 8x8+16 MAC with a short or bool return");
+        "unsupported signed arithmetic expression or signature");
 }
 
 bool ref(const Expr *e, const ValueDecl *target) {
@@ -98,10 +98,82 @@ llvm::json::Object extract(const FunctionDecl &fn, ASTContext &ctx) {
                             {"return", flag ? "bool" : "short"},
                             {"expr", result(e, z, ctx)}};
 }
+// Serialize a topologically ordered DAG. Keep the C++ promotion width
+// explicit and reject conversions other than the final short cast.
+llvm::json::Object arithmetic(const FunctionDecl &fn, ASTContext &ctx) {
+  require(fn.isExternC() && !fn.isVariadic() && fn.getNumParams() &&
+          fn.getNumParams() <= 8 && ctx.getTypeSize(ctx.IntTy) == 32 &&
+          ctx.getTypeSize(ctx.ShortTy) == 16 &&
+          ctx.getTypeSize(ctx.SignedCharTy) == 8 &&
+          ctx.hasSameType(fn.getReturnType(), ctx.ShortTy));
+  llvm::DenseMap<const ValueDecl *, int> ids;
+  A inputs, nodes;
+  for (auto *p : fn.parameters()) {
+    require(ctx.hasSameType(p->getType(), ctx.SignedCharTy) ||
+            ctx.hasSameType(p->getType(), ctx.ShortTy));
+    ids[p] = inputs.size();
+    inputs.emplace_back(static_cast<int>(ctx.getTypeSize(p->getType())));
+  }
+  auto add = [&](A node) {
+    require(nodes.size() < 128);
+    int id = inputs.size() + nodes.size();
+    nodes.emplace_back(std::move(node));
+    return id;
+  };
+  auto visit = [&](auto &self, const Expr *e) -> int {
+    e = e->IgnoreParens();
+    if (auto *i = dyn_cast<ImplicitCastExpr>(e)) {
+      require(i->getCastKind() == CK_LValueToRValue ||
+              (i->getCastKind() == CK_IntegralCast &&
+               ctx.hasSameType(e->getType(), ctx.IntTy)));
+      return self(self, i->getSubExpr());
+    }
+    if (auto *r = dyn_cast<DeclRefExpr>(e)) {
+      require(ids.count(r->getDecl()));
+      return ids.lookup(r->getDecl());
+    }
+    require(ctx.hasSameType(e->getType(), ctx.IntTy));
+    if (auto *lit = dyn_cast<IntegerLiteral>(e))
+      return add(A{"const", static_cast<int>(lit->getValue().getZExtValue())});
+    if (auto *u = dyn_cast<UnaryOperator>(e)) {
+      require(u->getOpcode() == UO_Minus);
+      int zero = add(A{"const", 0});
+      return add(A{"-", zero, self(self, u->getSubExpr())});
+    }
+    auto *b = dyn_cast<BinaryOperator>(e);
+    require(b && (b->getOpcode() == BO_Mul || b->getOpcode() == BO_Add ||
+                  b->getOpcode() == BO_Sub));
+    int left = self(self, b->getLHS());
+    int right = self(self, b->getRHS());
+    return add(A{b->getOpcodeStr().str(), left, right});
+  };
+  auto *body = dyn_cast<CompoundStmt>(fn.getBody());
+  require(body && !body->body_empty());
+  for (auto *s : body->body()) {
+    if (s == body->body_back())
+      break;
+    auto *ds = dyn_cast<DeclStmt>(s);
+    require(ds && ds->isSingleDecl());
+    auto *v = dyn_cast<VarDecl>(ds->getSingleDecl());
+    require(v && v->hasLocalStorage() && !v->hasAttrs() && v->hasInit() &&
+            ctx.hasSameType(v->getType(), ctx.IntTy.withConst()));
+    int id = visit(visit, v->getInit());
+    ids[v] = id;
+  }
+  auto *ret = dyn_cast<ReturnStmt>(body->body_back());
+  require(ret && ret->getRetValue());
+  auto *cast = dyn_cast<CXXStaticCastExpr>(ret->getRetValue()->IgnoreParens());
+  require(cast && ctx.hasSameType(cast->getType(), ctx.ShortTy));
+  int out = visit(visit, cast->getSubExprAsWritten());
+  return llvm::json::Object{{"name", fn.getNameAsString()},
+                            {"inputs", std::move(inputs)},
+                            {"nodes", std::move(nodes)},
+                            {"result", out}};
+}
 } // namespace
 
-llvm::json::Object parseSigned(const std::string &path,
-                               const std::string &top) {
+llvm::json::Object parseSigned(const std::string &path, const std::string &top,
+                               bool graph) {
   auto file = llvm::MemoryBuffer::getFile(path);
   require(bool(file));
   auto ast = tooling::buildASTFromCodeWithArgs(
@@ -116,7 +188,7 @@ llvm::json::Object parseSigned(const std::string &path,
             f && f->isThisDeclarationADefinition() &&
             f->getNameAsString() == top &&
             ctx.getSourceManager().isWrittenInMainFile(f->getLocation()))
-          return extract(*f, ctx);
+          return graph ? arithmetic(*f, ctx) : extract(*f, ctx);
   throw std::runtime_error("missing signed top");
 }
 } // namespace veyk

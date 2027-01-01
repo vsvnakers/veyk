@@ -66,8 +66,11 @@ int main(int argc, char **argv) {
   try {
     if (argc < 3 || argc > 5)
       throw std::runtime_error("expected ir FILE or cpp FILE TOP [eval|tree]");
-    if (argc == 4 && std::string(argv[1]) == "signed") {
-      llvm::outs() << llvm::json::Value(veyk::parseSigned(argv[2], argv[3])) << "\n";
+    if (argc == 4 &&
+        (std::string(argv[1]) == "signed" || std::string(argv[1]) == "dag")) {
+      llvm::outs() << llvm::json::Value(veyk::parseSigned(
+                          argv[2], argv[3], std::string(argv[1]) == "dag"))
+                   << "\n";
       return 0;
     }
     const bool ir = std::string(argv[1]) == "ir";

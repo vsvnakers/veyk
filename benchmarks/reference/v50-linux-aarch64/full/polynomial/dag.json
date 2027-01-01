@@ -1,0 +1,13 @@
+{
+  "result": "PROVED",
+  "sha256": {
+    "source.cpp": "4595cc8f0435e583992d9dfbde0f8613d03fcde8bbb9839be31ce5757072bfc5",
+    "kernel.json": "bf9153769d945746e1bbb87a4b6e79c7c4274e4293543323cafdb6ed046196db",
+    "kernel.x": "2289ee4ed3329a454d83b3fa3dc04e7c158a2830d14ac93c5bc4bb3f7dae2133",
+    "raw.ir": "9bb2eafbe963f379228f5fed7c42da34cec7213b53302a1fcac85194507ea4e7",
+    "opt.ir": "2893ba4784e0ec1075a5466e1353bd487ccb4f4ca5931cbba32a417061d7fa89",
+    "kernel.v": "319adbd04e08b2be2e3ec4a7581c356f588074a36aaa23694ce4653c518dce5f",
+    "Dag.lean": "ea196981f3c2f90d26e0949debff4325f1f78138ce3242f9573630d198665caf",
+    "check.v": "d106a2e607f90861d62c684b86c5d30090d7c605c6224d65878058f9e440b069"
+  }
+}

@@ -1,5 +1,9 @@
 # Compiler benchmarks and correctness checks
 
+## V5.0, F10 and H4.0
+
+The [archive](reference/v50-linux-aarch64/README.md) includes cross-module training counts, two client shapes, eight signed graph certificates, 20 inductive pipeline proofs and three physical implementations. Use `python3 -B benchmarks/v50/replay.py` for an offline audit. See the [protocol](v50/README.md) and [Docker commands](../docker/README.md).
+
 ## V4.9, F9 and H3.5
 
 The [archive](reference/v49-linux-aarch64/README.md) includes exact direct call counts, independent timing sets, six C++ to XLS proofs, eight gate traces and 72 physical reports. Use `python3 -B benchmarks/v49/replay.py` for an offline audit. See the [input provenance](v49/README.md) and [Docker instructions](../docker/README.md).

@@ -1,0 +1,162 @@
+[
+  {
+    "name": "p0000",
+    "bits": 50,
+    "peak": 21,
+    "latency": 2,
+    "status": "PROVED",
+    "proof": "c0879786a1069785db0835cce31e063824f18dadb6b28d0451675f725d01cbf6"
+  },
+  {
+    "name": "p0001",
+    "bits": 50,
+    "peak": 21,
+    "latency": 2,
+    "status": "PROVED",
+    "proof": "1b41d2690c13d9aacfb84891e769d533dd924a69689a186940311ac19627a273"
+  },
+  {
+    "name": "p0002",
+    "bits": 77,
+    "peak": 16,
+    "latency": 3,
+    "status": "PROVED",
+    "proof": "aa5b694268ccafda4e4af43e75d8d16bbbf4ae77db1276c113ff21b716d0bb37"
+  },
+  {
+    "name": "p0003",
+    "bits": 77,
+    "peak": 16,
+    "latency": 3,
+    "status": "PROVED",
+    "proof": "4e2c25cbb521367ceaf164650a6cbf3136283d77a1c2c3927006b101fb1d04c8"
+  },
+  {
+    "name": "p0004",
+    "bits": 78,
+    "peak": 17,
+    "latency": 3,
+    "status": "PROVED",
+    "proof": "1604283a5dfaf34740371ad157729657cc8b4eefd3667af5610cd8d746d71615"
+  },
+  {
+    "name": "p0005",
+    "bits": 78,
+    "peak": 17,
+    "latency": 3,
+    "status": "PROVED",
+    "proof": "ce291bcc32d585f4051a1126bb214d577f3bcfcab063c1984e34c8d0a1c00c89"
+  },
+  {
+    "name": "p0006",
+    "bits": 105,
+    "peak": 12,
+    "latency": 4,
+    "status": "PROVED",
+    "proof": "d2eba6431eb1d7c778f02010c5ad23ab0416bafcc8da17d239684cf6e0df7cb7"
+  },
+  {
+    "name": "p0007",
+    "bits": 105,
+    "peak": 12,
+    "latency": 4,
+    "status": "PROVED",
+    "proof": "98754928328fb91e1b8cabeb6a5b7c89492e6bc7381fc15893f17d064f3f05cf"
+  },
+  {
+    "name": "p0008",
+    "bits": 84,
+    "peak": 16,
+    "latency": 3,
+    "status": "PROVED",
+    "proof": "ba598d3fe0f3c1c65ed95b460e93fdd040f60a73881e4d580202684b0c45f4a1"
+  },
+  {
+    "name": "p0009",
+    "bits": 84,
+    "peak": 16,
+    "latency": 3,
+    "status": "PROVED",
+    "proof": "6afc02c1b25b4ccf9e320e16071711a4145b787fd37e224c5e7a179dcec56f58"
+  },
+  {
+    "name": "p0010",
+    "bits": 111,
+    "peak": 16,
+    "latency": 4,
+    "status": "PROVED",
+    "proof": "f94bcaf74fadb62186ba297a41556b12fa887989b1de031b375c9d9291ffe126"
+  },
+  {
+    "name": "p0011",
+    "bits": 111,
+    "peak": 16,
+    "latency": 4,
+    "status": "PROVED",
+    "proof": "1b11fae030faab27330eecec949749043745a58b978cd34d450d5fadde3d46f8"
+  },
+  {
+    "name": "p0012",
+    "bits": 76,
+    "peak": 17,
+    "latency": 3,
+    "status": "PROVED",
+    "proof": "42260a3b15648d006688b30e9a124801a2b57fe24e78961d95140d4c17090e56"
+  },
+  {
+    "name": "p0013",
+    "bits": 76,
+    "peak": 17,
+    "latency": 3,
+    "status": "PROVED",
+    "proof": "67c8c45b7968088c71b290dbea3cf7279ec27bd4ee913ef3feeed64eaacfa4cc"
+  },
+  {
+    "name": "p0014",
+    "bits": 103,
+    "peak": 12,
+    "latency": 4,
+    "status": "PROVED",
+    "proof": "dade6e96b18859dce4ef1ff5bddcf9a122f0f8c77cee4b84e1b11dddf895d6da"
+  },
+  {
+    "name": "p0015",
+    "bits": 103,
+    "peak": 12,
+    "latency": 4,
+    "status": "PROVED",
+    "proof": "b514fc5b1bff8c7ff2882adcc3b7f529d4a46a197b999cdea92c73121bba5294"
+  },
+  {
+    "name": "p0016",
+    "bits": 104,
+    "peak": 17,
+    "latency": 4,
+    "status": "PROVED",
+    "proof": "79aa8f5d917c5d24050f39f5185ecdc2aff4287ea3f4771b8f5b5cf4b4025ce8"
+  },
+  {
+    "name": "p0017",
+    "bits": 104,
+    "peak": 17,
+    "latency": 4,
+    "status": "PROVED",
+    "proof": "ac096ae211d52eff97a1c3b3dfa160bc248d233e0f0f8d4186beff7c65be49c0"
+  },
+  {
+    "name": "p0018",
+    "bits": 110,
+    "peak": 12,
+    "latency": 4,
+    "status": "PROVED",
+    "proof": "451ab91a34f899e740f0d05d93bb66263c6532c73510dcc3a10320dbe2fac193"
+  },
+  {
+    "name": "p0019",
+    "bits": 110,
+    "peak": 12,
+    "latency": 4,
+    "status": "PROVED",
+    "proof": "19630eb27ffb9c5cb38f161931090e3a635a236578e2c6dface0d2fe3c53516b"
+  }
+]

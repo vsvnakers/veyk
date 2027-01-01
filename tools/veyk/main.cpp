@@ -7,6 +7,7 @@
 namespace {
 
 constexpr std::string_view help = R"(Usage: veyk [options] file...
+       veyk cross A.bc B.bc [--edge-record=on | --edge-profile=FILE] --out=DIR
        veyk verify INPUT.ll --pass=algebra --out=DIR   (optional lab)
        veyk hls INPUT.cpp --top=NAME --out=DIR        (optional lab)
        veyk doctor | --version | --help
@@ -112,7 +113,7 @@ int doctor(std::string_view self) {
 int main(int argc, char **argv) {
   try {
     std::vector<std::string_view> args(argv + 1, argv + argc);
-    if (!args.empty() && (args.front() == "verify" || args.front() == "hls")) {
+    if (!args.empty() && (args.front() == "cross" || args.front() == "verify" || args.front() == "hls")) {
 #ifdef VEYK_LAB
       auto script = veyk::driverDirectory(argv[0]) / "veyk-lab.py";
       veyk::Command cmd{veyk::resolveTool("VEYK_PYTHON", "python3", argv[0]),

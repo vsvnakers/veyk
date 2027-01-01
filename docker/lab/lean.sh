@@ -17,6 +17,13 @@ echo "$sum  $archive" | shasum -a 256 -c -
 dir=$(mktemp -d "$PWD/build/lab/lean-XXXXXXXX")
 trap 'rm -rf "$dir"' EXIT
 mkdir "$dir/lean"
+if [ "$#" = 1 ] && [ "$1" = dag ]; then
+  zstd -dc "$archive" | tar xf - --strip-components=1 -C "$dir/lean" \
+    "$name/bin/cadical" "$name/lib/lean/Std"
+  docker build --network none -t veyk-graph:50 -f docker/lab/dag.Dockerfile "$dir"
+  exit
+fi
+test "$#" = 0
 zstd -dc "$archive" | tar xf - --strip-components=1 -C "$dir/lean" \
   "$name/LICENSE" "$name/LICENSES" "$name/bin/lean" "$name/lib/lean/Init" \
   "$name/lib/lean/Init.olean" "$name/lib/lean/libleanshared.so" "$name/lib/lean/libleanshared_1.so" "$name/lib/lean/libInit_shared.so"

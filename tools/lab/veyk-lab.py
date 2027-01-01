@@ -370,7 +370,79 @@ def signed_dslx(k, narrow):
     return f"pub fn {name}(v0: s8, v1: s8, v2: s16) -> {result} {{ {body} }}\n"
 
 
+def cross(args, out, report):
+    if len(args.modules) < 2 or len(set(p.resolve() for p in args.modules)) != len(args.modules):
+        raise ValueError("expected distinct LLVM modules")
+    plugin = BIN / "VeykPasses.so"
+    if not plugin.exists():
+        plugin = BIN.parent / "lib/veyk/VeykPasses.so"
+    opt = ["opt-18", "-load-pass-plugin", plugin, "-verify-each"]
+    env = {k: v for k, v in os.environ.items() if not k.startswith("VEYK_")}
+    policies = [p for p in ("edge-inline", "edge-layout") if getattr(args, p.replace("-", "_")) == "on"]
+    if bool(args.edge_profile) != bool(policies) or (policies and args.edge_record == "on"):
+        raise ValueError("use a profile only with cross-module consumers")
+    units = []
+    for i, path in enumerate(args.modules):
+        name = f"unit{i}.bc"
+        run(*opt, "-passes=veyk-origin", path.resolve(), "-o", name, cwd=out,
+            env={**env, "VEYK_UNIT": str(i)})
+        units.append(name)
+    run("llvm-link-18", *units, "-o", "linked.bc", cwd=out, env=env)
+    if args.edge_cost == "on":
+        if "edge-inline" not in policies:
+            raise ValueError("edge cost needs cross-module inlining")
+        policies.append("edge-cost")
+    if args.edge_record == "on":
+        policies.append("edge-record")
+    if args.edge_profile:
+        env["VEYK_EDGE_PROFILE"] = str(args.edge_profile.resolve())
+    if policies:
+        env.update(VEYK_PIPELINE=",".join(["cross", *policies]), VEYK_REPORT="1")
+        run(*opt, "-passes=veyk-cross", "linked.bc", "-o", "result.bc", cwd=out,
+            env=env, log="passes.log")
+    else:
+        shutil.copyfile(out / "linked.bc", out / "result.bc")
+    run("clang-18", "-O2", "-Xclang", "-disable-llvm-passes", "-c", "result.bc",
+        "-o", "result.o", cwd=out, env=env)
+    report.update(units=len(units), policies=policies)
+    return "GENERATED"
+
+
+def signed_graph(k, narrow):
+    widths = list(k["inputs"])
+    bounds = [(-(1 << (w-1)), (1 << (w-1))-1) for w in widths]
+    args = ", ".join(f"v{i}: s{w}" for i, w in enumerate(widths))
+    lines = [f"pub fn {k['name']}({args}) -> s16 {{"]
+    for node in k["nodes"]:
+        op = node[0]
+        if op == "const":
+            lo = hi = node[1]
+        else:
+            a, b = node[1:]
+            values = [{"+": u+v, "-": u-v, "*": u*v}[op] for u in bounds[a] for v in bounds[b]]
+            lo, hi = min(values), max(values)
+        if lo < -(1 << 31) or hi >= 1 << 31:
+            raise ValueError("possible signed int overflow")
+        bits = next(w for w in range(2, 33) if -(1 << (w-1)) <= lo and hi < 1 << (w-1)) if narrow else 32
+        rhs = f"s{bits}:{lo}" if op == "const" else f"(v{a} as s{bits}) {op} (v{b} as s{bits})"
+        lines.append(f"  let v{len(widths)} = {rhs};")
+        widths.append(bits)
+        bounds.append((lo, hi))
+    k.update(bounds=bounds, widths=widths)
+    return "\n".join([*lines, f"  v{k['result']} as s16", "}", ""])
+
+
 def hls(args, out, report):
+    if args.signed_graph:
+        if args.tree or args.stages or args.signed_mac:
+            raise ValueError("choose only signed graph lowering")
+        k = json.loads(run(MODEL, "dag", args.source.resolve(), args.top, cwd=out))
+        (out / "kernel.x").write_text(signed_graph(k, args.narrow))
+        write(out / "kernel.json", k)
+        report.update(top=k["name"], narrow=args.narrow, scope="signed arithmetic DAG")
+        if args.emit == "verilog":
+            xls(out, stages=0)
+        return "GENERATED"
     if args.signed_mac:
         if args.tree or args.stages:
             raise ValueError("signed MAC expects a combinational kernel")
@@ -408,6 +480,12 @@ def hls(args, out, report):
 def main():
     parser = argparse.ArgumentParser()
     subs = parser.add_subparsers(dest="action", required=True)
+    c = subs.add_parser("cross")
+    c.add_argument("modules", nargs="+", type=Path)
+    c.add_argument("--out", required=True, type=Path)
+    c.add_argument("--edge-profile", type=Path)
+    for flag in ("record", "inline", "layout", "cost"):
+        c.add_argument("--edge-" + flag, choices=["on", "off"], default="off")
     v = subs.add_parser("verify")
     group = v.add_mutually_exclusive_group(required=True)
     group.add_argument("--against", type=Path)
@@ -415,6 +493,7 @@ def main():
     h = subs.add_parser("hls")
     h.add_argument("--top", required=True)
     h.add_argument("--emit", choices=["dslx", "verilog"], default="verilog")
+    h.add_argument("--signed-graph", action="store_true")
     h.add_argument("--signed-mac", action="store_true")
     h.add_argument("--tree", action="store_true")
     h.add_argument("--stages", type=int, choices=range(7), default=0)
@@ -429,7 +508,7 @@ def main():
     out.mkdir(parents=True)
     report = {"action": args.action, "status": "UNKNOWN"}
     try:
-        report["status"] = (verify if args.action == "verify" else hls)(args, out, report)
+        report["status"] = {"verify": verify, "hls": hls, "cross": cross}[args.action](args, out, report)
     except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
         print(str(exc), file=sys.stderr)
     write(out / "report.json", report)

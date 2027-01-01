@@ -55,6 +55,8 @@ def parse(text, signed=False, predicates=False):
             ext = re.fullmatch(r"([\w.]+), new_bit_count=(\d+)", item[5])
             require(ext and int(ext[2]) == w and widths[ext[1]] <= w, "bad extension")
             parts = [ext[1]]
+        elif signed and op == "sub":
+            require(len(parts) == 2 and widths[parts[0]] == widths[parts[1]] == w, "bad subtraction")
         elif signed and op == "smul":
             require(len(parts) == 2 and all(p in widths for p in parts), "bad signed product")
         elif op == "bit_slice":

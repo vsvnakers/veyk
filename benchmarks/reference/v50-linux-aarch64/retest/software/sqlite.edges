@@ -1,0 +1,11 @@
+VEYKE1 6247025BC1BC8522D9A18AC6E3205D18FAB47586C62C0BE5B9C1E6A6D55BF710
+main	sqlite3_open	0	1
+main	sqlite3_exec	1	1
+main	sqlite3_prepare_v2	2	1
+main	sqlite3_bind_int	3	64
+main	sqlite3_bind_int	4	64
+main	sqlite3_step	5	64
+main	sqlite3_column_int	6	64
+main	sqlite3_reset	7	64
+main	sqlite3_finalize	8	1
+main	sqlite3_close	9	1

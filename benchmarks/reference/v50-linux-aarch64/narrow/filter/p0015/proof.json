@@ -1,0 +1,14 @@
+{
+  "result": "PROVED",
+  "method": "induction after synchronous reset",
+  "obligations": 33,
+  "sha256": {
+    "../kernel.v": "0c4fb2629861782adc6e8747edff2f15669c8fb437b66d2ad49366671ea7924b",
+    "pipe.v": "2210217d62a1746221029c5c56e6514c75e54873da841e20a729a2b9ad299ee4",
+    "monitor.vh": "2afd141c4daa2e306434e098ff96502383c10ea6f7c262c7667bf4232e04501e",
+    "plan.json": "745c543202ee370b5bd1234a23864249b37823286ed20c4aaf08a49a19302a08",
+    "actual.smt2": "a026317d5b95176848fc4c90484a1a1f5ce6690ef17275ce8e756b8bcc03b450",
+    "base.smt2": "08f25b3961cf6b0c5a92d2f867906a4a4b5481c94f82641f2a66174b0aa48bc8",
+    "step.smt2": "9827ad836140b93ce3b567435f929e3cc3b8fa2aa6b43422f925172122f5c61d"
+  }
+}

@@ -1,6 +1,6 @@
 # Veyk
 
-Veyk is an independent C++20 compiler project for native C/C++ and bare-metal RV64IMC. **V4.9 provides 24 opt-in LLVM 18 transformations** covering scalar simplification, SSA, memory accesses, loop restructuring and interprocedural optimization. Native builds can use instrumentation PGO and ThinLTO. Clang handles the frontend and LLVM provides the standard pipeline and code generation. The default driver keeps all Veyk passes off.
+Veyk is an independent C++20 compiler project for native C/C++ and bare-metal RV64IMC. **V5.0 includes a cross-module optimizer and 24 opt-in LLVM 18 passes** covering scalar simplification, SSA, memory accesses, loop restructuring and interprocedural optimization. Native builds can use instrumentation PGO and ThinLTO. Clang handles the frontend and LLVM provides the standard pipeline and code generation. The default driver keeps all Veyk passes off.
 
 ## Verify a rewrite or generate a hardware kernel
 
@@ -16,6 +16,12 @@ veyk hls examples/hls/dot8.cpp --top=dot8 --tree --stages=2 --out=stream
 ~~~
 
 The [V4.3 reference run](benchmarks/reference/v43-linux-aarch64/README.md) includes a rejected rewrite, a width proof, generated RTL and tests across five representations. Each check has a specific scope. The project does not claim a verified compiler or end-to-end proof.
+
+## Prove and schedule a signed C++ graph
+
+The [F10 and H4 guide](docs/v5.0.md) covers signed additions, subtractions, products and shared subexpressions. The compiler bounds each intermediate before narrowing. Lean checks the ranges and compares C++ arithmetic with both XLS IRs. A separate SAT check validates generated Verilog. The scheduler explores cuts and register enables, verifies stallable RTL and selects under post-route constraints.
+
+See [four C++ examples](examples/hls/graphs.cpp), the [proofs and physical results](benchmarks/reference/v50-linux-aarch64/README.md) and [Docker commands](docker/README.md).
 
 ## Verify signed arithmetic and compare physical designs
 
@@ -37,7 +43,11 @@ The [V4.6 graph lab](docs/v4.6.md) reads combinational XLS Verilog through Yosys
 
 The [F5 and H3.1 experiment](docs/v4.5.md) reads an extracted OpenROAD path, inserts a register bank at a supported XLS arithmetic boundary and checks data alignment with Lean 4. A new route can trigger a second attempt with a separate data enable. The flow keeps the original RTL if no candidate improves routed setup slack within the hold, routing, area and latency limits. See the [measurements and replay instructions](benchmarks/reference/v45-linux-aarch64/README.md) for the single-corner results and proof scope.
 
-## Try the V4.9 optimizer
+## Try the V5.0 optimizer
+
+A lab-enabled build supports `veyk cross library.bc client.bc --out=linked`. Mark each LLVM 18 module before linking to distinguish direct calls across translation units. Record those calls with `--edge-record=on`, then use `--edge-profile=FILE` and choose inlining, an optional cost filter or layout. [Training and measurement](benchmarks/v50/README.md) use separate inputs and matched controls. All new policies default to off.
+
+## Single-module policies
 
 With a native instrumentation PGO build, use `--edge-record=on` to collect exact direct call-site counts. Supply `--edge-profile=FILE` and independently enable `--edge-inline=on` or `--edge-layout=on`. See the [training runtime](benchmarks/v49/README.md) and [measurement limits](benchmarks/reference/v49-linux-aarch64/README.md).
 

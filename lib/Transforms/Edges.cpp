@@ -20,9 +20,24 @@ bool fail(Module &m, StringRef msg) {
 }
 } // namespace
 
+bool markOrigin(Module &m, ModuleAnalysisManager &) {
+  auto id = setting("VEYK_UNIT");
+  if (id.empty())
+    return fail(m, "missing unit id");
+  for (auto &f : m) {
+    if (f.isDeclaration())
+      continue;
+    f.addFnAttr("veyk.unit", id);
+    for (auto &i : instructions(f))
+      i.setMetadata("veyk.calls", nullptr);
+  }
+  return true;
+}
+
 // Profile the same post-IPO IR that will consume the counts. Distinguish two
 // calls to the same helper even when they have no source location.
 bool edgeProfile(Module &m, ModuleAnalysisManager &) {
+  const bool cross = setting("VEYK_PIPELINE").contains("cross");
   SmallVector<Edge> edges;
   std::string ir;
   raw_string_ostream stream(ir);
@@ -38,6 +53,12 @@ bool edgeProfile(Module &m, ModuleAnalysisManager &) {
       if (!g || g->isDeclaration() || call->isMustTailCall() ||
           call->hasOperandBundles() || f.hasFnAttribute(Attribute::Naked))
         continue;
+      if (cross) {
+        if (!f.hasFnAttribute("veyk.unit") || !g->hasFnAttribute("veyk.unit"))
+          return fail(m, "missing origin");
+        if (f.getFnAttribute("veyk.unit") == g->getFnAttribute("veyk.unit"))
+          continue;
+      }
       auto label =
           (f.getName() + "\t" + g->getName() + "\t" + Twine(ordinal++) + "\t")
               .str();
@@ -129,7 +150,8 @@ bool edgeLayout(Module &m, ModuleAnalysisManager &) {
           mdconst::extract<ConstantInt>(md->getOperand(0))->getZExtValue();
       auto id =
           mdconst::extract<ConstantInt>(md->getOperand(1))->getZExtValue();
-      if (!seen.insert(id).second || count < 1024)
+      if (!seen.insert(id).second ||
+          count < (setting("VEYK_PIPELINE").contains("cross") ? 32u : 1024u))
         continue;
       weights[&f][g] = SaturatingAdd(weights[&f][g], count);
       total[&f] = SaturatingAdd(total[&f], count);

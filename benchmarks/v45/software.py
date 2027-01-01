@@ -35,31 +35,15 @@ if v48:
 
 
 if v49:
+    sys.path.insert(0, str(ROOT / "v49"))
+    from train import train_edges
     variants = ["clang", "base", "edges", "layout", "both"]
     policies = ("--edge-inline=", "--edge-layout=")
     metrics = [("edge-inline", "changed"), ("edge-layout", "changed")]
 
 
-def train_edges(name, veyk, clang, flags, profile, source, work, client):
-    from library import train_reference
-    data = (projects.HERE / client).read_text()
-    if name == "fmt":
-        data = data.replace("100000", "25000").replace("2654435761u", "2246822519u")
-    else:
-        data = (data.replace("x<10000", "x<4096").replace("n < 256", "n < 64")
-                .replace("n * 211", "n * 503").replace("start + 4096", "start + 1024"))
-    (work / client).write_text(data)
-    run(clang, *flags, "-c", work / client, "-o", work / "trainer.o")
-    run("clang-18", "-O2", "-c", ROOT / "v49/edges.c", "-o", work / "edges.o")
-    run(veyk, "--passes=hotinline,hotlayout", "--inline-revisit=on", "--edge-record=on",
-        *flags, "-fprofile-instr-use=" + str(profile), "-c", source, "-o", work / "lib.o")
-    run(clang, work / "lib.o", work / "trainer.o", work / "edges.o", "-lm", "-o", work / "train")
-    path = output / (name + ".edges")
-    for f in (path, work / "verify.edges"):
-        p = run("env", "VEYK_EDGE_OUT=" + str(f), work / "train")
-        if p.stdout.strip() != train_reference(name) or digest(f) != digest(path):
-            raise ValueError("edge training mismatch")
-    return path
+if sys.argv[-1] == "--v50":
+    variants = ["separate", "base", "edges", "layout", "both"]
 
 
 def build():
@@ -85,7 +69,7 @@ def build():
         target = output / "bin" / name
         target.mkdir(parents=True)
         if v49:
-            edges = train_edges(name, veyk, clang, flags, profile, lib / source, work, client)
+            edges = train_edges(name, veyk, clang, flags, profile, lib / source, work, client, output)
         for v in variants:
             cc = [clang] if v == "clang" else [veyk, "--passes=hotinline,hotlayout", "--opt-report",
                   policies[0] + ("on" if v in (variants[2], "both") else "off"),
