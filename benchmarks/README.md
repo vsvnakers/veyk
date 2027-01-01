@@ -1,5 +1,9 @@
 # Compiler benchmarks and correctness checks
 
+## V4.7 dispatch policies, Lean certificates and joint routing
+
+[The V4.7 archive](reference/v47-linux-aarch64/README.md) includes six standalone Lean theorems, extracted critical paths, alternative schedules, same-depth controls and two sets of paired SQLite and fmt results. Run `python3 -B benchmarks/v47/replay.py` to reconstruct the decisions. The shared V4.5 driver uses these policies with `--v47`.
+
 ## V4.6 arithmetic pipelines and hot code
 
 The [V4.6 archive](reference/v46-linux-aarch64/README.md) contains arithmetic graphs, schedules, pipeline RTL, induction queries, failing mutations, physical results and two sets of three software measurement runs. Use [the graph and software workflows](../docker/README.md) to rerun them. The shared V4.5 measurement driver selects the new policy pair only with `--v46`.

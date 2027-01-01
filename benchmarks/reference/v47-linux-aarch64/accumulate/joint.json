@@ -1,0 +1,412 @@
+{
+  "control": true,
+  "seed": "s2",
+  "report": "ff2b0a0d6191b0456565ecb840b34dc19a53d36d5d10547c8b5cf104b3c4778e",
+  "guard": 0.2,
+  "count": 32,
+  "latency": 4,
+  "alternate": true,
+  "traces": [
+    {
+      "start": "v0_s0[2]",
+      "end": "n2_s1[31]",
+      "slack": 0.0321,
+      "nodes": [
+        "n0",
+        "n5",
+        "n1",
+        "n6",
+        "n2"
+      ],
+      "deficit": 1679
+    },
+    {
+      "start": "v0_s0[3]",
+      "end": "n2_s1[29]",
+      "slack": 0.0453,
+      "nodes": [
+        "n0",
+        "n5",
+        "n1",
+        "n6",
+        "n2"
+      ],
+      "deficit": 1547
+    },
+    {
+      "start": "v0_s0[3]",
+      "end": "n2_s1[30]",
+      "slack": 0.0797,
+      "nodes": [
+        "n0",
+        "n5",
+        "n1",
+        "n6",
+        "n2"
+      ],
+      "deficit": 1203
+    },
+    {
+      "start": "v0_s0[2]",
+      "end": "n2_s1[28]",
+      "slack": 0.0838,
+      "nodes": [
+        "n0",
+        "n5",
+        "n1",
+        "n6",
+        "n2"
+      ],
+      "deficit": 1162
+    },
+    {
+      "start": "v0_s0[3]",
+      "end": "n2_s1[27]",
+      "slack": 0.1022,
+      "nodes": [
+        "n0",
+        "n5",
+        "n1",
+        "n6",
+        "n2"
+      ],
+      "deficit": 978
+    },
+    {
+      "start": "v0_s0[3]",
+      "end": "n2_s1[26]",
+      "slack": 0.1534,
+      "nodes": [
+        "n0",
+        "n5",
+        "n1",
+        "n6",
+        "n2"
+      ],
+      "deficit": 466
+    },
+    {
+      "start": "n2_s1[5]",
+      "end": "out[30]",
+      "slack": 0.1795,
+      "nodes": [
+        "n7",
+        "n3",
+        "n8",
+        "n4",
+        "n9"
+      ],
+      "deficit": 205
+    },
+    {
+      "start": "n2_s1[5]",
+      "end": "out[31]",
+      "slack": 0.1803,
+      "nodes": [
+        "n7",
+        "n3",
+        "n8",
+        "n4",
+        "n9"
+      ],
+      "deficit": 197
+    },
+    {
+      "start": "v0_s0[3]",
+      "end": "n2_s1[25]",
+      "slack": 0.189,
+      "nodes": [
+        "n0",
+        "n5",
+        "n1",
+        "n6",
+        "n2"
+      ],
+      "deficit": 110
+    },
+    {
+      "start": "v0_s0[3]",
+      "end": "n2_s1[24]",
+      "slack": 0.2086,
+      "nodes": [
+        "n0",
+        "n5",
+        "n1",
+        "n6",
+        "n2"
+      ],
+      "deficit": 0
+    },
+    {
+      "start": "n2_s1[5]",
+      "end": "out[29]",
+      "slack": 0.2241,
+      "nodes": [
+        "n7",
+        "n3",
+        "n8",
+        "n4",
+        "n9"
+      ],
+      "deficit": 0
+    },
+    {
+      "start": "n2_s1[5]",
+      "end": "out[28]",
+      "slack": 0.231,
+      "nodes": [
+        "n7",
+        "n3",
+        "n8",
+        "n4",
+        "n9"
+      ],
+      "deficit": 0
+    },
+    {
+      "start": "v0_s0[3]",
+      "end": "n2_s1[23]",
+      "slack": 0.2426,
+      "nodes": [
+        "n0",
+        "n5",
+        "n1",
+        "n6",
+        "n2"
+      ],
+      "deficit": 0
+    },
+    {
+      "start": "n2_s1[5]",
+      "end": "out[27]",
+      "slack": 0.2513,
+      "nodes": [
+        "n7",
+        "n3",
+        "n8",
+        "n4",
+        "n9"
+      ],
+      "deficit": 0
+    },
+    {
+      "start": "v0_s0[3]",
+      "end": "n2_s1[22]",
+      "slack": 0.2537,
+      "nodes": [
+        "n0",
+        "n5",
+        "n1",
+        "n6",
+        "n2"
+      ],
+      "deficit": 0
+    },
+    {
+      "start": "rst",
+      "end": "in_ready",
+      "slack": 0.2625,
+      "nodes": [],
+      "deficit": 0
+    },
+    {
+      "start": "v0_s0[2]",
+      "end": "n2_s1[21]",
+      "slack": 0.2813,
+      "nodes": [
+        "n0",
+        "n5",
+        "n1",
+        "n6",
+        "n2"
+      ],
+      "deficit": 0
+    },
+    {
+      "start": "n2_s1[5]",
+      "end": "out[26]",
+      "slack": 0.2911,
+      "nodes": [
+        "n7",
+        "n3",
+        "n8",
+        "n4",
+        "n9"
+      ],
+      "deficit": 0
+    },
+    {
+      "start": "v0_s0[2]",
+      "end": "n1_s1[31]",
+      "slack": 0.3014,
+      "nodes": [
+        "n0",
+        "n5",
+        "n1"
+      ],
+      "deficit": 0
+    },
+    {
+      "start": "v0_s0[2]",
+      "end": "n2_s1[20]",
+      "slack": 0.31,
+      "nodes": [
+        "n0",
+        "n5",
+        "n1",
+        "n6",
+        "n2"
+      ],
+      "deficit": 0
+    },
+    {
+      "start": "rst",
+      "end": "out_valid",
+      "slack": 0.3144,
+      "nodes": [],
+      "deficit": 0
+    },
+    {
+      "start": "n2_s1[5]",
+      "end": "out[25]",
+      "slack": 0.3189,
+      "nodes": [
+        "n7",
+        "n3",
+        "n8",
+        "n4",
+        "n9"
+      ],
+      "deficit": 0
+    },
+    {
+      "start": "v0_s0[2]",
+      "end": "n1_s1[30]",
+      "slack": 0.3355,
+      "nodes": [
+        "n0",
+        "n5",
+        "n1"
+      ],
+      "deficit": 0
+    },
+    {
+      "start": "n2_s1[5]",
+      "end": "out[24]",
+      "slack": 0.3424,
+      "nodes": [
+        "n7",
+        "n3",
+        "n8",
+        "n4",
+        "n9"
+      ],
+      "deficit": 0
+    },
+    {
+      "start": "v0_s0[2]",
+      "end": "n2_s1[19]",
+      "slack": 0.3688,
+      "nodes": [
+        "n0",
+        "n5",
+        "n1",
+        "n6",
+        "n2"
+      ],
+      "deficit": 0
+    },
+    {
+      "start": "v0_s0[2]",
+      "end": "n1_s1[29]",
+      "slack": 0.3877,
+      "nodes": [
+        "n0",
+        "n5",
+        "n1"
+      ],
+      "deficit": 0
+    },
+    {
+      "start": "v0_s0[3]",
+      "end": "n2_s1[18]",
+      "slack": 0.3985,
+      "nodes": [
+        "n0",
+        "n5",
+        "n1",
+        "n6",
+        "n2"
+      ],
+      "deficit": 0
+    },
+    {
+      "start": "v0_s0[2]",
+      "end": "n1_s1[28]",
+      "slack": 0.4017,
+      "nodes": [
+        "n0",
+        "n5",
+        "n1"
+      ],
+      "deficit": 0
+    },
+    {
+      "start": "v0_s0[3]",
+      "end": "n2_s1[17]",
+      "slack": 0.4195,
+      "nodes": [
+        "n0",
+        "n5",
+        "n1",
+        "n6",
+        "n2"
+      ],
+      "deficit": 0
+    },
+    {
+      "start": "v0_s0[2]",
+      "end": "n1_s1[27]",
+      "slack": 0.4545,
+      "nodes": [
+        "n0",
+        "n5",
+        "n1"
+      ],
+      "deficit": 0
+    },
+    {
+      "start": "n2_s1[5]",
+      "end": "out[23]",
+      "slack": 0.4562,
+      "nodes": [
+        "n7",
+        "n3",
+        "n8",
+        "n4",
+        "n9"
+      ],
+      "deficit": 0
+    },
+    {
+      "start": "v0_s0[3]",
+      "end": "n2_s1[16]",
+      "slack": 0.4728,
+      "nodes": [
+        "n0",
+        "n5",
+        "n1",
+        "n6",
+        "n2"
+      ],
+      "deficit": 0
+    }
+  ],
+  "variants": [
+    "s2",
+    "j2f",
+    "j3f",
+    "j3r",
+    "s3"
+  ]
+}

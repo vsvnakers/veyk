@@ -1,0 +1,8 @@
+{
+  "raw_to_optimized": "PROVED",
+  "rtl": "GENERATED",
+  "top": "cascade",
+  "checker": "lean",
+  "ir": "6a002be71b88cc86223920959109d888b888f446ffb0ac25411f48c2f697f033",
+  "rtl_sha256": "8759660cd10b246419a8cffc2e051fd53c2e9faa9b5824fea4f068d72d5f4b0f"
+}

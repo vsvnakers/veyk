@@ -1,0 +1,9 @@
+{
+  "result": "PROVED",
+  "sha256": {
+    "raw.ir": "387d5a281aabf5ccf4c6b9a889af8a56aacead395aba27cb2c998e20191dad2d",
+    "kernel.v": "9c075c94760791c437d9f6e16583c1419f40ad5d2a3d390eb7e533275673d962",
+    "graph.json": "06434fe8bf135ce3001fffa48bea869327a791496f93a388a8e56b6b510f8772",
+    "RTL.lean": "82a05a445bc86cb7a25442553546f325eaaf76d864f5bf294df16c51050d9c01"
+  }
+}

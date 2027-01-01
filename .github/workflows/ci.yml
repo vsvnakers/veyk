@@ -108,3 +108,9 @@ jobs:
             python3 -B /src/tests/graph/check.py /out
       - name: Audit saved H3.2 route decisions and V4.6 paired measurements
         run: python3 -B benchmarks/v46/replay.py
+      - name: Check F7 multiplication certificates and replay H3.3 and V4.7
+        run: |
+          CERTIFY=lean LATENCY=4 ./docker/lab/graph.sh "$LAB" benchmarks/v46/cascade.cpp cascade
+          docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/tmp \
+            -v "$PWD:/src:ro" veyk-graph:46 python3 -B /src/tests/graph/certificates.py
+          python3 -B benchmarks/v47/replay.py

@@ -1,4 +1,4 @@
-# Reproducible Docker builds for Veyk V4.6, V3, V2 and V1
+# Reproducible Docker builds for Veyk V4.7, V3, V2 and V1
 
 [Home](../README.md) | [V4.2 guide](../docs/v4.2.md) | [V4.1 guide](../docs/v4.1.md) | [V3 guide](../docs/v3.md) | [V2 guide](../docs/v2.md) | [V1 guide](../docs/v1.md) | [Benchmark methods](../benchmarks/README.md)
 
@@ -10,6 +10,38 @@ cd veyk
 ./docker/v4.sh build
 VEYK_OFFLINE=1 VEYK_REPEAT=3 ./docker/v4.sh all
 ~~~
+
+## V4.7, F7 and H3.3
+
+Build the same images as in the V4.6 section below. Run the setup through the assignment of `lab` in Bash. Keep the repository root as the working directory. Use an unused lab output directory for each software build.
+
+~~~sh
+# Recheck both Lean statements per example and four negative tests.
+docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/tmp \
+  -v "$PWD:/src:ro" veyk-graph:46 python3 -B /src/tests/graph/certificates.py
+python3 -B benchmarks/v47/replay.py
+# Add --z3 inside the graph image to solve all archived induction queries.
+docker run --rm --network none -v "$PWD:/src:ro" veyk-graph:46 \
+  python3 -B /src/benchmarks/v47/replay.py --z3
+
+# Regenerate Lean proofs, synthesize pipelines and check the actual RTL.
+CERTIFY=lean ./docker/lab/graph.sh "$lab" examples/hls/dot8.cpp dot8
+CERTIFY=lean ./docker/lab/graph.sh "$lab" \
+  benchmarks/reference/v46-linux-aarch64/limits/xls6/cascade6.cpp cascade
+
+# Reproduce the two joint post-route runs.
+CERTIFY=lean ROUTE=1 JOINT=1 ALTERNATE=1 LATENCY=5 REPAIR_PASSES=2 \
+  ./docker/lab/graph.sh "$lab" benchmarks/v46/cascade.cpp cascade
+ROUTE=1 JOINT=1 ALTERNATE=1 LATENCY=4 REPAIR_PASSES=2 \
+  ./docker/lab/graph.sh "$lab" examples/hls/accumulate.cpp accumulate
+
+# Choose an available guest CPU. The archived measurements used CPU 8.
+CPU=0 ./docker/lab/v47.sh "$lab"
+~~~
+
+`CERTIFY=xls` uses the existing XLS checker. `CERTIFY=lean` selects the unsigned arithmetic subset and requires both Lean proofs. Unsupported forms or failed proofs stop the run. `JOINT=0` keeps the V4.6 selection flow. `JOINT=1` requires routing and a generated seed such as `SEED=s2`. It uses `PATH_COUNT=32` by default. Set it to 1 to use only the worst endpoint. `ALTERNATE=1` adds reverse cuts to the default forward search. `CONTROL=0` removes ordinary same-depth controls. Joint mode defaults to `GUARD=0.20` ns, `LATENCY=5` cycles and `GROWTH=0.30` relative to the seed area. Keep the same repair budget when comparing paths. Full routing requires the pinned ORFS image. CI replays stored physical results.
+
+The optional second argument to `v47.sh` can be `build` or `measure` to split compilation and timing. It checks hashes and output signatures and writes `v47/` and `confirm47/` under the lab output. Use an idle machine for timings. The [archive](../benchmarks/reference/v47-linux-aarch64/README.md) records tool identities, proof limits and measurement noise.
 
 ## V4.6 arithmetic graphs and profile policies
 

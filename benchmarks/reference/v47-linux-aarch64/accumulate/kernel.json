@@ -1,0 +1,258 @@
+{
+  "args": 3,
+  "name": "accumulate",
+  "nodes": [
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 4,
+      "op": "arg",
+      "required": 32,
+      "rhs": 0,
+      "upper": "4294967295",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 4,
+      "op": "arg",
+      "required": 32,
+      "rhs": 0,
+      "upper": "4294967295",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 4,
+      "op": "arg",
+      "required": 32,
+      "rhs": 0,
+      "upper": "4294967295",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 5,
+      "op": "add",
+      "required": 32,
+      "rhs": 1,
+      "upper": "4294967295",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 5,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "3",
+      "value": "3"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 5,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "3",
+      "value": "3"
+    },
+    {
+      "bits": 32,
+      "lhs": 3,
+      "line": 5,
+      "op": "lshr",
+      "required": 32,
+      "rhs": 5,
+      "upper": "536870911",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 6,
+      "line": 6,
+      "op": "xor",
+      "required": 32,
+      "rhs": 2,
+      "upper": "4294967295",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 7,
+      "line": 6,
+      "op": "add",
+      "required": 32,
+      "rhs": 0,
+      "upper": "4294967295",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 6,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "5",
+      "value": "5"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 6,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "5",
+      "value": "5"
+    },
+    {
+      "bits": 32,
+      "lhs": 8,
+      "line": 6,
+      "op": "lshr",
+      "required": 32,
+      "rhs": 10,
+      "upper": "134217727",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 11,
+      "line": 7,
+      "op": "xor",
+      "required": 32,
+      "rhs": 0,
+      "upper": "4294967295",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 12,
+      "line": 7,
+      "op": "add",
+      "required": 32,
+      "rhs": 1,
+      "upper": "4294967295",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 7,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "4",
+      "value": "4"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 7,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "4",
+      "value": "4"
+    },
+    {
+      "bits": 32,
+      "lhs": 13,
+      "line": 7,
+      "op": "lshr",
+      "required": 32,
+      "rhs": 15,
+      "upper": "268435455",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 16,
+      "line": 8,
+      "op": "xor",
+      "required": 32,
+      "rhs": 1,
+      "upper": "4294967295",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 17,
+      "line": 8,
+      "op": "add",
+      "required": 32,
+      "rhs": 2,
+      "upper": "4294967295",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 8,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "3",
+      "value": "3"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 8,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "3",
+      "value": "3"
+    },
+    {
+      "bits": 32,
+      "lhs": 18,
+      "line": 8,
+      "op": "lshr",
+      "required": 32,
+      "rhs": 20,
+      "upper": "536870911",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 21,
+      "line": 9,
+      "op": "xor",
+      "required": 29,
+      "rhs": 6,
+      "upper": "536870911",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 22,
+      "line": 9,
+      "op": "add",
+      "required": 32,
+      "rhs": 0,
+      "upper": "4294967295",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 23,
+      "line": 9,
+      "op": "xor",
+      "required": 32,
+      "rhs": 11,
+      "upper": "4294967295",
+      "value": "0"
+    }
+  ],
+  "result": 24,
+  "schema": 1
+}

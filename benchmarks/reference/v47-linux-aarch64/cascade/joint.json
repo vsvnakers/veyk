@@ -1,0 +1,325 @@
+{
+  "control": true,
+  "seed": "s2",
+  "report": "eb21c358a42fbf74b4c29d629ce18aade365779fe71587e4c6c396bf5ecd8168",
+  "guard": 0.2,
+  "count": 32,
+  "latency": 5,
+  "alternate": true,
+  "traces": [
+    {
+      "start": "n2_s1[8]",
+      "end": "out[15]",
+      "slack": 0.0618,
+      "nodes": [
+        "n3",
+        "n4",
+        "n0"
+      ],
+      "deficit": 1382
+    },
+    {
+      "start": "v0_s0[3]",
+      "end": "n2_s1[15]",
+      "slack": 0.0639,
+      "nodes": [
+        "n1",
+        "n2"
+      ],
+      "deficit": 1361
+    },
+    {
+      "start": "n2_s1[8]",
+      "end": "out[13]",
+      "slack": 0.0877,
+      "nodes": [
+        "n3",
+        "n4",
+        "n0"
+      ],
+      "deficit": 1123
+    },
+    {
+      "start": "n2_s1[8]",
+      "end": "out[14]",
+      "slack": 0.0968,
+      "nodes": [
+        "n3",
+        "n4",
+        "n0"
+      ],
+      "deficit": 1032
+    },
+    {
+      "start": "v0_s0[3]",
+      "end": "n2_s1[13]",
+      "slack": 0.1216,
+      "nodes": [
+        "n1",
+        "n2"
+      ],
+      "deficit": 784
+    },
+    {
+      "start": "v0_s0[3]",
+      "end": "n2_s1[14]",
+      "slack": 0.1268,
+      "nodes": [
+        "n1",
+        "n2"
+      ],
+      "deficit": 732
+    },
+    {
+      "start": "n2_s1[8]",
+      "end": "out[12]",
+      "slack": 0.1302,
+      "nodes": [
+        "n3",
+        "n4",
+        "n0"
+      ],
+      "deficit": 698
+    },
+    {
+      "start": "v0_s0[3]",
+      "end": "n2_s1[12]",
+      "slack": 0.1807,
+      "nodes": [
+        "n1",
+        "n2"
+      ],
+      "deficit": 193
+    },
+    {
+      "start": "n2_s1[8]",
+      "end": "out[11]",
+      "slack": 0.2048,
+      "nodes": [
+        "n3",
+        "n4",
+        "n0"
+      ],
+      "deficit": 0
+    },
+    {
+      "start": "n2_s1[8]",
+      "end": "out[10]",
+      "slack": 0.2474,
+      "nodes": [
+        "n3",
+        "n4",
+        "n0"
+      ],
+      "deficit": 0
+    },
+    {
+      "start": "v0_s0[3]",
+      "end": "n2_s1[11]",
+      "slack": 0.249,
+      "nodes": [
+        "n1",
+        "n2"
+      ],
+      "deficit": 0
+    },
+    {
+      "start": "n2_s1[8]",
+      "end": "out[9]",
+      "slack": 0.256,
+      "nodes": [
+        "n3",
+        "n4",
+        "n0"
+      ],
+      "deficit": 0
+    },
+    {
+      "start": "v0_s0[3]",
+      "end": "n2_s1[10]",
+      "slack": 0.259,
+      "nodes": [
+        "n1",
+        "n2"
+      ],
+      "deficit": 0
+    },
+    {
+      "start": "rst",
+      "end": "in_ready",
+      "slack": 0.2652,
+      "nodes": [],
+      "deficit": 0
+    },
+    {
+      "start": "n2_s1[8]",
+      "end": "out[8]",
+      "slack": 0.2933,
+      "nodes": [
+        "n3",
+        "n4",
+        "n0"
+      ],
+      "deficit": 0
+    },
+    {
+      "start": "rst",
+      "end": "out_valid",
+      "slack": 0.3183,
+      "nodes": [],
+      "deficit": 0
+    },
+    {
+      "start": "v0_s0[3]",
+      "end": "n2_s1[9]",
+      "slack": 0.3262,
+      "nodes": [
+        "n1",
+        "n2"
+      ],
+      "deficit": 0
+    },
+    {
+      "start": "v0_s0[3]",
+      "end": "n2_s1[8]",
+      "slack": 0.3346,
+      "nodes": [
+        "n1",
+        "n2"
+      ],
+      "deficit": 0
+    },
+    {
+      "start": "n2_s1[8]",
+      "end": "out[7]",
+      "slack": 0.3609,
+      "nodes": [
+        "n3",
+        "n4",
+        "n0"
+      ],
+      "deficit": 0
+    },
+    {
+      "start": "n2_s1[8]",
+      "end": "out[6]",
+      "slack": 0.3799,
+      "nodes": [
+        "n3",
+        "n4",
+        "n0"
+      ],
+      "deficit": 0
+    },
+    {
+      "start": "n2_s1[8]",
+      "end": "out[5]",
+      "slack": 0.4666,
+      "nodes": [
+        "n3",
+        "n4",
+        "n0"
+      ],
+      "deficit": 0
+    },
+    {
+      "start": "n2_s1[8]",
+      "end": "out[4]",
+      "slack": 0.4817,
+      "nodes": [
+        "n3",
+        "n4",
+        "n0"
+      ],
+      "deficit": 0
+    },
+    {
+      "start": "n2_s1[8]",
+      "end": "out[3]",
+      "slack": 0.5471,
+      "nodes": [
+        "n3",
+        "n4",
+        "n0"
+      ],
+      "deficit": 0
+    },
+    {
+      "start": "n2_s1[8]",
+      "end": "out[2]",
+      "slack": 0.6377,
+      "nodes": [
+        "n3",
+        "n4",
+        "n0"
+      ],
+      "deficit": 0
+    },
+    {
+      "start": "n2_s1[8]",
+      "end": "out[1]",
+      "slack": 0.8245,
+      "nodes": [
+        "n3",
+        "n4",
+        "n0"
+      ],
+      "deficit": 0
+    },
+    {
+      "start": "out_ready",
+      "end": "v0_s0[3]",
+      "slack": 0.9639,
+      "nodes": [],
+      "deficit": 0
+    },
+    {
+      "start": "out_ready",
+      "end": "v0_s0[6]",
+      "slack": 0.9652,
+      "nodes": [],
+      "deficit": 0
+    },
+    {
+      "start": "out_ready",
+      "end": "v0_s0[5]",
+      "slack": 0.9653,
+      "nodes": [],
+      "deficit": 0
+    },
+    {
+      "start": "out_ready",
+      "end": "v0_s0[4]",
+      "slack": 0.9655,
+      "nodes": [],
+      "deficit": 0
+    },
+    {
+      "start": "out_ready",
+      "end": "v0_s0[2]",
+      "slack": 0.9661,
+      "nodes": [],
+      "deficit": 0
+    },
+    {
+      "start": "out_ready",
+      "end": "out[16]",
+      "slack": 0.9703,
+      "nodes": [],
+      "deficit": 0
+    },
+    {
+      "start": "out_ready",
+      "end": "v1_s1[17]",
+      "slack": 0.9748,
+      "nodes": [],
+      "deficit": 0
+    }
+  ],
+  "variants": [
+    "s2",
+    "j3f",
+    "j4f",
+    "s3"
+  ]
+}

@@ -1,0 +1,178 @@
+{
+  "name": "j3r",
+  "latency": 4,
+  "setup": 0.2438,
+  "hold": 0.1057,
+  "area": 4660,
+  "start": "n2_s2[6]",
+  "end": "out[31]",
+  "drc": 0,
+  "rtl": "71841dea3ed8054b87b8cc599ba3e868c8992956d4b49c721625fab33b55b15f",
+  "mapped": "4b8d8f607151ffddb34cd0616ab6a771e54e95b02f97f6d105c70b8df5aed6c9",
+  "paths": [
+    {
+      "start": "n2_s2[6]",
+      "end": "out[31]",
+      "slack": 0.2438
+    },
+    {
+      "start": "rst",
+      "end": "in_ready",
+      "slack": 0.2472
+    },
+    {
+      "start": "n2_s2[6]",
+      "end": "out[30]",
+      "slack": 0.261
+    },
+    {
+      "start": "v0_s1[3]",
+      "end": "n2_s2[31]",
+      "slack": 0.2905
+    },
+    {
+      "start": "v0_s1[3]",
+      "end": "n2_s2[30]",
+      "slack": 0.3004
+    },
+    {
+      "start": "v1_s0[2]",
+      "end": "n5_s1[28]",
+      "slack": 0.3073
+    },
+    {
+      "start": "rst",
+      "end": "out_valid",
+      "slack": 0.3158
+    },
+    {
+      "start": "n2_s2[6]",
+      "end": "out[29]",
+      "slack": 0.3215
+    },
+    {
+      "start": "n2_s2[6]",
+      "end": "out[28]",
+      "slack": 0.3341
+    },
+    {
+      "start": "v0_s1[3]",
+      "end": "n2_s2[29]",
+      "slack": 0.3361
+    },
+    {
+      "start": "v1_s0[2]",
+      "end": "n0_s1[31]",
+      "slack": 0.3383
+    },
+    {
+      "start": "v0_s1[3]",
+      "end": "n2_s2[28]",
+      "slack": 0.3556
+    },
+    {
+      "start": "v1_s0[0]",
+      "end": "n5_s1[27]",
+      "slack": 0.3768
+    },
+    {
+      "start": "n2_s2[6]",
+      "end": "out[26]",
+      "slack": 0.3772
+    },
+    {
+      "start": "n2_s2[6]",
+      "end": "out[27]",
+      "slack": 0.3786
+    },
+    {
+      "start": "v1_s0[0]",
+      "end": "n0_s1[30]",
+      "slack": 0.3843
+    },
+    {
+      "start": "v1_s0[0]",
+      "end": "n5_s1[26]",
+      "slack": 0.3957
+    },
+    {
+      "start": "n2_s2[6]",
+      "end": "out[25]",
+      "slack": 0.4011
+    },
+    {
+      "start": "v0_s1[3]",
+      "end": "n2_s2[27]",
+      "slack": 0.4076
+    },
+    {
+      "start": "v1_s0[0]",
+      "end": "n0_s1[29]",
+      "slack": 0.4122
+    },
+    {
+      "start": "v0_s1[3]",
+      "end": "n2_s2[26]",
+      "slack": 0.4369
+    },
+    {
+      "start": "v1_s0[0]",
+      "end": "n5_s1[25]",
+      "slack": 0.4438
+    },
+    {
+      "start": "n2_s2[6]",
+      "end": "out[24]",
+      "slack": 0.4514
+    },
+    {
+      "start": "n5_s1[1]",
+      "end": "n2_s2[25]",
+      "slack": 0.4517
+    },
+    {
+      "start": "v1_s0[0]",
+      "end": "n0_s1[28]",
+      "slack": 0.4798
+    },
+    {
+      "start": "v0_s1[3]",
+      "end": "n2_s2[24]",
+      "slack": 0.4984
+    },
+    {
+      "start": "n2_s2[6]",
+      "end": "out[22]",
+      "slack": 0.5211
+    },
+    {
+      "start": "v0_s1[3]",
+      "end": "n2_s2[23]",
+      "slack": 0.5241
+    },
+    {
+      "start": "v1_s0[2]",
+      "end": "n5_s1[24]",
+      "slack": 0.5243
+    },
+    {
+      "start": "v1_s0[2]",
+      "end": "n0_s1[27]",
+      "slack": 0.5326
+    },
+    {
+      "start": "v1_s0[2]",
+      "end": "n5_s1[23]",
+      "slack": 0.5433
+    },
+    {
+      "start": "n2_s2[6]",
+      "end": "out[23]",
+      "slack": 0.5534
+    }
+  ],
+  "below": 0,
+  "deficit_ns": 0.0,
+  "report": "7c1fa7a29cec2a9957b0f68be45263fa48b43983ed6fd203370d6ffa7345c582",
+  "spef": "ee15afa1244115a25c640fe954bbe875d364617c136c7c694ab8f8b84ce14c60"
+}
