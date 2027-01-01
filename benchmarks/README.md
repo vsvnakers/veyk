@@ -1,5 +1,9 @@
 # Compiler benchmarks and correctness checks
 
+## V4.9, F9 and H3.5
+
+The [archive](reference/v49-linux-aarch64/README.md) includes exact direct call counts, independent timing sets, six C++ to XLS proofs, eight gate traces and 72 physical reports. Use `python3 -B benchmarks/v49/replay.py` for an offline audit. See the [input provenance](v49/README.md) and [Docker instructions](../docker/README.md).
+
 ## V4.8, F8 and H3.4
 
 The [reference data](reference/v48-linux-aarch64/README.md) include signed MAC arithmetic and timing proofs, twelve post-route corner reports, two full CPU timing sets and a separate order-balanced trial. Run `python3 -B benchmarks/v48/replay.py` to reconstruct the decisions. See [Docker instructions](../docker/README.md) to rerun Lean and Z3.

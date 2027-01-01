@@ -59,6 +59,7 @@ if(VEYK_ENABLE_LLVM)
     lib/Transforms/Ring.cpp
     lib/Transforms/Gather.cpp
     lib/Transforms/Prefix.cpp
+    lib/Transforms/Edges.cpp
     lib/Transforms/Hot.cpp
     lib/Transforms/IPO.cpp
   )
@@ -78,7 +79,7 @@ if(VEYK_ENABLE_LAB)
     message(FATAL_ERROR "VEYK_ENABLE_LAB requires VEYK_ENABLE_LLVM")
   endif()
   find_package(Clang REQUIRED CONFIG HINTS "${LLVM_DIR}/../clang")
-  add_executable(veyk-model lib/HLS/Kernel.cpp lib/HLS/Range.cpp lib/HLS/ReadCpp.cpp lib/Formal/ReadIR.cpp)
+  add_executable(veyk-model lib/HLS/Kernel.cpp lib/HLS/Range.cpp lib/HLS/ReadCpp.cpp lib/HLS/Signed.cpp lib/Formal/ReadIR.cpp)
   target_include_directories(veyk-model SYSTEM PRIVATE ${LLVM_INCLUDE_DIRS} ${CLANG_INCLUDE_DIRS})
   target_compile_features(veyk-model PRIVATE cxx_std_20)
   target_compile_options(veyk-model PRIVATE -Wall -Wextra -Wpedantic)

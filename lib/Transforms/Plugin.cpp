@@ -161,6 +161,10 @@ void registerPlugin(PassBuilder &b) {
       [](ModulePassManager &m, OptimizationLevel) {
         if (enabled("hotinline") && enabled("inline-revisit"))
           m.addPass(ModuleTransform(veyk::revisitInline));
+        if (enabled("edge-record") || enabled("edge-use"))
+          m.addPass(ModuleTransform(veyk::edgeProfile));
+        if (enabled("edge-inline"))
+          m.addPass(ModuleTransform(veyk::edgeInline));
         if (enabled("hotinline") && enabled("dispatch-inline"))
           m.addPass(ModuleTransform(veyk::dispatchInline));
         if (enabled("hotinline") && enabled("scratch-inline"))
@@ -173,6 +177,8 @@ void registerPlugin(PassBuilder &b) {
         schedule(m, Stage::Late);
         if (enabled("hotlayout"))
           m.addPass(ModuleTransform(veyk::hotLayout));
+        if (enabled("edge-layout"))
+          m.addPass(ModuleTransform(veyk::edgeLayout));
       });
   b.registerVectorizerStartEPCallback(
       [](FunctionPassManager &fpm, OptimizationLevel) {

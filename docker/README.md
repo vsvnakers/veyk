@@ -1,4 +1,4 @@
-# Reproducible Docker builds for Veyk V4.8, V3, V2 and V1
+# Reproducible Docker builds for Veyk V4.9, V3, V2 and V1
 
 [Home](../README.md) | [V4.2 guide](../docs/v4.2.md) | [V4.1 guide](../docs/v4.1.md) | [V3 guide](../docs/v3.md) | [V2 guide](../docs/v2.md) | [V1 guide](../docs/v1.md) | [Benchmark methods](../benchmarks/README.md)
 
@@ -10,6 +10,39 @@ cd veyk
 ./docker/v4.sh build
 VEYK_OFFLINE=1 VEYK_REPEAT=3 ./docker/v4.sh all
 ~~~
+
+## V4.9, F9 and H3.5
+
+From the repository root in Bash, enable amd64 emulation on an arm64 host. The first three commands build the native and separately pinned XLS and proof environments. The lab writes new directories under `build/lab` and records image IDs. [Saved evidence](../benchmarks/reference/v49-linux-aarch64/README.md) includes local Docker archive checksums. Rebuilds can have different image IDs.
+
+~~~sh
+set -eo pipefail
+./docker/lab/build.sh
+./docker/lab/lean.sh
+docker build -t veyk-graph:46 -f docker/lab/graph.Dockerfile docker/lab
+mkdir -p build/lab
+VEYK_OFFLINE=1 ./docker/lab/run.sh | tee build/lab/compiler49.log
+lab=$(sed -n '1s/^Veyk output: //p' build/lab/compiler49.log)
+./docker/lab/signed.sh "$lab" | tee build/lab/signed49.log
+signed=$(sed -n '1s/^Veyk output: //p' build/lab/signed49.log)
+docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/tmp \
+  -v "$PWD:/src:ro" -v "$signed:/out:ro" veyk-graph:46 \
+  python3 -B /src/tests/graph/signed_cpp.py /out
+docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/tmp \
+  -v "$PWD:/src:ro" veyk-graph:46 python3 -B /src/benchmarks/v49/replay.py --prove
+
+# Optional physical run
+docker pull --platform linux/amd64 openroad/orfs@sha256:4910de467a12326a2d78e0d8b8960fd75ffe5515f94bb51903cbeabf6c30da1b
+./docker/lab/pareto.sh "$signed"
+COMPACT=0 MULTI_RC=0 VCD=0 SEARCH=0 ./docker/lab/pareto.sh "$signed"
+
+# Software trials, run on an idle CPU allowed by the host
+CPU=0 ./docker/lab/v49.sh "$lab"
+~~~
+
+* Use `veyk hls examples/hls/signed.cpp --top=saturate --signed-mac --narrow --emit=dslx --out=sat` in a lab installation for translation alone. The signed script uses `NARROW=both|0|1`, with `WRAP`, `SATURATE` and `OVERFLOW` individually set to 1 or 0. Leave at least one contract enabled.
+* Physical search requires the narrow wrap proof. `COMPACT=0` omits the extra four routes. `MULTI_RC=0` keeps nominal SPEF. `VCD=0` uses vectorless power and keeps functional simulation. `SEARCH=0` pins the reference two-cycle shared-enable design while retaining the measurement matrix. Use `DEPTH=1|2|both` and `ISOLATE=0|1|both` to filter the search. Set `AREA_WEIGHT`, `POWER_WEIGHT` and `SPEED_WEIGHT` independently, with at least one positive weight. Hard limits are `MAX_AREA` in µm², `MAX_MW`, `MIN_MHZ` and `LATENCY=2|3`. A zero physical budget disables that limit. The output contains `selection.json`, `selected.v` and `selected-routed.v` when feasible.
+* The software script accepts `build`, `measure` or `pairs` as its second argument. Use a fresh compiler directory for each new build. The four Veyk settings share `--passes=hotinline,hotlayout --inline-revisit=on` and an instrumentation profile. Add `--edge-record=on` only for training, link the [C runtime](../benchmarks/v49/edges.c) and supply a fresh `VEYK_EDGE_OUT` path. Use `--edge-profile=FILE` with either or both of `--edge-inline=on` and `--edge-layout=on` when optimizing. Reuse the same source paths and flags. The timed clients omit the training runtime.
 
 ## V4.8, F8 and H3.4
 

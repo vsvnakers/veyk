@@ -101,6 +101,24 @@ int main(int argc, char **argv) {
             build(",".join(both), [], profile, "--cost=size")
             result = build("v4.1", ["hotlayout"], profile, "--enable=hotlayout,hotinline", "--disable=hotinline")
             assert len({r["pass"] for r in result}) == 22
+            runtime = Path(__file__).resolve().parents[2] / "benchmarks/v49/edges.c"
+            run(tools / "clang", "-c", runtime, "-o", "runtime.o")
+            opts = [driver, "-O2", profile, "--passes=hotinline,hotlayout", "--inline-revisit=on",
+                    "-c", "hot.c", "-o", "edges.o"]
+            run(*opts, "--edge-record=on")
+            run(tools / "clang", "edges.o", "runtime.o", "-o", "count")
+            path = work / "calls.tsv"
+            assert run("./count", "test", env={**os.environ, "VEYK_EDGE_OUT": str(path)}).stdout == expected
+            data = path.read_text()
+            assert sum(int(l.split("\t")[-1]) for l in data.splitlines()
+                       if l.startswith("main\tkeep\t")) == 30000, data
+            consume = ["--edge-layout=on", "--edge-profile=calls.tsv"]
+            run(*opts, *consume)
+            run(*opts, *consume, "--edge-record=on", ok=False)
+            run(*opts, "--edge-inline=on", ok=False)
+            for bad in (data[1:], data + "extra\n", data.splitlines()[0] + "\n"):
+                path.write_text(bad)
+                run(*opts, *consume, ok=False)
     run(driver, "-O2", "-fprofile-generate", profile, "hot.c", ok=False)
     for option in ("--pressure", "--hot-path", "--inline-affinity", "--call-chain",
                    "--inline-revisit", "--switch-peel", "--loop-dispatch", "--case-chain",

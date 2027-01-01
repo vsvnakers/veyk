@@ -17,7 +17,11 @@ set_input_transition 0.10 [all_inputs -no_clock]
 set_load 0.01 [all_outputs]
 if {[info exists ::env(MEASURE)]} {
   set_propagated_clock [all_clocks]
-  read_spef routed.spef
+  if {[info exists ::env(VEYK_RC)]} {
+    read_spef $::env(VEYK_RC).spef
+  } else {
+    read_spef routed.spef
+  }
   check_setup -verbose
   report_units
   report_design_area
@@ -26,19 +30,30 @@ if {[info exists ::env(MEASURE)]} {
   report_worst_slack -max -digits 5
   report_worst_slack -min -digits 5
   report_clock_min_period -include_port_paths
-  set_power_activity -input -activity 0.10 -duty 0.50
-  set_power_activity -input_ports [get_ports rst] -activity 0 -duty 0
+  if {[info exists ::env(VEYK_VCD)] && $::env(VEYK_VCD) eq "1"} {
+    read_vcd -scope tb/dut trace.vcd
+    report_activity_annotation
+  } else {
+    set_power_activity -input -activity 0.10 -duty 0.50
+    set_power_activity -input_ports [get_ports rst] -activity 0 -duty 0
+  }
   report_power -digits 8
   exit
 }
-initialize_floorplan -utilization 32 -aspect_ratio 1 -core_space 10 -site CoreSite
+set util 32
+set density 0.48
+if {[info exists ::env(COMPACT)] && $::env(COMPACT) eq "1"} {
+  set util 40
+  set density 0.55
+}
+initialize_floorplan -utilization $util -aspect_ratio 1 -core_space 10 -site CoreSite
 source $p/make_tracks.tcl
 source $p/setRC.tcl
 set ::env(MIN_ROUTING_LAYER) Metal2
 set ::env(MAX_ROUTING_LAYER) Metal5
 source $p/fastroute.tcl
 place_pins -hor_layers Metal3 -ver_layers Metal4
-global_placement -density 0.48
+global_placement -density $density
 estimate_parasitics -placement
 repair_design
 detailed_placement

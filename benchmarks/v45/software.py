@@ -13,6 +13,7 @@ from library import projects, digest
 
 run = paired.run
 driver, output = map(Path, sys.argv[1:3])
+v49 = sys.argv[-1] == "--v49"
 v48 = sys.argv[-1] == "--v48"
 v47 = sys.argv[-1] == "--v47"
 new = sys.argv[-1] == "--v46"
@@ -31,6 +32,34 @@ if v48:
     variants = ["clang", "base", "dispatch", "scratch", "both"]
     policies = ("--dispatch-inline=", "--scratch-inline=")
     metrics = [("dispatch-inline", "changed"), ("scratch-inline", "changed")]
+
+
+if v49:
+    variants = ["clang", "base", "edges", "layout", "both"]
+    policies = ("--edge-inline=", "--edge-layout=")
+    metrics = [("edge-inline", "changed"), ("edge-layout", "changed")]
+
+
+def train_edges(name, veyk, clang, flags, profile, source, work, client):
+    from library import train_reference
+    data = (projects.HERE / client).read_text()
+    if name == "fmt":
+        data = data.replace("100000", "25000").replace("2654435761u", "2246822519u")
+    else:
+        data = (data.replace("x<10000", "x<4096").replace("n < 256", "n < 64")
+                .replace("n * 211", "n * 503").replace("start + 4096", "start + 1024"))
+    (work / client).write_text(data)
+    run(clang, *flags, "-c", work / client, "-o", work / "trainer.o")
+    run("clang-18", "-O2", "-c", ROOT / "v49/edges.c", "-o", work / "edges.o")
+    run(veyk, "--passes=hotinline,hotlayout", "--inline-revisit=on", "--edge-record=on",
+        *flags, "-fprofile-instr-use=" + str(profile), "-c", source, "-o", work / "lib.o")
+    run(clang, work / "lib.o", work / "trainer.o", work / "edges.o", "-lm", "-o", work / "train")
+    path = output / (name + ".edges")
+    for f in (path, work / "verify.edges"):
+        p = run("env", "VEYK_EDGE_OUT=" + str(f), work / "train")
+        if p.stdout.strip() != train_reference(name) or digest(f) != digest(path):
+            raise ValueError("edge training mismatch")
+    return path
 
 
 def build():
@@ -55,20 +84,24 @@ def build():
             "-c", ROOT / "batch.c", "-o", work / "batch.o")
         target = output / "bin" / name
         target.mkdir(parents=True)
+        if v49:
+            edges = train_edges(name, veyk, clang, flags, profile, lib / source, work, client)
         for v in variants:
             cc = [clang] if v == "clang" else [veyk, "--passes=hotinline,hotlayout", "--opt-report",
                   policies[0] + ("on" if v in (variants[2], "both") else "off"),
                   policies[1] + ("on" if v in (variants[3], "both") else "off")]
-            if (v47 or v48) and v != "clang":
+            if (v47 or v48 or v49) and v != "clang":
                 cc.append("--inline-revisit=on")
+            if v49 and v in ("edges", "layout", "both"):
+                cc.append("--edge-profile=" + str(edges))
             p = run(*cc, *flags, "-fprofile-instr-use=" + str(profile), "-c", lib / source, "-o", work / "lib.o")
             if "warning:" in p.stderr:
                 raise ValueError(p.stderr[-500:])
             records = [json.loads(x[9:]) for x in p.stderr.splitlines() if x.startswith("veyk-opt ")]
-            if v48:
+            if v48 or v49:
                 with (output / "sites.jsonl").open("a") as log:
                     for r in records:
-                        if r["changed"] and r["pass"] in ("dispatch-inline", "scratch-inline"):
+                        if r["changed"] and r["pass"] in {rule for rule, _ in metrics}:
                             print(json.dumps(dict(case=name, variant=v, function=r["function"],
                                                   policy=r["pass"], sites=r["changed"])), file=log)
             counts = [sum(r[k] for r in records if r["pass"] == rule)
@@ -85,6 +118,8 @@ def build():
             extra = "loop_cases,chain_cases"
         if v48:
             extra = "dispatch_sites,scratch_sites"
+        if v49:
+            extra = "edge_sites,placed"
         writer.writerow(f"case,variant,profile_sha256,inlined,{extra},text,elf_sha256".split(","))
         writer.writerows(rows)
 

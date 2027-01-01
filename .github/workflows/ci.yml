@@ -125,3 +125,12 @@ jobs:
             python3 -B /src/tests/graph/signed.py /out/mac16
           docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/tmp \
             -v "$PWD:/src:ro" veyk-graph:46 python3 -B /src/benchmarks/v48/replay.py --lean --z3
+      - name: Prove signed C++ translations and audit VCD, RC and call-site results
+        run: |
+          set -eo pipefail
+          ./docker/lab/signed.sh "$LAB" | tee "$RUNNER_TEMP/signed.log"
+          out=$(sed -n '1s/^Veyk output: //p' "$RUNNER_TEMP/signed.log")
+          docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/tmp \
+            -v "$PWD:/src:ro" -v "$out:/out:ro" veyk-graph:46 \
+            python3 -B /src/tests/graph/signed_cpp.py /out
+          python3 -B benchmarks/v49/replay.py

@@ -1,0 +1,14 @@
+{
+  "mode": "flag",
+  "result": "PROVED",
+  "sha256": {
+    "source.cpp": "6ab611eb8360a0c4264801cd659414d54aa25bc6a211f0b403a37ff9eaa5b85f",
+    "kernel.json": "a6b18f434e01e7a289f763d3e46a9a1ae80db37a289895e810258441eea2f6fe",
+    "kernel.x": "be4a79354cbb2dbb4e3d207e45a2bb03410763bef973520bdc717a0d9d51e590",
+    "raw.ir": "00243a83b892e2c8e6c867c6d9e3038a7cd28623cf2543f664fc0bcf4f7fd055",
+    "opt.ir": "013e3bfd58410975334d594d72b4d1da6fd87867a011edabda824b4d0347b9e7",
+    "kernel.v": "887cfb3753eacb1a5fb81e7cecd350a3c9ec63501e045b99fac6102ee238765c",
+    "Bridge.lean": "fae9edde3f437cd87ce42ed7c8805cc85089d9c50963a60be072c477bf326c07",
+    "check.v": "29b8fbb68db15e0f3af38e1823a3cac6eed6746f451c5b41664c0c096381b24b"
+  }
+}

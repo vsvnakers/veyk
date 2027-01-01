@@ -40,12 +40,12 @@ def collect(d, plan):
 
 
 def choose(rows, *, corners="all", area=1., power=1., speed=1., max_area=0.,
-           max_mw=0., min_mhz=0., latency=3):
+           max_mw=0., min_mhz=0., latency=3, scenarios=None):
     weights = (area, power, speed)
     require(all(math.isfinite(v) and v >= 0 for v in (*weights, max_area, max_mw, min_mhz))
             and 0 < sum(weights) < math.inf and latency in (2, 3) and corners in ("typ", "all"),
             "bad budgets or weights")
-    active = CORNERS if corners == "all" else CORNERS[1:2]
+    active = scenarios or (CORNERS if corners == "all" else CORNERS[1:2])
     eligible = []
     for row in rows:
         views = [row["corners"][c] for c in active]

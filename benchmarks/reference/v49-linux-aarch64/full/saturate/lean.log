@@ -1,0 +1,2 @@
+'defined' depends on axioms: [propext, Classical.choice, Quot.sound]
+'bridge' depends on axioms: [propext, Classical.choice, Quot.sound]

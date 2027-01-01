@@ -5,8 +5,8 @@
 #include "llvm/Analysis/InlineCost.h"
 #include "llvm/Analysis/LoopInfo.h"
 #include "llvm/Analysis/ProfileSummaryInfo.h"
-#include "llvm/Analysis/ValueTracking.h"
 #include "llvm/Analysis/TargetTransformInfo.h"
+#include "llvm/Analysis/ValueTracking.h"
 #include "llvm/IR/IRBuilder.h"
 #include "llvm/IR/InstIterator.h"
 #include "llvm/IR/MDBuilder.h"
@@ -72,6 +72,7 @@ bool eligible(Function &f) {
 
 static bool inlineRound(Module &m, ModuleAnalysisManager &am, StringRef name) {
   const bool revisit = name == "inline-revisit";
+  const bool measured = name == "edge-inline";
   const bool dispatch = name == "dispatch-inline";
   const bool scratch = name == "scratch-inline";
   auto &fam = am.getResult<FunctionAnalysisManagerModuleProxy>(m).getManager();
@@ -80,6 +81,10 @@ static bool inlineRound(Module &m, ModuleAnalysisManager &am, StringRef name) {
     // Post-IPO sites see simplified callees and newly exposed direct calls.
     // Use a separate budget and prefer calls repeated in a hot context.
     model.inlineBudget /= 2;
+  }
+  if (measured) {
+    model.inlineBudget /= 2;
+    model.maxSite = std::min(model.maxSite * 2, 768u);
   }
   if (dispatch || scratch) {
     model.inlineBudget /= 3;
@@ -151,6 +156,15 @@ static bool inlineRound(Module &m, ModuleAnalysisManager &am, StringRef name) {
       auto cost = g->getInstructionCount();
       if (cost > model.maxSite || !cost || !isInlineViable(*g).isSuccess())
         continue;
+      if (measured) {
+        if (auto *node = i.getMetadata("veyk.calls")) {
+          auto n = mdconst::extract<ConstantInt>(node->getOperand(0))
+                       ->getZExtValue();
+          if (n >= 1024 && n >= cost * 16u)
+            sites.push_back({call, n, cost, false});
+        }
+        continue;
+      }
       auto hits = fam.getResult<BlockFrequencyAnalysis>(f).getBlockProfileCount(
           i.getParent());
       if (dispatch || scratch) {
@@ -235,6 +249,9 @@ bool hotInline(Module &m, ModuleAnalysisManager &am) {
 }
 bool revisitInline(Module &m, ModuleAnalysisManager &am) {
   return inlineRound(m, am, "inline-revisit");
+}
+bool edgeInline(Module &m, ModuleAnalysisManager &am) {
+  return inlineRound(m, am, "edge-inline");
 }
 bool dispatchInline(Module &m, ModuleAnalysisManager &am) {
   return inlineRound(m, am, "dispatch-inline");

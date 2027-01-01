@@ -88,6 +88,8 @@ std::string render(const Command &command) {
     line = "VEYK_PIPELINE=" + command.pipeline +
            " VEYK_REDUCTION=" + command.reduction +
            " VEYK_REPORT=" + (command.report ? "1 " : "0 ");
+  if (!command.edgeProfile.empty())
+    line += "VEYK_EDGE_PROFILE=" + quote(command.edgeProfile) + " ";
   line += quote(command.program.string());
   for (const auto &arg : command.arguments) {
     line += " ";
@@ -108,12 +110,14 @@ int execute(const Command &command) {
   std::vector<char *> clean;
   const bool filter = command.isolate || !command.pipeline.empty();
   std::string pipeline = "VEYK_PIPELINE=" + command.pipeline;
+  std::string edge = "VEYK_EDGE_PROFILE=" + command.edgeProfile;
   std::string policy = "VEYK_REDUCTION=" + command.reduction;
   std::string report = command.report ? "VEYK_REPORT=1" : "VEYK_REPORT=0";
   if (filter) {
     for (auto env = environ; *env; ++env) {
       const std::string_view entry(*env);
       if (entry.starts_with("VEYK_PIPELINE=") ||
+          entry.starts_with("VEYK_EDGE_PROFILE=") ||
           entry.starts_with("VEYK_REPORT=") ||
           entry.starts_with("VEYK_REDUCTION="))
         continue;
@@ -130,6 +134,8 @@ int execute(const Command &command) {
     if (!command.pipeline.empty()) {
       clean.push_back(pipeline.data());
       clean.push_back(report.data());
+      if (!command.edgeProfile.empty())
+        clean.push_back(edge.data());
       clean.push_back(policy.data());
     }
     clean.push_back(nullptr);

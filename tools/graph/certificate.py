@@ -18,7 +18,7 @@ theorem quotientBound (x a b r : Nat) (h : x ≤ a) (p : 0 < b)
 """
 
 
-def parse(text, signed=False):
+def parse(text, signed=False, predicates=False):
     lines = [s.strip() for s in text.splitlines() if s.strip()]
     require(lines[0] == "package kernel" and lines[-1] == "}", "expected one XLS function")
     while re.fullmatch(r'file_number \d+ "[^"]+"', lines[1]):
@@ -43,6 +43,14 @@ def parse(text, signed=False):
             require(re.fullmatch(r"value=\d+", item[5]), "expected decimal constant")
             parts = [int(parts[0][6:])]
             require(parts[0] < 2**w, "bad literal")
+        elif predicates and op in ("sgt", "slt", "or"):
+            require(w == 1 and len(parts) == 2 and widths[parts[0]] == widths[parts[1]]
+                    and (op != "or" or widths[parts[0]] == 1), "bad predicate")
+        elif predicates and op == "sel":
+            sel = re.fullmatch(r"([\w.]+), cases=\[([\w.]+), ([\w.]+)\]", item[5])
+            require(sel and widths[sel[1]] == 1 and widths[sel[2]] == widths[sel[3]] == w,
+                    "expected binary select")
+            parts = list(sel.groups())
         elif signed and op == "sign_ext":
             ext = re.fullmatch(r"([\w.]+), new_bit_count=(\d+)", item[5])
             require(ext and int(ext[2]) == w and widths[ext[1]] <= w, "bad extension")

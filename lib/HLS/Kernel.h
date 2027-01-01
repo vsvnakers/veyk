@@ -33,6 +33,7 @@ struct Kernel {
   void analyze();
   llvm::json::Object json() const;
 };
+llvm::json::Object parseSigned(const std::string &path, const std::string &top);
 Kernel parseCpp(const std::string &source, const std::string &top);
 Kernel parseIR(const std::string &source);
 } // namespace veyk

@@ -34,6 +34,10 @@ Optional LLVM 18 optimizations (-O1 or higher)
   LIST: ssa,fold,algebra,cfg,cse,load,dce,licm,reduce,
         mem,loadlicm,unroll,fuse,interchange,tile,inline,specialize,ring,stencil,
         gather,coldsize,prefix,hotinline,hotlayout
+  --edge-record=on|off            Count direct calls for the edge training runtime
+  --edge-profile=FILE             Read matching call-site counts
+  --edge-inline=on|off            Rank hot inline sites by measured calls
+  --edge-layout=on|off            Place connected hot functions together
   --dispatch-inline=on|off        Inline hot helpers in switch loops
   --scratch-inline=on|off         Expose local scratch buffers to scalarization
   --loop-dispatch=on|off          Prioritize hot cases inside profiled loops

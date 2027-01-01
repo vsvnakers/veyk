@@ -343,7 +343,44 @@ def xls_comb(out, top):
     write(out / "xls.json", dict(raw_to_optimized="PROVED", rtl="GENERATED", top=top))
 
 
+def signed_dslx(k, narrow):
+    if k["inputs"] != [8, 8, 16] or k["sum"] != ["+", ["*", 0, 1], 2] or k["promoted"] != 32:
+        raise ValueError("unsupported signed input")
+    name, expr = k["name"], k["expr"]
+    flag = k["return"] == "bool"
+    short = not flag and expr == ["z"]
+    bits = (16 if short else 17) if narrow else 32
+
+    def lower(e):
+        op = e[0]
+        if op == "int":
+            return f"s{bits}:{e[1]}"
+        if op == "z":
+            return "z"
+        if op == "if":
+            return f"(if {lower(e[1])} {{ {lower(e[2])} }} else {{ {lower(e[3])} }})"
+        if op not in ("||", "<", ">"):
+            raise ValueError("unsupported signed expression")
+        return f"({lower(e[1])} {op} {lower(e[2])})"
+
+    result = "bool" if flag else "s16"
+    body = f"(v0 as s{bits}) * (v1 as s{bits}) + (v2 as s{bits})"
+    if bits != 16:
+        body = f"let z = {body}; " + lower(expr) + ("" if flag else " as s16")
+    return f"pub fn {name}(v0: s8, v1: s8, v2: s16) -> {result} {{ {body} }}\n"
+
+
 def hls(args, out, report):
+    if args.signed_mac:
+        if args.tree or args.stages:
+            raise ValueError("signed MAC expects a combinational kernel")
+        k = json.loads(run(MODEL, "signed", args.source.resolve(), args.top, cwd=out))
+        write(out / "kernel.json", k)
+        (out / "kernel.x").write_text(signed_dslx(k, args.narrow))
+        report.update(top=k["name"], narrow=args.narrow, scope="signed MAC translation")
+        if args.emit == "verilog":
+            xls(out, stages=0)
+        return "GENERATED"
     k = json.loads(run(MODEL, "cpp", args.source.resolve(), args.top, cwd=out))
     report.update(tree=args.tree, stages=args.stages)
     if args.tree:
@@ -378,6 +415,7 @@ def main():
     h = subs.add_parser("hls")
     h.add_argument("--top", required=True)
     h.add_argument("--emit", choices=["dslx", "verilog"], default="verilog")
+    h.add_argument("--signed-mac", action="store_true")
     h.add_argument("--tree", action="store_true")
     h.add_argument("--stages", type=int, choices=range(7), default=0)
     h.add_argument("--narrow", action="store_true")

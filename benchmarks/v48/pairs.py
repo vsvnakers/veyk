@@ -15,12 +15,18 @@ PROJECTS = ("sqlite", "fmt")
 POLICIES = ("base", "dispatch", "scratch", "both")
 
 
-def orders():
+def orders(policies=POLICIES):
     rng = Random(4820)
     for block in range(48):
         for name in PROJECTS:
-            for v in rng.sample(POLICIES, len(POLICIES)):
+            for v in rng.sample(policies, len(policies)):
                 yield block, name, v, ("ABBA" if block % 2 == 0 else "BAAB")
+
+
+def variants(d):
+    if "edge_sites" in (d / "sizes.csv").read_text().splitlines()[0]:
+        return ("base", "edges", "layout", "both")
+    return POLICIES
 
 
 def measure(d):
@@ -34,7 +40,7 @@ def measure(d):
     with (d / "pairs.csv").open("x") as stream:
         log = csv.writer(stream, lineterminator="\n")
         log.writerow("block,project,policy,order,cpu0,cpu1,cpu2,cpu3".split(","))
-        for block, name, v, order in orders():
+        for block, name, v, order in orders(variants(d)):
             times = []
             for label in order:
                 p = run(d / "bin" / name / ("base" if label == "A" else v))
@@ -45,11 +51,12 @@ def measure(d):
 
 
 def evaluate_pairs(d):
-    ratios = {n: {v: [] for v in POLICIES} for n in PROJECTS}
+    policies = variants(d)
+    ratios = {n: {v: [] for v in policies} for n in PROJECTS}
     with (d / "pairs.csv").open() as f:
         data = list(csv.reader(f))[1:]
-    assert len(data) == 48 * len(POLICIES) * len(PROJECTS)
-    for row, (i, n, v, order) in zip(data, orders()):
+    assert len(data) == 48 * len(policies) * len(PROJECTS)
+    for row, (i, n, v, order) in zip(data, orders(policies)):
         assert row[:4] == [str(i), n, v, order] and len(row) == 8
         a, b, c, e = map(int, row[4:])
         assert min(a, b, c, e) > 0

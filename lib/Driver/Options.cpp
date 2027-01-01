@@ -132,6 +132,17 @@ Plan planCompilation(std::span<const std::string_view> args) {
         value = arg.substr(prefix.size());
         return true;
       };
+      if (option("--edge-profile=", plan.edgeProfile))
+        continue;
+      if (option("--edge-record=", plan.edgeRecord) ||
+          option("--edge-inline=", plan.edgeInline) ||
+          option("--edge-layout=", plan.edgeLayout)) {
+        for (const auto *v :
+             {&plan.edgeRecord, &plan.edgeInline, &plan.edgeLayout})
+          if (!v->empty() && !isOneOf(*v, {"on", "off"}))
+            throw std::invalid_argument("expected on or off for edge policy");
+        continue;
+      }
       if (option("--dispatch-inline=", plan.dispatchInline) ||
           option("--scratch-inline=", plan.scratchInline)) {
         if ((!plan.dispatchInline.empty() &&
@@ -362,6 +373,19 @@ Plan planCompilation(std::span<const std::string_view> args) {
       (!plan.thin || plan.cache.find(',') != std::string::npos))
     throw std::invalid_argument(
         "--thin-cache requires -flto=thin and a path without commas");
+  const bool consume = plan.edgeInline == "on" || plan.edgeLayout == "on";
+  if (consume != !plan.edgeProfile.empty() ||
+      (plan.edgeRecord == "on" && consume))
+    throw std::invalid_argument("use --edge-record=on separately or supply "
+                                "--edge-profile with an edge policy");
+  if ((consume || plan.edgeRecord == "on") &&
+      (plan.inputs.size() != 1 || !hasSource || plan.target.cross() ||
+       plan.thin || !plan.enabled.contains("hotinline") ||
+       plan.profile.empty() ||
+       (plan.edgeLayout == "on" && !plan.enabled.contains("hotlayout"))))
+    throw std::invalid_argument(
+        "edge profiling needs one native PGO source and hotinline (also "
+        "hotlayout for edge layout)");
   if ((plan.dispatchInline == "on" || plan.scratchInline == "on") &&
       !plan.enabled.contains("hotinline") && hasSource)
     throw std::invalid_argument("helper policy requires --enable=hotinline");

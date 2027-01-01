@@ -1,0 +1,14 @@
+{
+  "mode": "sat",
+  "result": "PROVED",
+  "sha256": {
+    "source.cpp": "6ab611eb8360a0c4264801cd659414d54aa25bc6a211f0b403a37ff9eaa5b85f",
+    "kernel.json": "90eb988de13dfeffdac005e4f6d1fa79fc061ad092ba710b4fde1c964931d8bd",
+    "kernel.x": "f5ef8a49a9af3b6c7be503428f24fcd458247638b4748f593401a209517874de",
+    "raw.ir": "aa9172bcd176a0e79201f5e306193ee8d33bdd80292a52c81bccc05d6d19eb1b",
+    "opt.ir": "71efd10c6f92cfb9c6beb9d16974554e370eef49a864e65490467ced1e743fbd",
+    "kernel.v": "6694e805db23ca69fc01ff5bcca15657c332db86dc1021e0ee02d33f1eb0cf87",
+    "Bridge.lean": "ef784dd45be78bb576d7c9d31dad96328d4bd5ad2a21578183d7c350e9e32c9c",
+    "check.v": "46f0b86e2932ccb41b980808d1a8a2bbae8129cf3696e4eb8452c19f713ee339"
+  }
+}

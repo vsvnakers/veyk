@@ -37,6 +37,7 @@ struct Plan {
   bool legacy = false, thin = false, generate = false, optionalProfile = false;
   std::string reduction, cache, profile;
   std::string cost, gather, hotPath, pressure, affinity, chains, revisit, peel;
+  std::string edgeRecord, edgeProfile, edgeInline, edgeLayout;
   std::string loopDispatch, caseChain, dispatchInline, scratchInline;
   std::vector<std::filesystem::path> inputs;
   std::vector<std::size_t> inputIndices;
@@ -61,7 +62,7 @@ struct Command {
   bool isolate = false;
   std::string pipeline{};
   bool report = false;
-  std::string reduction{};
+  std::string reduction{}, edgeProfile{};
 };
 
 void setPasses(Plan &plan, std::string_view arg);

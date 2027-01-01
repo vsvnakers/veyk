@@ -128,6 +128,18 @@ void configurePipeline(const Plan &plan, Command &cmd, std::string_view self) {
     cmd.pipeline += ",original-stencil";
   if (!plan.cost.empty() && plan.cost != "balanced")
     cmd.pipeline += ",cost-" + plan.cost;
+  if (plan.edgeRecord == "on")
+    cmd.pipeline += ",edge-record";
+  if (!plan.edgeProfile.empty()) {
+    if (!fs::is_regular_file(plan.edgeProfile))
+      throw std::invalid_argument("missing call edge profile");
+    cmd.edgeProfile = fs::absolute(plan.edgeProfile).string();
+    cmd.pipeline += ",edge-use";
+  }
+  if (plan.edgeInline == "on")
+    cmd.pipeline += ",edge-inline";
+  if (plan.edgeLayout == "on")
+    cmd.pipeline += ",edge-layout";
   if (plan.dispatchInline == "on")
     cmd.pipeline += ",dispatch-inline";
   if (plan.scratchInline == "on")
