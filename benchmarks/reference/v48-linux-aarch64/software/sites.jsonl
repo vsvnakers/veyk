@@ -1,0 +1,13 @@
+{"case": "sqlite", "variant": "dispatch", "function": "sqlite3VdbeExec", "policy": "dispatch-inline", "sites": 1}
+{"case": "sqlite", "variant": "scratch", "function": "vdbeCompareMemString", "policy": "scratch-inline", "sites": 2}
+{"case": "sqlite", "variant": "both", "function": "sqlite3VdbeExec", "policy": "dispatch-inline", "sites": 1}
+{"case": "sqlite", "variant": "both", "function": "vdbeCompareMemString", "policy": "scratch-inline", "sites": 2}
+{"case": "fmt", "variant": "dispatch", "function": "_ZN3fmt3v106detail10vformat_toIcEEvRNS1_6bufferIT_EENS0_17basic_string_viewIS4_EENS1_12vformat_argsIS4_E4typeENS1_10locale_refE", "policy": "dispatch-inline", "sites": 1}
+{"case": "fmt", "variant": "scratch", "function": "_ZN3fmt3v106detail10vformat_toIcEEvRNS1_6bufferIT_EENS0_17basic_string_viewIS4_EENS1_12vformat_argsIS4_E4typeENS1_10locale_refE", "policy": "scratch-inline", "sites": 1}
+{"case": "fmt", "variant": "scratch", "function": "_ZN3fmt3v106detail18write_int_noinlineIcNS0_8appenderEjEET0_S4_NS1_13write_int_argIT1_EERKNS0_12format_specsIT_EENS1_10locale_refE", "policy": "scratch-inline", "sites": 4}
+{"case": "fmt", "variant": "scratch", "function": "_ZN3fmt3v106detail23parse_replacement_fieldIcRZNS1_10vformat_toIcEEvRNS1_6bufferIT_EENS0_17basic_string_viewIS5_EENS1_12vformat_argsIS5_E4typeENS1_10locale_refEE14format_handlerEEPKS5_SH_SH_OT0_", "policy": "scratch-inline", "sites": 2}
+{"case": "fmt", "variant": "scratch", "function": "_ZZN3fmt3v106detail10vformat_toIcEEvRNS1_6bufferIT_EENS0_17basic_string_viewIS4_EENS1_12vformat_argsIS4_E4typeENS1_10locale_refEEN14format_handler15on_format_specsEiPKcSF_", "policy": "scratch-inline", "sites": 2}
+{"case": "fmt", "variant": "both", "function": "_ZN3fmt3v106detail10vformat_toIcEEvRNS1_6bufferIT_EENS0_17basic_string_viewIS4_EENS1_12vformat_argsIS4_E4typeENS1_10locale_refE", "policy": "dispatch-inline", "sites": 1}
+{"case": "fmt", "variant": "both", "function": "_ZN3fmt3v106detail18write_int_noinlineIcNS0_8appenderEjEET0_S4_NS1_13write_int_argIT1_EERKNS0_12format_specsIT_EENS1_10locale_refE", "policy": "scratch-inline", "sites": 4}
+{"case": "fmt", "variant": "both", "function": "_ZN3fmt3v106detail23parse_replacement_fieldIcRZNS1_10vformat_toIcEEvRNS1_6bufferIT_EENS0_17basic_string_viewIS5_EENS1_12vformat_argsIS5_E4typeENS1_10locale_refEE14format_handlerEEPKS5_SH_SH_OT0_", "policy": "scratch-inline", "sites": 2}
+{"case": "fmt", "variant": "both", "function": "_ZZN3fmt3v106detail10vformat_toIcEEvRNS1_6bufferIT_EENS0_17basic_string_viewIS4_EENS1_12vformat_argsIS4_E4typeENS1_10locale_refEEN14format_handler15on_format_specsEiPKcSF_", "policy": "scratch-inline", "sites": 2}

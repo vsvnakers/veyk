@@ -1,0 +1,5 @@
+'timing' depends on axioms: [propext, Quot.sound]
+'stall' depends on axioms: [propext, Quot.sound]
+'flush' depends on axioms: [propext, Quot.sound]
+'delivery' depends on axioms: [propext, Quot.sound]
+'refine' depends on axioms: [propext, Quot.sound]

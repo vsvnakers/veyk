@@ -11,7 +11,8 @@ def require(value, message):
 
 
 class Graph:
-    def __init__(self, mod):
+    def __init__(self, mod, signed_mul=False):
+        self.signed = set()
         self.inputs, self.source, self.cells, self.width = {}, {}, {}, {}
         self.parents, self.order, self.cost = {}, [], {}
 
@@ -35,8 +36,11 @@ class Graph:
             key = f"n{i}"
             op, wires = cell["type"], cell["connections"]
             require(op in OPS, "unsupported cell " + op)
-            require(not any(int(v, 2) for k, v in cell["parameters"].items() if k.endswith("_SIGNED")),
-                    "signed operand")
+            signs = {k for k, v in cell["parameters"].items() if k.endswith("_SIGNED") and int(v, 2)}
+            if signs:
+                require(signed_mul and op == "$mul" and signs == {"A_SIGNED", "B_SIGNED"},
+                        "signed operand")
+                self.signed.add(key)
             bind(key, wires["Y"])
             self.cells[key] = op, [wires[p] for p in ("A", "B") if p in wires]
             # Relative logic depth, not an estimate in ns.
@@ -120,6 +124,8 @@ class Graph:
     def expression(self, key, lookup):
         op, args = self.cells[key]
         terms = [self.bundle(a, lookup) for a in args]
+        if key in self.signed:
+            terms = [f"$signed({a})" for a in terms]
         return (OPS[op] + terms[0] if len(terms) == 1 else f"{terms[0]} {OPS[op]} {terms[1]}")
 
     def bundle(self, bits, lookup):

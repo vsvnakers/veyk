@@ -1,4 +1,4 @@
-# Reproducible Docker builds for Veyk V4.7, V3, V2 and V1
+# Reproducible Docker builds for Veyk V4.8, V3, V2 and V1
 
 [Home](../README.md) | [V4.2 guide](../docs/v4.2.md) | [V4.1 guide](../docs/v4.1.md) | [V3 guide](../docs/v3.md) | [V2 guide](../docs/v2.md) | [V1 guide](../docs/v1.md) | [Benchmark methods](../benchmarks/README.md)
 
@@ -10,6 +10,50 @@ cd veyk
 ./docker/v4.sh build
 VEYK_OFFLINE=1 VEYK_REPEAT=3 ./docker/v4.sh all
 ~~~
+
+## V4.8, F8 and H3.4
+
+Reuse the V4.6 graph, lab and XLS images. The ORFS digest pinned in `mac.sh` includes IHP SG13G2. On an arm64 host enable x86-64 emulation. From the root of a dev checkout in Bash, build the images once and keep the lab output for software measurements.
+
+~~~sh
+set -eo pipefail
+./docker/lab/build.sh
+./docker/lab/lean.sh
+docker build -t veyk-graph:46 -f docker/lab/graph.Dockerfile docker/lab
+mkdir -p build/lab
+VEYK_OFFLINE=1 ./docker/lab/run.sh | tee build/lab/compiler48.log
+lab=$(sed -n '1s/^Veyk output: //p' build/lab/compiler48.log)
+./docker/lab/mac.sh | tee build/lab/mac48.log
+out=$(sed -n '1s/^Veyk output: //p' build/lab/mac48.log)
+MODE=wide ./docker/lab/mac.sh
+docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/tmp \
+  -v "$PWD:/src:ro" -v "$out:/out:ro" veyk-graph:46 \
+  python3 -B /src/tests/graph/signed.py /out/mac16
+docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/tmp \
+  -v "$PWD:/src:ro" veyk-graph:46 python3 -B /src/benchmarks/v48/replay.py --lean --z3
+
+# Optional physical search. Pull once with network access.
+docker pull --platform linux/amd64 openroad/orfs@sha256:4910de467a12326a2d78e0d8b8960fd75ffe5515f94bb51903cbeabf6c30da1b
+ROUTE=1 ./docker/lab/mac.sh
+ROUTE=1 MIN_MHZ=175 ./docker/lab/mac.sh
+
+# Run separately on an idle machine, choosing an available guest CPU.
+CPU=0 ./docker/lab/v48.sh "$lab"
+~~~
+
+| Option | Meaning |
+|---|---|
+| `MODE=wrap` or `wide` | Return a wrapped 16-bit or exact 17-bit signed result |
+| `DEPTH=1`, `2` or `both` | One or two arithmetic stages, default both |
+| `ISOLATE=0`, `1` or `both` | Share the valid enable or give data a separate enable, default both |
+| `TIMING=0` | Skip the Lean timing model only. Signed arithmetic and RTL induction are always checked |
+| `ROUTE=1` | Enable mapping, detailed routing, power analysis and physical selection |
+| `CORNERS=all` or `typ` | Use all three corners or only typical for selection. Always record all three |
+| `AREA_WEIGHT`, `POWER_WEIGHT`, `SPEED_WEIGHT` | Nonnegative weights, each defaults to 1. Zero disables that objective. Keep at least one positive |
+| `MAX_AREA`, `MAX_MW`, `MIN_MHZ` | Hard limits in square micrometers, mW and MHz. Zero removes the corresponding limit |
+| `LATENCY=2` or `3` | Maximum unstalled latency, default three cycles |
+
+`mac.sh` is a separate signed DSLX experiment. It leaves the unsigned graph flow unchanged. Each call uses a new directory. A failed search publishes no selected design. Use the [offline replay](../benchmarks/v48/replay.py) to test archived budgets without routing again. Run `v48.sh` once per fresh software output, or use its second argument `build`, `measure`, then `pairs` in that order. The software scripts still use the upstream source checksums and frozen training profiles.
 
 ## V4.7, F7 and H3.3
 

@@ -1,6 +1,6 @@
 # Veyk
 
-Veyk is an independent C++20 compiler project for native C/C++ and bare-metal RV64IMC. **V4.7 provides 24 opt-in LLVM 18 transformations** covering scalar simplification, SSA, memory accesses, loop restructuring and interprocedural optimization. Native builds can use instrumentation PGO and ThinLTO. Clang handles the frontend and LLVM provides the standard pipeline and code generation. The default driver keeps all Veyk passes off.
+Veyk is an independent C++20 compiler project for native C/C++ and bare-metal RV64IMC. **V4.8 provides 24 opt-in LLVM 18 transformations** covering scalar simplification, SSA, memory accesses, loop restructuring and interprocedural optimization. Native builds can use instrumentation PGO and ThinLTO. Clang handles the frontend and LLVM provides the standard pipeline and code generation. The default driver keeps all Veyk passes off.
 
 ## Verify a rewrite or generate a hardware kernel
 
@@ -17,6 +17,12 @@ veyk hls examples/hls/dot8.cpp --top=dot8 --tree --stages=2 --out=stream
 
 The [V4.3 reference run](benchmarks/reference/v43-linux-aarch64/README.md) includes a rejected rewrite, a width proof, generated RTL and tests across five representations. Each check has a specific scope. The project does not claim a verified compiler or end-to-end proof.
 
+## Verify signed arithmetic and compare physical designs
+
+[The F8 lab](docs/v4.8.md) proves an 8-bit signed multiply with a 16-bit accumulator. Choose 16-bit wraparound or an exact 17-bit result. Lean checks arithmetic, transaction latency and the register model. Yosys and Z3 check the generated stallable RTL. This experiment starts at DSLX. The existing C++ HLS extractor still accepts unsigned kernels.
+
+The [H3.4 lab](benchmarks/reference/v48-linux-aarch64/README.md) routes alternative pipelines and evaluates the same layout under three IHP SG13G2 Liberty corners. You can vary the area, power and frequency objectives or impose hard limits. [Docker instructions](docker/README.md) include proof replay, fresh builds and optional routing.
+
 ## Check a multiplication chain with Lean
 
 The [F7 certificates](benchmarks/reference/v47-linux-aarch64/certificates) prove two equalities for each supported example. One compares the original and optimized XLS IR. The other compares the original IR and the arithmetic graph extracted from combinational Verilog. Each Lean file can be checked on its own with Lean 4.19.0. The translation into Lean remains trusted.
@@ -31,7 +37,9 @@ The [V4.6 graph lab](docs/v4.6.md) reads combinational XLS Verilog through Yosys
 
 The [F5 and H3.1 experiment](docs/v4.5.md) reads an extracted OpenROAD path, inserts a register bank at a supported XLS arithmetic boundary and checks data alignment with Lean 4. A new route can trigger a second attempt with a separate data enable. The flow keeps the original RTL if no candidate improves routed setup slack within the hold, routing, area and latency limits. See the [measurements and replay instructions](benchmarks/reference/v45-linux-aarch64/README.md) for the single-corner results and proof scope.
 
-## Try the V4.7 optimizer
+## Try the V4.8 optimizer
+
+With instrumentation PGO and `--passes=hotinline`, use `--dispatch-inline=on` for helpers in switch loops and `--scratch-inline=on` for calls using local stack objects. Both are experimental and default to off. [The SQLite and fmt trials](benchmarks/reference/v48-linux-aarch64/README.md) found no reliable speedup.
 
 With an instrumentation profile and `--passes=hotlayout`, enable `--loop-dispatch=on` to isolate a frequent case inside a hot loop or `--case-chain=on` to test up to three frequent values before a switch. Both default to off. The [two measurement sets](benchmarks/reference/v47-linux-aarch64/README.md) did not establish a repeatable speedup.
 

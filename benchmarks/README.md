@@ -1,5 +1,9 @@
 # Compiler benchmarks and correctness checks
 
+## V4.8, F8 and H3.4
+
+The [reference data](reference/v48-linux-aarch64/README.md) include signed MAC arithmetic and timing proofs, twelve post-route corner reports, two full CPU timing sets and a separate order-balanced trial. Run `python3 -B benchmarks/v48/replay.py` to reconstruct the decisions. See [Docker instructions](../docker/README.md) to rerun Lean and Z3.
+
 ## V4.7 dispatch policies, Lean certificates and joint routing
 
 [The V4.7 archive](reference/v47-linux-aarch64/README.md) includes six standalone Lean theorems, extracted critical paths, alternative schedules, same-depth controls and two sets of paired SQLite and fmt results. Run `python3 -B benchmarks/v47/replay.py` to reconstruct the decisions. The shared V4.5 driver uses these policies with `--v47`.

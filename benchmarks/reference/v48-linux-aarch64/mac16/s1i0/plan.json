@@ -1,0 +1,29 @@
+{
+  "limit": 1,
+  "weighted": true,
+  "late": false,
+  "stages": 1,
+  "latency": 2,
+  "ii": 1,
+  "cost": {
+    "n1": 12,
+    "n0": 5
+  },
+  "peak": 17,
+  "stage": {
+    "v0": 0,
+    "v1": 0,
+    "v2": 0,
+    "n1": 0,
+    "n0": 0
+  },
+  "last": {
+    "v0": 0,
+    "v1": 0,
+    "v2": 0,
+    "n1": 0,
+    "n0": 0
+  },
+  "isolate": false,
+  "register_bits": 50
+}

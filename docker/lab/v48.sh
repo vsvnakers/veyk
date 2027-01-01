@@ -4,15 +4,15 @@ set -eu
 out=$(cd "$1" && pwd)
 cd "$(dirname "$0")/../.."
 native=$(awk '$1=="native"{print $2}' "$out/images.txt")
-case "${2:-all}" in all|build|measure) ;; *) exit 2 ;; esac
+case "${2:-all}" in all|build|measure|pairs) ;; *) exit 2 ;; esac
 docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/tmp \
   -e CPU="${CPU:-0}" -e MODE="${2:-all}" -v "$PWD:/src:ro" -v "$out:/out" "$native" sh -ec '
   cd /src/benchmarks/v45
   driver=/out/install/bin/veyk
-  if [ "$MODE" != measure ]; then
+  if [ "$MODE" = all ] || [ "$MODE" = build ]; then
     python3 -B software.py "$driver" /out/v48 build --v48
   fi
-  if [ "$MODE" != build ]; then
+  if [ "$MODE" = all ] || [ "$MODE" = measure ]; then
     mkdir /out/confirm48
     cp /out/v48/sizes.csv /out/confirm48/
     ln -s ../v48/bin /out/confirm48/bin
@@ -26,5 +26,9 @@ docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/tmp \
       done
       python3 -B ../v46/evaluate.py "$dir" > "$dir/summary.json"
     done
+  fi
+  if [ "$MODE" = all ] || [ "$MODE" = pairs ]; then
+    echo "$CPU" > /out/v48/pairs-cpu.txt
+    taskset -c "$CPU" python3 -B ../v48/pairs.py /out/v48 > /out/v48/pairs.json
   fi
 '

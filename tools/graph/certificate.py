@@ -18,7 +18,7 @@ theorem quotientBound (x a b r : Nat) (h : x ≤ a) (p : 0 < b)
 """
 
 
-def parse(text):
+def parse(text, signed=False):
     lines = [s.strip() for s in text.splitlines() if s.strip()]
     require(lines[0] == "package kernel" and lines[-1] == "}", "expected one XLS function")
     while re.fullmatch(r'file_number \d+ "[^"]+"', lines[1]):
@@ -43,6 +43,12 @@ def parse(text):
             require(re.fullmatch(r"value=\d+", item[5]), "expected decimal constant")
             parts = [int(parts[0][6:])]
             require(parts[0] < 2**w, "bad literal")
+        elif signed and op == "sign_ext":
+            ext = re.fullmatch(r"([\w.]+), new_bit_count=(\d+)", item[5])
+            require(ext and int(ext[2]) == w and widths[ext[1]] <= w, "bad extension")
+            parts = [ext[1]]
+        elif signed and op == "smul":
+            require(len(parts) == 2 and all(p in widths for p in parts), "bad signed product")
         elif op == "bit_slice":
             slice_ = re.fullmatch(r"([\w.]+), start=(\d+), width=(\d+)", item[5])
             require(slice_ and int(slice_[3]) == w and int(slice_[2]) + w <= widths[slice_[1]], "bad slice")

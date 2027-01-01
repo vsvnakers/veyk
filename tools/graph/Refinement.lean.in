@@ -1,0 +1,56 @@
+-- Arithmetic registers for the generated one- or two-cut MAC.
+structure Operands where
+  a : BitVec 8
+  b : BitVec 8
+  c : BitVec 16
+
+def product (o : Operands) := o.a.signExtend 16 * o.b.signExtend 16
+def finishMAC (p c : BitVec 16) : BitVec WIDTH :=
+  p.signExtend WIDTH + c.signExtend WIDTH
+
+def evalMAC (o : Operands) : BitVec WIDTH := hardware o.a o.b o.c
+
+structure Registers where
+  live : Nat → Bool
+  front : Operands
+  mid : BitVec 16
+  delayed : BitVec 16
+  result : BitVec WIDTH
+
+def lastSlot (cut : Bool) : Nat := if cut then 2 else 1
+
+def decode (cut : Bool) (r : Registers) : Pipe (BitVec WIDTH) :=
+  ⟨r.live, fun k =>
+    if k = 0 then evalMAC r.front else
+    if cut && k == 1 then finishMAC r.mid r.delayed else r.result⟩
+
+def encode (i : Input Operands) : Input (BitVec WIDTH) :=
+  ⟨i.reset, i.ready, i.valid, evalMAC i.data⟩
+
+def tick (cut iso : Bool) (r : Registers) (i : Input Operands) : Registers :=
+  let load := (!r.live (lastSlot cut) || i.ready) && (iso || !i.reset)
+  let valid := fun k => if i.reset then false else
+    if !r.live (lastSlot cut) || i.ready then
+      if k = 0 then i.valid else r.live (k - 1)
+    else r.live k
+  ⟨valid, if load then i.data else r.front,
+   if load then product r.front else r.mid,
+   if load then r.front.c else r.delayed,
+   if load then (if cut then finishMAC r.mid r.delayed
+                 else finishMAC (product r.front) r.front.c) else r.result⟩
+
+-- The extra product and accumulator registers are unobservable when cut=false.
+theorem refine (cut iso : Bool) (r : Registers) (i : Input Operands)
+    (k : Nat) (bound : k ≤ lastSlot cut) :
+    slot (decode cut (tick cut iso r i)) k =
+    slot (step (lastSlot cut) iso (decode cut r) (encode i)) k := by
+  have eq (o : Operands) : finishMAC (product o) o.c = evalMAC o := by
+    simp [finishMAC, product, evalMAC, hardware]
+  have hk : k = 0 ∨ k = 1 ∨ (k = 2 ∧ cut = true) := by
+    cases cut <;> simp [lastSlot] at * <;> omega
+  rcases hk with rfl | rfl | ⟨rfl, hc⟩ <;>
+    cases hr : i.reset <;>
+    cases he : (!r.live (lastSlot cut) || i.ready) <;>
+    cases cut <;> simp_all [slot, decode, tick, step, advance, encode, lastSlot]
+
+#print axioms refine
