@@ -1,0 +1,35 @@
+{
+  "selected": "s2",
+  "growth": 0.6,
+  "latency": 5,
+  "mode": "auto",
+  "guard": 0.27,
+  "candidates": [
+    {
+      "name": "s1",
+      "latency": 2,
+      "setup": 0.2634,
+      "hold": 0.1088,
+      "area": 1426,
+      "start": "v1_s0[3]",
+      "end": "out[17]",
+      "drc": 0,
+      "rtl": "ecd4adebb2c274b1bf971631f41e44fc2df2f30f59d38ec61e10c12019e50284",
+      "mapped": "6f530209a0f630352607edcebe4794d073811a78fa15e3c74bb75fdc276de182",
+      "reason": "eligible"
+    },
+    {
+      "name": "s2",
+      "latency": 3,
+      "setup": 0.2639,
+      "hold": 0.1095,
+      "area": 1557,
+      "start": "rst",
+      "end": "in_ready",
+      "drc": 0,
+      "rtl": "2268c9225ee857f679ab54a482d1e7fc4e0256ab7dd763cc1ce64d1931b6d1f1",
+      "mapped": "68ac328936ceff8bc43d5204cdebee7fa87015c98e1bce8630a2214bb9ec1a3f",
+      "reason": "eligible"
+    }
+  ]
+}

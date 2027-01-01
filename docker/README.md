@@ -1,4 +1,4 @@
-# Reproducible Docker builds for Veyk V4.5, V3, V2 and V1
+# Reproducible Docker builds for Veyk V4.6, V3, V2 and V1
 
 [Home](../README.md) | [V4.2 guide](../docs/v4.2.md) | [V4.1 guide](../docs/v4.1.md) | [V3 guide](../docs/v3.md) | [V2 guide](../docs/v2.md) | [V1 guide](../docs/v1.md) | [Benchmark methods](../benchmarks/README.md)
 
@@ -10,6 +10,46 @@ cd veyk
 ./docker/v4.sh build
 VEYK_OFFLINE=1 VEYK_REPEAT=3 ./docker/v4.sh all
 ~~~
+
+## V4.6 arithmetic graphs and profile policies
+
+Use a fresh checkout on `dev`. The lab requires curl, shasum, tar and zstd. Enable Docker amd64 emulation on arm64 hosts for XLS and optional ORFS routing. The graph image extends the Lean image with Yosys 0.33. Run these commands in Bash from the repository root.
+
+~~~sh
+set -eo pipefail
+./docker/lab/build.sh
+./docker/lab/lean.sh
+docker build -t veyk-graph:46 -f docker/lab/graph.Dockerfile docker/lab
+VEYK_OFFLINE=1 ./docker/lab/run.sh | tee build/lab/compiler.log
+lab=$(sed -n '1s/^Veyk output: //p' build/lab/compiler.log)
+./docker/lab/graph.sh "$lab" | tee build/lab/graph.log
+out=$(sed -n '1s/^Veyk output: //p' build/lab/graph.log)
+docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/tmp \
+  -v "$PWD:/src:ro" -v "$out:/out" veyk-graph:46 python3 -B /src/tests/graph/check.py /out
+~~~
+
+The default graph check compiles four C++ kernels. It runs XLS equivalence, generates pipelines, proves the reset and inductive step using Yosys and Z3 and simulates the RTL. The final test command checks a Lean induction rule, three switch configurations and four invalid designs. Run it once per fresh output directory. Supply a repository-relative C++ path and a top name to test another supported function.
+
+~~~sh
+ROUTE=1 GUARD=0.27 ./docker/lab/graph.sh "$lab" examples/hls/blend.cpp blend
+for name in blend delta dot8; do
+  ROUTE=1 CUTS=sweep ./docker/lab/graph.sh "$lab" "examples/hls/$name.cpp" "$name"
+done
+ROUTE=1 CUTS=sweep REPAIR_PASSES=2 ./docker/lab/graph.sh "$lab" examples/hls/accumulate.cpp accumulate
+~~~
+
+`ROUTE=1` enables Nangate45 detailed routing and extracted timing at 2 ns. `CUTS=off|auto|sweep` selects the baseline, feedback mode or a full sweep. Use `WEIGHTED=0` for unit delays, `LATE=1` for reverse placement and `ISOLATE=0` for shared data and handshake enables. `LATENCY` includes both endpoint registers and defaults to five cycles. `GROWTH` defaults to 0.60, a 60% area allowance. The optional `REPAIR_PASSES` bounds timing repair. Keep it fixed across the candidates you compare. Each experiment creates its own directory and only publishes selected RTL after all checks succeed.
+
+Run software measurements on an idle host after the physical experiments. The reference used Linux AArch64 virtual CPU 8. Choose an allowed CPU on your machine. The default is 0.
+
+~~~sh
+CPU=8 ./docker/lab/v46.sh "$lab"
+./docker/lab/v46-confirm.sh "$lab"
+python3 -B benchmarks/v46/evaluate.py "$lab/v46"
+docker save veyk-graph:46 | gzip -1n > build/docker/veyk-graph-46.tar.gz
+~~~
+
+See [the design and proof limits](../docs/v4.6.md) and [reference evidence](../benchmarks/reference/v46-linux-aarch64/README.md).
 
 ## V4.5 software, Lean 4 and physical feedback
 

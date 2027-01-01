@@ -1,0 +1,12 @@
+{
+  "name": "s4",
+  "latency": 5,
+  "setup": 0.2226,
+  "hold": 0.1059,
+  "area": 2977,
+  "start": "rst",
+  "end": "in_ready",
+  "drc": 0,
+  "rtl": "e0af07fca53ae7bd3d307d5ca8d237acc833f901551ac4f2cb3e2cf314f66505",
+  "mapped": "2b315d5d68dddd373bb6789b68f611c48dba2e942aa5e4d334ecbd1d7a5408ae"
+}

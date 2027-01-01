@@ -1,0 +1,48 @@
+{
+  "selected": "s1",
+  "growth": 0.6,
+  "latency": 5,
+  "mode": "sweep",
+  "guard": 0.2,
+  "candidates": [
+    {
+      "name": "s1",
+      "latency": 2,
+      "setup": 0.2792,
+      "hold": 0.1085,
+      "area": 1336,
+      "start": "rst",
+      "end": "in_ready",
+      "drc": 0,
+      "rtl": "5779dac2ca02a938f944dcf00319a2cb79979005efbd15554706cb044aa92e39",
+      "mapped": "01072f3cc7b5a58bb49f20f218991e1fe641b3933bc979f6355c434af0307e96",
+      "reason": "eligible"
+    },
+    {
+      "name": "s2",
+      "latency": 3,
+      "setup": 0.2623,
+      "hold": 0.1087,
+      "area": 1772,
+      "start": "rst",
+      "end": "in_ready",
+      "drc": 0,
+      "rtl": "4346285c809755a7c0fe9c33b9dd5c08ede19a5ed858bcf0df1dda47b60b0622",
+      "mapped": "ba59822bcae858519c77866ef9329c7f4fced8f31a1406fedb205e3d8c766238",
+      "reason": "eligible"
+    },
+    {
+      "name": "s4",
+      "latency": 5,
+      "setup": 0.2226,
+      "hold": 0.1059,
+      "area": 2977,
+      "start": "rst",
+      "end": "in_ready",
+      "drc": 0,
+      "rtl": "e0af07fca53ae7bd3d307d5ca8d237acc833f901551ac4f2cb3e2cf314f66505",
+      "mapped": "2b315d5d68dddd373bb6789b68f611c48dba2e942aa5e4d334ecbd1d7a5408ae",
+      "reason": "area"
+    }
+  ]
+}

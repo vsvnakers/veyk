@@ -1,0 +1,168 @@
+{
+  "args": 2,
+  "name": "delta",
+  "nodes": [
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 3,
+      "op": "arg",
+      "required": 32,
+      "rhs": 0,
+      "upper": "4294967295",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 3,
+      "op": "arg",
+      "required": 32,
+      "rhs": 0,
+      "upper": "4294967295",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 4,
+      "op": "sub",
+      "required": 32,
+      "rhs": 1,
+      "upper": "4294967295",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 4,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "3",
+      "value": "3"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 4,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "3",
+      "value": "3"
+    },
+    {
+      "bits": 32,
+      "lhs": 1,
+      "line": 4,
+      "op": "lshr",
+      "required": 32,
+      "rhs": 4,
+      "upper": "536870911",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 2,
+      "line": 4,
+      "op": "xor",
+      "required": 32,
+      "rhs": 5,
+      "upper": "4294967295",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 5,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "65535",
+      "value": "65535"
+    },
+    {
+      "bits": 32,
+      "lhs": 6,
+      "line": 5,
+      "op": "and",
+      "required": 32,
+      "rhs": 7,
+      "upper": "65535",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 6,
+      "op": "or",
+      "required": 32,
+      "rhs": 1,
+      "upper": "4294967295",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 8,
+      "line": 6,
+      "op": "add",
+      "required": 32,
+      "rhs": 9,
+      "upper": "4294967295",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 6,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "3",
+      "value": "3"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 6,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "3",
+      "value": "3"
+    },
+    {
+      "bits": 32,
+      "lhs": 8,
+      "line": 6,
+      "op": "shl",
+      "required": 32,
+      "rhs": 12,
+      "upper": "524280",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 6,
+      "line": 6,
+      "op": "add",
+      "required": 32,
+      "rhs": 13,
+      "upper": "4294967295",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 10,
+      "line": 6,
+      "op": "xor",
+      "required": 32,
+      "rhs": 14,
+      "upper": "4294967295",
+      "value": "0"
+    }
+  ],
+  "result": 15,
+  "schema": 1
+}

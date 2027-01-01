@@ -1,0 +1,12 @@
+{
+  "name": "s2",
+  "latency": 3,
+  "setup": 0.2639,
+  "hold": 0.1095,
+  "area": 1557,
+  "start": "rst",
+  "end": "in_ready",
+  "drc": 0,
+  "rtl": "2268c9225ee857f679ab54a482d1e7fc4e0256ab7dd763cc1ce64d1931b6d1f1",
+  "mapped": "68ac328936ceff8bc43d5204cdebee7fa87015c98e1bce8630a2214bb9ec1a3f"
+}

@@ -17,7 +17,7 @@ def summarize(directory, runs=("primary", "repeat")):
     for project in ("sqlite", "fmt"):
         hashes = {r["variant"]: r["elf_sha256"] for r in builds if r["case"] == project}
         extra = {"revisit", "peel"} if "revisited" in builds[0] else {"affinity", "chain"}
-        if set(hashes) != {"clang", "base", *extra}:
+        if set(hashes) != {"clang", "base", "both", *extra}:
             raise ValueError("missing build")
         results = summary[project] = {}
         signatures = set()

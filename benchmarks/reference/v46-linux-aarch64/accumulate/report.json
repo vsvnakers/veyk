@@ -1,0 +1,9 @@
+{
+  "action": "hls",
+  "status": "GENERATED",
+  "tree": false,
+  "stages": 0,
+  "top": "accumulate",
+  "narrow": false,
+  "scope": "kernel bit-vector output"
+}

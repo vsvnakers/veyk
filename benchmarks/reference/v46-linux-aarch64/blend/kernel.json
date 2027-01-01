@@ -1,0 +1,228 @@
+{
+  "args": 3,
+  "name": "blend",
+  "nodes": [
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 4,
+      "op": "arg",
+      "required": 32,
+      "rhs": 0,
+      "upper": "4294967295",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 4,
+      "op": "arg",
+      "required": 32,
+      "rhs": 0,
+      "upper": "4294967295",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 4,
+      "op": "arg",
+      "required": 32,
+      "rhs": 0,
+      "upper": "4294967295",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 5,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "255",
+      "value": "255"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 5,
+      "op": "and",
+      "required": 32,
+      "rhs": 3,
+      "upper": "255",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 6,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "255",
+      "value": "255"
+    },
+    {
+      "bits": 32,
+      "lhs": 1,
+      "line": 6,
+      "op": "and",
+      "required": 32,
+      "rhs": 5,
+      "upper": "255",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 7,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "255",
+      "value": "255"
+    },
+    {
+      "bits": 32,
+      "lhs": 2,
+      "line": 7,
+      "op": "and",
+      "required": 32,
+      "rhs": 7,
+      "upper": "255",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 4,
+      "line": 8,
+      "op": "mul",
+      "required": 16,
+      "rhs": 6,
+      "upper": "65025",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 9,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "4",
+      "value": "4"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 9,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "4",
+      "value": "4"
+    },
+    {
+      "bits": 32,
+      "lhs": 9,
+      "line": 9,
+      "op": "lshr",
+      "required": 32,
+      "rhs": 11,
+      "upper": "4064",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 9,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "255",
+      "value": "255"
+    },
+    {
+      "bits": 32,
+      "lhs": 12,
+      "line": 9,
+      "op": "and",
+      "required": 32,
+      "rhs": 13,
+      "upper": "255",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 14,
+      "line": 9,
+      "op": "mul",
+      "required": 16,
+      "rhs": 8,
+      "upper": "65025",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 9,
+      "line": 10,
+      "op": "add",
+      "required": 17,
+      "rhs": 15,
+      "upper": "130050",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 10,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "5",
+      "value": "5"
+    },
+    {
+      "bits": 32,
+      "lhs": 0,
+      "line": 10,
+      "op": "const",
+      "required": 32,
+      "rhs": 0,
+      "upper": "5",
+      "value": "5"
+    },
+    {
+      "bits": 32,
+      "lhs": 8,
+      "line": 10,
+      "op": "shl",
+      "required": 32,
+      "rhs": 18,
+      "upper": "8160",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 16,
+      "line": 10,
+      "op": "xor",
+      "required": 17,
+      "rhs": 19,
+      "upper": "131071",
+      "value": "0"
+    },
+    {
+      "bits": 32,
+      "lhs": 20,
+      "line": 10,
+      "op": "add",
+      "required": 18,
+      "rhs": 4,
+      "upper": "131326",
+      "value": "0"
+    }
+  ],
+  "result": 21,
+  "schema": 1
+}

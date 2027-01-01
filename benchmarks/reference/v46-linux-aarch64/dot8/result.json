@@ -1,0 +1,48 @@
+{
+  "selected": "s2",
+  "growth": 0.6,
+  "latency": 5,
+  "mode": "sweep",
+  "guard": 0.2,
+  "candidates": [
+    {
+      "name": "s1",
+      "latency": 2,
+      "setup": 0.1332,
+      "hold": 0.1103,
+      "area": 5024,
+      "start": "v0_s0[58]",
+      "end": "out[17]",
+      "drc": 0,
+      "rtl": "9a1f3f6c17ba48cffe9ea28e7f459f8b2318e80ed7078de9094e58fa0cfb214e",
+      "mapped": "0f6d8dd87faeb97b0355bc226bec4185c76ae9fd63ae789cf06d551fab1acb25",
+      "reason": "eligible"
+    },
+    {
+      "name": "s2",
+      "latency": 3,
+      "setup": 0.2564,
+      "hold": 0.1101,
+      "area": 5731,
+      "start": "rst",
+      "end": "in_ready",
+      "drc": 0,
+      "rtl": "7524af47965b76dd81318fc8f162bef16ded77eb9c1a5398db68f59b310fe9d5",
+      "mapped": "c5745f778f59c3d597966dcb61df8a387a812c938b57f41d29d916a6990dce41",
+      "reason": "eligible"
+    },
+    {
+      "name": "s3",
+      "latency": 4,
+      "setup": 0.2401,
+      "hold": 0.109,
+      "area": 6008,
+      "start": "rst",
+      "end": "in_ready",
+      "drc": 0,
+      "rtl": "f1f29b5eef059780602d4f72483420020f71ff17ce2142e01177d80e7c2b42db",
+      "mapped": "7d412fb5b4d8bcc4e3bdae7cc7bf0531f7d799fe5179ab3a0ff85e05a3b89f6f",
+      "reason": "eligible"
+    }
+  ]
+}

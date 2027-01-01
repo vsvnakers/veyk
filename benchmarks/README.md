@@ -1,5 +1,9 @@
 # Compiler benchmarks and correctness checks
 
+## V4.6 arithmetic pipelines and hot code
+
+The [V4.6 archive](reference/v46-linux-aarch64/README.md) contains arithmetic graphs, schedules, pipeline RTL, induction queries, failing mutations, physical results and two sets of three software measurement runs. Use [the graph and software workflows](../docker/README.md) to rerun them. The shared V4.5 measurement driver selects the new policy pair only with `--v46`.
+
 ## V4.5 routed feedback and profile policies
 
 [The V4.5 archive](reference/v45-linux-aarch64/README.md) includes five physical candidates, regenerated Lean statements, a separate automatic retry, paired SQLite and fmt samples and Docker image identifiers. Follow the [lab instructions](../docker/README.md) to replay proofs or rerun routing.

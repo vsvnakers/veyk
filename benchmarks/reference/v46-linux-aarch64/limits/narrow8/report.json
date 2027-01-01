@@ -1,0 +1,11 @@
+{
+  "action": "hls",
+  "status": "UNKNOWN",
+  "tree": false,
+  "stages": 0,
+  "top": "cascade",
+  "narrow": true,
+  "scope": "kernel bit-vector output",
+  "ranges": "PROVED",
+  "width_equivalence": "UNKNOWN"
+}

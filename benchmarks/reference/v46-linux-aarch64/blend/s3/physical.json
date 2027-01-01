@@ -1,0 +1,12 @@
+{
+  "name": "s3",
+  "latency": 4,
+  "setup": 0.248,
+  "hold": 0.1036,
+  "area": 1965,
+  "start": "rst",
+  "end": "in_ready",
+  "drc": 0,
+  "rtl": "732032f1cb8ba34ea33961d60e7585e0fb6443c63a82362fb076fff9806e0f4f",
+  "mapped": "74ee7499da928d88311b0ed49a67922d54dc71068e700f33e1426ad377b6d64a"
+}
